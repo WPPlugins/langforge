@@ -200,17 +200,20 @@ class LANGFORGE_SEO {
 
         if (is_singular()) {
             $post_id = get_queried_object_id();
-            $translations = LANGFORGE_Post_Translation::instance()->get_translations($post_id);
+            $pt = LANGFORGE_Post_Translation::instance();
+            $translations = $pt->get_translations($post_id);
 
             foreach ($languages as $code => $lang) {
                 if (isset($translations[$code])) {
                     $trans_post = get_post($translations[$code]);
                     // Only include published translations in hreflang
                     if ($trans_post && $trans_post->post_status === 'publish') {
-                        $urls[$code] = get_permalink($translations[$code]);
+                        // Own-language URL: a hreflang="es" that resolves to the
+                        // page currently being viewed is worse than no hreflang.
+                        $urls[$code] = $pt->get_own_language_permalink($translations[$code]);
                     }
                 } elseif (get_post_meta($post_id, '_langforge_language', true) === $code) {
-                    $urls[$code] = get_permalink($post_id);
+                    $urls[$code] = $pt->get_own_language_permalink($post_id);
                 }
             }
         } elseif (is_front_page() || is_home()) {
@@ -234,7 +237,9 @@ class LANGFORGE_SEO {
     private function get_canonical_url() {
         if (is_singular()) {
             $post_id = get_queried_object_id();
-            return get_permalink($post_id);
+            // Self-referential: the canonical of a page is that page, never the
+            // sibling translation the current-language remap would pick.
+            return LANGFORGE_Post_Translation::instance()->get_own_language_permalink($post_id);
         }
 
         if (is_front_page() || is_home()) {
@@ -290,7 +295,8 @@ class LANGFORGE_SEO {
             return $sitemap_entry;
         }
 
-        $translations = LANGFORGE_Post_Translation::instance()->get_translations($post->ID);
+        $pt = LANGFORGE_Post_Translation::instance();
+        $translations = $pt->get_translations($post->ID);
         $post_lang = get_post_meta($post->ID, '_langforge_language', true);
 
         if (empty($translations) && empty($post_lang)) {
@@ -302,9 +308,9 @@ class LANGFORGE_SEO {
         foreach ($languages as $code => $lang) {
             $url = null;
             if (isset($translations[$code])) {
-                $url = get_permalink($translations[$code]);
+                $url = $pt->get_own_language_permalink($translations[$code]);
             } elseif ($post_lang === $code) {
-                $url = get_permalink($post->ID);
+                $url = $pt->get_own_language_permalink($post->ID);
             }
 
             if ($url) {
@@ -322,7 +328,7 @@ class LANGFORGE_SEO {
             $links[] = [
                 'rel' => 'alternate',
                 'hreflang' => 'x-default',
-                'href' => get_permalink($translations[$default_lang]),
+                'href' => $pt->get_own_language_permalink($translations[$default_lang]),
             ];
         }
 
@@ -397,7 +403,8 @@ class LANGFORGE_SEO {
             return $url;
         }
 
-        $translations = LANGFORGE_Post_Translation::instance()->get_translations($post->ID);
+        $pt = LANGFORGE_Post_Translation::instance();
+        $translations = $pt->get_translations($post->ID);
 
         if (empty($translations)) {
             return $url;
@@ -411,9 +418,9 @@ class LANGFORGE_SEO {
         foreach ($languages as $code => $lang) {
             $trans_url = null;
             if (isset($translations[$code])) {
-                $trans_url = get_permalink($translations[$code]);
+                $trans_url = $pt->get_own_language_permalink($translations[$code]);
             } elseif (get_post_meta($post->ID, '_langforge_language', true) === $code) {
-                $trans_url = get_permalink($post->ID);
+                $trans_url = $pt->get_own_language_permalink($post->ID);
             }
 
             if ($trans_url) {

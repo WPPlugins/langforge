@@ -21,13 +21,34 @@ class LANGFORGE_Sitemap {
         // Register our own sitemap endpoint
         add_action('init', [$this, 'register_rewrite_rules']);
         add_action('template_redirect', [$this, 'render_sitemap']);
+
+        // `.xml` URLs must not be trailing-slashed. redirect_canonical runs on
+        // template_redirect at the same priority but is registered first, so
+        // without this it 301s `/sitemap-hreflang-1.xml` to `…​.xml/` and
+        // render_sitemap below never runs at all.
+        add_filter('redirect_canonical', [$this, 'prevent_sitemap_redirect'], 10, 2);
+    }
+
+    /**
+ * Suppress the trailing-slash canonical redirect on our sitemap URLs.
+ *
+ * @param string|false $redirect_url
+ * @param string $requested_url
+ * @return string|false
+ */
+    public function prevent_sitemap_redirect($redirect_url, $requested_url = '') {
+        if (get_query_var('lf_hreflang_sitemap')) {
+            return false;
+        }
+        return $redirect_url;
     }
 
     /**
  * Add hreflang links to WordPress native sitemap entries
  */
     public function add_hreflang_to_entry($entry, $post, $post_type) {
-        $translations = LANGFORGE_Post_Translation::instance()->get_translations($post->ID);
+        $pt = LANGFORGE_Post_Translation::instance();
+        $translations = $pt->get_translations($post->ID);
         if (empty($translations)) return $entry;
 
         $languages = LANGFORGE_Core::instance()->get_active_languages();
@@ -37,12 +58,12 @@ class LANGFORGE_Sitemap {
             $trans_post = get_post($trans_id);
             if (!$trans_post || $trans_post->post_status !== 'publish') continue;
             $locale = isset($languages[$lang_code]['locale']) ? str_replace('_', '-', $languages[$lang_code]['locale']) : $lang_code;
-            $entry['languages'][$locale] = get_permalink($trans_id);
+            $entry['languages'][$locale] = $pt->get_own_language_permalink($trans_id);
         }
 
         // Add x-default
         if (isset($translations[$default_lang])) {
-            $entry['languages']['x-default'] = get_permalink($translations[$default_lang]);
+            $entry['languages']['x-default'] = $pt->get_own_language_permalink($translations[$default_lang]);
         }
 
         return $entry;
@@ -169,7 +190,7 @@ class LANGFORGE_Sitemap {
             if (count($translations) < 2) continue;
 
             echo "  <url>\n";
-            echo "    <loc>" . esc_url(get_permalink($post_id)) . "</loc>\n";
+            echo "    <loc>" . esc_url($pt->get_own_language_permalink($post_id)) . "</loc>\n";
             echo "    <lastmod>" . esc_html(get_post_modified_time('c', true, $post_id)) . "</lastmod>\n";
 
             foreach ($translations as $lang_code => $trans_id) {
@@ -181,13 +202,13 @@ class LANGFORGE_Sitemap {
                 if (isset($languages[$lang_code]['locale'])) {
                     $hreflang = strtolower(str_replace('_', '-', $languages[$lang_code]['locale']));
                 }
-                $trans_url = get_permalink($trans_id);
+                $trans_url = $pt->get_own_language_permalink($trans_id);
                 echo '    <xhtml:link rel="alternate" hreflang="' . esc_attr($hreflang) . '" href="' . esc_url($trans_url) . '" />' . "\n";
             }
 
             // x-default
             if (isset($translations[$default_lang])) {
-                $default_url = get_permalink($translations[$default_lang]);
+                $default_url = $pt->get_own_language_permalink($translations[$default_lang]);
                 echo '    <xhtml:link rel="alternate" hreflang="x-default" href="' . esc_url($default_url) . '" />' . "\n";
             }
 

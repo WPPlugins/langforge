@@ -2205,6 +2205,29 @@ class LANGFORGE_Core {
     }
 
     /**
+ * home_url with our own language localization suppressed.
+ *
+ * filter_home_url rewrites the bare site root to the language being
+ * viewed, so on an /es/ page `home_url('/')` returns `.../es/`. That is
+ * right for theme "Home" links, but wrong as the *base* for permalink
+ * rewriting: code that does `strpos($permalink, home_url('/')) === 0` to
+ * find a post's path stops matching on every non-default-language page,
+ * and the language prefix is then silently never applied.
+ *
+ * @param string $path Path appended to the site root.
+ * @return string Unlocalized home URL.
+ */
+    public function get_raw_home_url($path = '/') {
+        $prev = $this->in_url_filter;
+        $this->in_url_filter = true;
+        try {
+            return home_url($path);
+        } finally {
+            $this->in_url_filter = $prev;
+        }
+    }
+
+    /**
  * Get translatable post types from settings
  */
     public static function get_translatable_post_types() {

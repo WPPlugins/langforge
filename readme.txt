@@ -1,11 +1,11 @@
-=== Lang Forge – Multilingual & Translation ===
+=== Lang Forge – Multilingual, Translation & hreflang SEO ===
 Contributors: avakodeforge
 Donate link: https://avakode.com/?utm_source=wporg&utm_medium=readme&utm_campaign=langforge&utm_content=donate
-Tags: multilingual, translation, language switcher, hreflang, woocommerce
+Tags: multilingual, translation, language switcher, hreflang, woocommerce, translate, multilanguage, localization, i18n, rtl, glossary, bilingual
 Requires at least: 6.5
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.25
+Stable tag: 1.0.26
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -158,6 +158,13 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 == Changelog ==
 
+= 1.0.26 =
+* Fixed: hreflang alternates pointed at the page being viewed instead of the translation. On an English page the `es`, `de` and `x-default` links all resolved back to the English URL (and the same on every other language), so search engines discarded the annotation. Both the `wp_head` tags and the hreflang sitemap are affected.
+* Fixed: the canonical URL on a translated page could resolve to a sibling translation instead of the page itself.
+* Fixed: on a non-default-language page, permalinks lost their language prefix, because the language-aware `home_url()` was being used as the base for detecting it.
+* Fixed: `/sitemap-hreflang.xml` and `/sitemap-hreflang-N.xml` were redirected to a trailing-slash URL before the sitemap could render.
+* Plugin name now mentions hreflang SEO, which the plugin has always handled.
+
 = 1.0.25 =
 * readme: clearer plugin title, updated tags and an expanded FAQ covering multilingual setup, WooCommerce, hreflang, migration and RTL.
 * No functional changes.
@@ -190,6 +197,9 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.26 =
+Important SEO fix: hreflang alternates and canonical URLs on translated pages were pointing at the wrong page. Update if you rely on multilingual SEO.
 
 = 1.0.25 =
 Documentation-only update: clearer title, better tags and a much larger FAQ.

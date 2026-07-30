@@ -137,7 +137,8 @@ class LANGFORGE_Post_Translation {
             || (defined('REST_REQUEST') && REST_REQUEST)
             || (defined('DOING_CRON') && DOING_CRON)
             || !did_action('wp') || is_feed()
-            || get_query_var('sitemap') || get_query_var('seoforge_sitemap')) {
+            || get_query_var('sitemap') || get_query_var('seoforge_sitemap')
+            || get_query_var('lf_hreflang_sitemap')) {
             return null;
         }
         $core = LANGFORGE_Core::instance();
@@ -165,6 +166,31 @@ class LANGFORGE_Post_Translation {
             return $core->localize_url($permalink, $current);
         } finally {
             $this->localizing_permalink = false;
+        }
+    }
+
+    /**
+ * Permalink of a post in ITS OWN language, never remapped to the language
+ * the visitor happens to be viewing.
+ *
+ * Everything that enumerates a translation group for machines rather than
+ * for the visitor — hreflang alternates, the hreflang sitemap, the
+ * self-referential canonical — needs this. Plain get_permalink there
+ * would run through localize_permalink_to_current and return the current
+ * page's own URL for every language, which is exactly the contradiction
+ * hreflang exists to avoid (each alternate must resolve to the page in
+ * that language).
+ *
+ * @param int $post_id
+ * @return string|false
+ */
+    public function get_own_language_permalink($post_id) {
+        $prev = $this->localizing_permalink;
+        $this->localizing_permalink = true;
+        try {
+            return get_permalink($post_id);
+        } finally {
+            $this->localizing_permalink = $prev;
         }
     }
 
@@ -204,20 +230,25 @@ class LANGFORGE_Post_Translation {
             }
         }
 
+        // Always the *unlocalized* site root: on an /es/ page home_url('/')
+        // returns `.../es/`, which no default-language permalink starts with —
+        // the strpos test below would then fail and the language prefix would
+        // never be applied to any link rendered on a non-default page.
+        $home_url = LANGFORGE_Core::instance()->get_raw_home_url('/');
+
         if ($url_format === 'parameter') {
             $hide_default = get_option('langforge_hide_default_lang', true);
             $default_lang = LANGFORGE_Core::instance()->get_default_language();
             if ($hide_default && $post_lang === $default_lang) {
-                return $is_front_page_translation ? home_url('/') : $permalink;
+                return $is_front_page_translation ? $home_url : $permalink;
             }
             if ($is_front_page_translation) {
-                return add_query_arg('lang', $post_lang, home_url('/'));
+                return add_query_arg('lang', $post_lang, $home_url);
             }
             return add_query_arg('lang', $post_lang, $permalink);
         }
 
         if ($url_format === 'directory') {
-            $home_url = home_url('/');
 
             // Front Page translation: just language prefix, no slug
             if ($is_front_page_translation) {
