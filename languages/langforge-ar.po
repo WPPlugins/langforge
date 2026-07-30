@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Lang Forge 1.0.0\n"
 "Report-Msgid-Bugs-To: avakode.dev@gmail.com\n"
-"POT-Creation-Date: 2026-06-21 02:49+0500\n"
+"POT-Creation-Date: 2026-07-31 00:19+0500\n"
 "PO-Revision-Date: 2026-05-01 00:00+0000\n"
 "Last-Translator: Avakode <avakode.dev@gmail.com>\n"
 "Language-Team: Arabic <ar@avakode.com>\n"
@@ -30,14 +30,14 @@ msgid "Refused to HEAD a non-public URL."
 msgstr "تم رفض تنفيذ HEAD على عنوان URL غير عام."
 
 #. translators: %s: the glossary source term that should be kept untranslated.
-#: includes/class-glossary.php:325
+#: includes/class-glossary.php:328
 #, php-format
 msgid "\"%s\" should not be translated (keep as-is)."
 msgstr "يجب عدم ترجمة \"%s\" (احتفظ بها كما هي)."
 
 #. translators: 1: the glossary source term, 2: the expected translated term
 #. per glossary.
-#: includes/class-glossary.php:334
+#: includes/class-glossary.php:337
 #, php-format
 msgid "\"%1$s\" should be translated as \"%2$s\" per glossary."
 msgstr "\"%1$s\" يجب أن تُترجم إلى \"%2$s\" وفقًا للقاموس."
@@ -74,6 +74,10 @@ msgstr "لا توجد تراخيص نشطة لإلغاء تفعيلها."
 #: includes/class-forge-dashboard-activation.php:233
 msgid "Deactivation failed. Please try again."
 msgstr "فشل إلغاء التفعيل. يرجى المحاولة مجدداً."
+
+#: includes/class-forge-email.php:104
+msgid "Avakode · AI-powered WordPress ecosystem"
+msgstr "Avakode · نظام WordPress البيئي المعتمد على الذكاء الاصطناعي"
 
 #: includes/class-woocommerce.php:309
 msgid ""
@@ -262,259 +266,253 @@ msgstr "حزمة الدعم"
 msgid "%1$d ok, %2$d warnings, %3$d errors"
 msgstr "%1$d جيد، %2$d تحذيرات، %3$d أخطاء"
 
-#: includes/class-forge-dashboard.php:148
-msgid "Forge Suite"
-msgstr "Forge Suite"
-
-#. translators: %s: the Freemius SDK version string
-#: includes/class-forge-dashboard.php:150
+#: includes/class-forge-dashboard.php:149
 #, php-format
 msgid ""
-"Freemius SDK is at %s, but the plugin is pinned to 2.13.x. The license-"
-"deactivation flow uses Reflection on the private Freemius API and may break "
-"on newer SDK internals."
+"<strong>Forge Suite:</strong> Freemius SDK is at <code>%1$s</code>, but the "
+"plugin is pinned to <code>2.13.x</code>. The license-deactivation flow uses "
+"Reflection on the private Freemius API and may break on newer SDK internals."
+" Please report this at <a href=\"https://github.com/avakode/forge-"
+"meta/issues\">avakode/forge-meta</a> before upgrading further."
 msgstr ""
-"SDK Freemius في %s، لكن المكون الإضافي مثبت على 2.13.x. تستخدم عملية إلغاء "
-"تفعيل الترخيص الانعكاس على واجهة برمجة التطبيقات الخاصة بـ Freemius وقد "
-"تتعطل على البنية الداخلية الأحدث لـ SDK."
-
-#. translators: %s: link to the issue tracker
-#: includes/class-forge-dashboard.php:154
-#, php-format
-msgid "Please report this at %s before upgrading further."
-msgstr "يرجى الإبلاغ عن ذلك في %s قبل الترقية أكثر."
+"<strong>Forge Suite:</strong> يعمل Freemius SDK بالإصدار <code>%1$s</code>، "
+"لكن الإضافة مثبّتة على الإصدار <code>2.13.x</code>. تستخدم عملية إلغاء تفعيل"
+" الترخيص Reflection للوصول إلى واجهة Freemius API الخاصة، وقد تتعطل مع "
+"التغييرات الداخلية في إصدارات SDK الأحدث. يرجى الإبلاغ عن ذلك على <a "
+"href=\"https://github.com/avakode/forge-meta/issues\">avakode/forge-meta</a>"
+" قبل إجراء مزيد من التحديثات."
 
 #. translators: %d: number of Forge Suite plugins currently active.
 #. translators: %d: active plugin count
-#: includes/class-forge-dashboard.php:422
+#: includes/class-forge-dashboard.php:417
 #: includes/class-forge-dashboard-health.php:168
 #, php-format
 msgid "%d of 4 plugins active"
 msgstr "%d من أصل 4 إضافات نشطة"
 
-#: includes/class-forge-dashboard.php:480
+#: includes/class-forge-dashboard.php:475
 msgid "Recent Activity"
 msgstr "النشاط الأخير"
 
-#: includes/class-forge-dashboard.php:487
-#: includes/class-post-translation.php:554 admin/class-admin.php:3173
-#: admin/class-license-admin.php:279
+#: includes/class-forge-dashboard.php:482
+#: includes/class-post-translation.php:585 admin/class-admin.php:3071
+#: admin/class-license-admin.php:280
 msgid "ago"
 msgstr "منذ"
 
-#: includes/class-forge-dashboard.php:498
+#: includes/class-forge-dashboard.php:493
 msgid "Quick Actions"
 msgstr "الإجراءات السريعة"
 
-#: includes/class-forge-dashboard.php:504
+#: includes/class-forge-dashboard.php:499
 msgid "Site Audit"
 msgstr "تدقيق الموقع"
 
-#: includes/class-forge-dashboard.php:505
+#: includes/class-forge-dashboard.php:500
 msgid "Full SEO analysis"
 msgstr "تحليل SEO كامل"
 
-#: includes/class-forge-dashboard.php:509
+#: includes/class-forge-dashboard.php:504
 msgid "Bulk Analyze"
 msgstr "تحليل جماعي"
 
-#: includes/class-forge-dashboard.php:510
+#: includes/class-forge-dashboard.php:505
 msgid "Analyze all posts"
 msgstr "تحليل جميع المنشورات"
 
-#: includes/class-forge-dashboard.php:517
+#: includes/class-forge-dashboard.php:512
 msgid "Bulk Translate"
 msgstr "ترجمة جماعية"
 
-#: includes/class-forge-dashboard.php:518
+#: includes/class-forge-dashboard.php:513
 msgid "Translate strings in bulk"
 msgstr "ترجمة النصوص جماعياً"
 
-#: includes/class-forge-dashboard.php:522 includes/class-forge-pro-tip.php:49
+#: includes/class-forge-dashboard.php:517 includes/class-forge-pro-tip.php:49
 #: includes/class-admin-tabs.php:67 admin/class-admin.php:306
-#: admin/class-admin.php:3459
+#: admin/class-admin.php:3357
 msgid "Glossary"
 msgstr "المسرد"
 
-#: includes/class-forge-dashboard.php:523
+#: includes/class-forge-dashboard.php:518
 msgid "Manage terms"
 msgstr "إدارة المصطلحات"
 
-#: includes/class-forge-dashboard.php:530
+#: includes/class-forge-dashboard.php:525
 msgid "New Form"
 msgstr "نموذج جديد"
 
-#: includes/class-forge-dashboard.php:531
+#: includes/class-forge-dashboard.php:526
 msgid "Create a new form"
 msgstr "إنشاء نموذج جديد"
 
-#: includes/class-forge-dashboard.php:535
+#: includes/class-forge-dashboard.php:530
 msgid "All Forms"
 msgstr "جميع النماذج"
 
-#: includes/class-forge-dashboard.php:536
+#: includes/class-forge-dashboard.php:531
 msgid "Manage forms"
 msgstr "إدارة النماذج"
 
-#: includes/class-forge-dashboard.php:543
+#: includes/class-forge-dashboard.php:538
 msgid "New Field Group"
 msgstr "مجموعة حقول جديدة"
 
-#: includes/class-forge-dashboard.php:544
+#: includes/class-forge-dashboard.php:539
 msgid "Create fields"
 msgstr "إنشاء حقول"
 
-#: includes/class-forge-dashboard.php:548
+#: includes/class-forge-dashboard.php:543
 #: includes/class-forge-dashboard-cards.php:410
 msgid "Field Groups"
 msgstr "مجموعات الحقول"
 
-#: includes/class-forge-dashboard.php:549
+#: includes/class-forge-dashboard.php:544
 msgid "Manage fields"
 msgstr "إدارة الحقول"
 
-#: includes/class-forge-dashboard.php:565
+#: includes/class-forge-dashboard.php:560
 msgid "SEO Forge setup"
 msgstr "إعداد SEO Forge"
 
-#: includes/class-forge-dashboard.php:566
+#: includes/class-forge-dashboard.php:561
 msgid ""
 "Start with crawl basics, then connect Google data and run a full audit."
 msgstr "ابدأ بأساسيات الزحف، ثم قم بربط بيانات Google وتشغيل تدقيق كامل."
 
-#: includes/class-forge-dashboard.php:568
+#: includes/class-forge-dashboard.php:563
 msgid "Review SEO settings"
 msgstr "مراجعة إعدادات SEO"
 
-#: includes/class-forge-dashboard.php:569
+#: includes/class-forge-dashboard.php:564
 msgid "Connect Google Search Console"
 msgstr "ربط Google Search Console"
 
-#: includes/class-forge-dashboard.php:570
+#: includes/class-forge-dashboard.php:565
 msgid "Run Site Audit"
 msgstr "تشغيل تدقيق الموقع"
 
-#: includes/class-forge-dashboard.php:576
+#: includes/class-forge-dashboard.php:571
 msgid "Lang Forge setup"
 msgstr "إعداد Lang Forge"
 
-#: includes/class-forge-dashboard.php:577
+#: includes/class-forge-dashboard.php:572
 msgid ""
 "Configure languages, lock terminology, then translate priority content."
 msgstr "قم بتكوين اللغات، قفل المصطلحات، ثم ترجم المحتوى ذي الأولوية."
 
-#: includes/class-forge-dashboard.php:579
+#: includes/class-forge-dashboard.php:574
 msgid "Choose site languages"
 msgstr "اختر لغات الموقع"
 
-#: includes/class-forge-dashboard.php:580
+#: includes/class-forge-dashboard.php:575
 msgid "Build glossary"
 msgstr "إنشاء معجم"
 
-#: includes/class-forge-dashboard.php:581
+#: includes/class-forge-dashboard.php:576
 msgid "Translate strings"
 msgstr "ترجمة السلاسل"
 
-#: includes/class-forge-dashboard.php:587
+#: includes/class-forge-dashboard.php:582
 msgid "Form Forge setup"
 msgstr "إعداد Form Forge"
 
-#: includes/class-forge-dashboard.php:588
+#: includes/class-forge-dashboard.php:583
 msgid ""
 "Create a form, configure delivery, then test every connected integration."
 msgstr "إنشاء نموذج، تكوين التسليم، ثم اختبار كل تكامل متصل."
 
-#: includes/class-forge-dashboard.php:590
+#: includes/class-forge-dashboard.php:585
 msgid "Create or import a form"
 msgstr "إنشاء نموذج أو استيراد نموذج"
 
-#: includes/class-forge-dashboard.php:591
+#: includes/class-forge-dashboard.php:586
 msgid "Configure notifications"
 msgstr "تكوين الإشعارات"
 
-#: includes/class-forge-dashboard.php:592
+#: includes/class-forge-dashboard.php:587
 msgid "Connect CRM and Google integrations"
 msgstr "ربط CRM وتكاملات Google"
 
-#: includes/class-forge-dashboard.php:598
+#: includes/class-forge-dashboard.php:593
 msgid "Field Forge setup"
 msgstr "إعداد Field Forge"
 
-#: includes/class-forge-dashboard.php:599
+#: includes/class-forge-dashboard.php:594
 msgid ""
 "Create field groups or import ACF fields, then verify frontend rendering."
 msgstr ""
 "إنشاء مجموعات حقول أو استيراد حقول ACF، ثم التحقق من عرض الواجهة الأمامية."
 
-#: includes/class-forge-dashboard.php:601
+#: includes/class-forge-dashboard.php:596
 msgid "Create a field group"
 msgstr "إنشاء مجموعة حقول"
 
-#: includes/class-forge-dashboard.php:602
+#: includes/class-forge-dashboard.php:597
 msgid "Import from ACF"
 msgstr "استيراد من ACF"
 
-#: includes/class-forge-dashboard.php:603
+#: includes/class-forge-dashboard.php:598
 msgid "Review field groups"
 msgstr "مراجعة مجموعات الحقول"
 
-#: includes/class-forge-dashboard.php:611
+#: includes/class-forge-dashboard.php:606
 msgid "Guided setup"
 msgstr "إعداد موجه"
 
-#: includes/class-forge-dashboard.php:618
+#: includes/class-forge-dashboard.php:613
 msgid "Active"
 msgstr "نشط"
 
-#: includes/class-forge-dashboard.php:618
+#: includes/class-forge-dashboard.php:613
 #: includes/class-forge-dashboard-cards.php:268
 msgid "Inactive"
 msgstr "غير نشط"
 
-#: includes/class-forge-dashboard.php:655
+#: includes/class-forge-dashboard.php:650
 msgid "License moved successfully."
 msgstr "تم نقل الترخيص بنجاح."
 
-#: includes/class-forge-dashboard.php:656
+#: includes/class-forge-dashboard.php:651
 msgid "Click Connect to finish activation on this site."
 msgstr "انقر على الاتصال لإنهاء التفعيل على هذا الموقع."
 
-#: includes/class-forge-dashboard.php:661
+#: includes/class-forge-dashboard.php:656
 msgid "Connected to Avakode successfully!"
 msgstr "تم الاتصال بـ Avakode بنجاح!"
 
-#: includes/class-forge-dashboard.php:662
+#: includes/class-forge-dashboard.php:657
 msgid "Your license is active."
 msgstr "ترخيصك نشط."
 
-#: includes/class-forge-dashboard.php:687
+#: includes/class-forge-dashboard.php:682
 msgid "This license is already active on another site."
 msgstr "هذا الترخيص نشط بالفعل على موقع آخر."
 
-#: includes/class-forge-dashboard.php:695 admin/class-license-admin.php:263
+#: includes/class-forge-dashboard.php:690 admin/class-license-admin.php:264
 msgid "Move license to this site →"
 msgstr "نقل الترخيص إلى هذا الموقع ←"
 
-#: includes/class-forge-dashboard.php:697 admin/class-license-admin.php:265
+#: includes/class-forge-dashboard.php:692 admin/class-license-admin.php:266
 msgid "Opens your Avakode dashboard in a new tab."
 msgstr "يفتح لوحة تحكم Avakode في علامة تبويب جديدة."
 
 #. translators: %s: avakode dashboard URL
-#: includes/class-forge-dashboard.php:704
+#: includes/class-forge-dashboard.php:699
 #, php-format
 msgid ""
 "Open your %s to move the license to this site, then click Connect again."
 msgstr ""
 "افتح %s الخاص بك لنقل الترخيص إلى هذا الموقع، ثم انقر على الاتصال مرة أخرى."
 
-#: includes/class-forge-dashboard.php:705
+#: includes/class-forge-dashboard.php:700
 msgid "Avakode dashboard"
 msgstr "لوحة تحكم Avakode"
 
 #. translators: %s: error message
 #. translators: %s: the error message returned by the Connect/license
 #. activation flow.
-#: includes/class-forge-dashboard.php:719 admin/class-license-admin.php:259
+#: includes/class-forge-dashboard.php:714 admin/class-license-admin.php:260
 #, php-format
 msgid "Connect failed: %s"
 msgstr "فشل الاتصال: %s"
@@ -524,8 +522,8 @@ msgid "Show for language"
 msgstr "عرض للغة"
 
 #: includes/class-menu-translation.php:145
-#: includes/class-post-translation.php:399
-#: includes/class-post-translation.php:859 admin/class-admin.php:1962
+#: includes/class-post-translation.php:430
+#: includes/class-post-translation.php:890 admin/class-admin.php:1860
 msgid "All languages"
 msgstr "جميع اللغات"
 
@@ -594,11 +592,11 @@ msgstr "تشغيل التشخيصات"
 
 #: includes/class-forge-dashboard-health.php:95
 #: includes/class-forge-dashboard-health.php:111
-#: includes/class-post-translation.php:1269
-#: includes/class-post-translation.php:1412
-#: includes/class-post-translation.php:1437
-#: includes/class-post-translation.php:1603 includes/class-migration.php:1232
-#: admin/class-admin.php:4041
+#: includes/class-post-translation.php:1300
+#: includes/class-post-translation.php:1443
+#: includes/class-post-translation.php:1468
+#: includes/class-post-translation.php:1634 includes/class-migration.php:1232
+#: admin/class-admin.php:3939
 msgid "Forbidden"
 msgstr "محظور"
 
@@ -866,7 +864,7 @@ msgstr "تحديث الرصيد يتطلب أن يكون مكون Pro الإضا
 msgid "Credit balance refreshed for %d plugin(s)."
 msgstr "تم تحديث رصيد الائتمان لـ %d إضافة(ات)."
 
-#: includes/class-forge-api.php:403 admin/class-admin.php:781
+#: includes/class-forge-api.php:403 admin/class-admin.php:782
 msgid "Monthly AI credits exhausted."
 msgstr "نفدت أرصدة AI الشهرية."
 
@@ -1076,43 +1074,39 @@ msgstr "استخدم صوراً مختلفة لكل لغة."
 msgid "Auto-translate visitor comments into the current language."
 msgstr "ترجمة تعليقات الزوار تلقائياً إلى اللغة الحالية."
 
-#: includes/class-upgrade-prompt.php:71
-msgid "Add unlimited languages to your site."
-msgstr "أضف لغات غير محدودة إلى موقعك."
-
 #. translators: %s: the name of the Pro-only feature the user tried to access.
-#: includes/class-upgrade-prompt.php:323
+#: includes/class-upgrade-prompt.php:322
 #, php-format
 msgid "%s is a Pro Feature"
 msgstr "%s ميزة Pro"
 
-#: includes/class-upgrade-prompt.php:332 admin/class-admin.php:430
-#: admin/class-admin.php:1168 admin/class-license-admin.php:315
+#: includes/class-upgrade-prompt.php:331 admin/class-admin.php:430
+#: admin/class-admin.php:1105 admin/class-license-admin.php:316
 msgid "Upgrade to Pro"
 msgstr "الترقية إلى Pro"
 
 #. translators: %s: upgrade URL
-#: includes/class-upgrade-prompt.php:351
+#: includes/class-upgrade-prompt.php:350
 msgid "Requires Pro plan"
 msgstr "يتطلب خطة Pro"
 
-#: includes/class-upgrade-prompt.php:378
+#: includes/class-upgrade-prompt.php:377
 msgid "Feature"
 msgstr "الميزة"
 
-#: includes/class-upgrade-prompt.php:379 includes/class-license.php:246
+#: includes/class-upgrade-prompt.php:378 includes/class-license.php:235
 msgid "Free"
 msgstr "مجاني"
 
-#: includes/class-upgrade-prompt.php:380 includes/class-license.php:247
+#: includes/class-upgrade-prompt.php:379 includes/class-license.php:236
 msgid "Pro"
 msgstr "Pro"
 
-#: includes/class-upgrade-prompt.php:412
+#: includes/class-upgrade-prompt.php:411
 msgid "PRO"
 msgstr "PRO"
 
-#: includes/class-upgrade-prompt.php:441
+#: includes/class-upgrade-prompt.php:440
 #, php-format
 msgid "Your LangForge Pro trial expires in %d day."
 msgid_plural "Your LangForge Pro trial expires in %d days."
@@ -1123,15 +1117,15 @@ msgstr[3] "تنتهي صلاحية تجربة Lang Forge Pro في %d أيام."
 msgstr[4] "تنتهي صلاحية تجربة Lang Forge Pro في %d يوماً."
 msgstr[5] "تنتهي صلاحية تجربة Lang Forge Pro في %d يوم."
 
-#: includes/class-upgrade-prompt.php:462
+#: includes/class-upgrade-prompt.php:461
 msgid "Upgrade now"
 msgstr "ترقية الآن"
 
-#: includes/class-license.php:248
+#: includes/class-license.php:237
 msgid "Trial"
 msgstr "تجريبي"
 
-#: includes/class-license.php:371
+#: includes/class-license.php:343
 msgid ""
 "You're using LangForge Free. Upgrade to Pro for AI translation, Visual "
 "Editor, and more."
@@ -1139,137 +1133,137 @@ msgstr ""
 "أنت تستخدم Lang Forge Free. قم بالترقية إلى Pro للحصول على ترجمة AI والمحرر "
 "المرئي والمزيد."
 
-#: includes/class-license.php:373
+#: includes/class-license.php:345
 msgid "Upgrade Now"
 msgstr "ترقية الآن"
 
-#: includes/class-post-translation.php:421
-#: includes/class-post-translation.php:799
+#: includes/class-post-translation.php:452
+#: includes/class-post-translation.php:830
 #: includes/class-taxonomy-translation.php:92
 #: includes/class-taxonomy-translation.php:114
-#: includes/class-taxonomy-translation.php:427 admin/class-admin.php:888
-#: admin/class-admin.php:2119
+#: includes/class-taxonomy-translation.php:427 admin/class-admin.php:845
+#: admin/class-admin.php:2017
 msgid "Language"
 msgstr "اللغة"
 
-#: includes/class-post-translation.php:483
+#: includes/class-post-translation.php:514
 msgid "Post Language:"
 msgstr "لغة المنشور:"
 
-#: includes/class-post-translation.php:484
+#: includes/class-post-translation.php:515
 msgid "Post language"
 msgstr "لغة المنشور"
 
-#: includes/class-post-translation.php:484
+#: includes/class-post-translation.php:515
 msgid ""
 "Set which language this post is written in; switch via its translation link."
 msgstr "حدد اللغة التي كُتب بها هذا المنشور؛ يمكنك التبديل عبر رابط الترجمة."
 
-#: includes/class-post-translation.php:510
+#: includes/class-post-translation.php:541
 msgid "Translations:"
 msgstr "الترجمات:"
 
-#: includes/class-post-translation.php:511 includes/class-media-sync.php:55
+#: includes/class-post-translation.php:542 includes/class-media-sync.php:55
 #: includes/class-admin-tabs.php:40
 #: includes/class-taxonomy-translation.php:126 admin/class-admin.php:295
 msgid "Translations"
 msgstr "الترجمات"
 
-#: includes/class-post-translation.php:511
+#: includes/class-post-translation.php:542
 msgid ""
 "Create, link, or open translations of this post in other active languages."
 msgstr "إنشاء ترجمات هذا المنشور في اللغات النشطة الأخرى أو ربطها أو فتحها."
 
 #. translators: %s: the source language code (uppercase) the content is
 #. translated from.
-#: includes/class-post-translation.php:522
+#: includes/class-post-translation.php:553
 #, php-format
 msgid "AI Translate from %s"
 msgstr "ترجمة AI من %s"
 
-#: includes/class-post-translation.php:537
+#: includes/class-post-translation.php:568
 msgid "Check Quality"
 msgstr "فحص الجودة"
 
-#: includes/class-post-translation.php:553
+#: includes/class-post-translation.php:584
 msgid "Content Changed"
 msgstr "تغيّر المحتوى"
 
-#: includes/class-post-translation.php:559
+#: includes/class-post-translation.php:590
 msgid "Show Changes"
 msgstr "عرض التغييرات"
 
-#: includes/class-post-translation.php:563
-#: includes/class-post-translation.php:604
+#: includes/class-post-translation.php:594
+#: includes/class-post-translation.php:635
 msgid "Mark as Current"
 msgstr "تحديد كحالي"
 
-#: includes/class-post-translation.php:625
+#: includes/class-post-translation.php:656
 msgid "Unlink"
 msgstr "فك الربط"
 
-#: includes/class-post-translation.php:628
+#: includes/class-post-translation.php:659
 msgid "—"
 msgstr "—"
 
-#: includes/class-post-translation.php:632
+#: includes/class-post-translation.php:663
 msgid "+ Create"
 msgstr "+ إنشاء"
 
-#: includes/class-post-translation.php:635
+#: includes/class-post-translation.php:666
 msgid "Link"
 msgstr "ربط"
 
 #. translators: %s: the target language name for which to create a
 #. translation.
-#: includes/class-post-translation.php:839
+#: includes/class-post-translation.php:870
 #, php-format
 msgid "Create %s translation"
 msgstr "إنشاء ترجمة %s"
 
-#: includes/class-post-translation.php:912
+#: includes/class-post-translation.php:943
 msgid "This language is not available on the current Lang Forge plan."
 msgstr "هذه اللغة غير متاحة في خطة Lang Forge الحالية."
 
-#: includes/class-post-translation.php:1279
+#: includes/class-post-translation.php:1310
 msgid "Original post not found"
 msgstr "لم يُعثر على المنشور الأصلي"
 
-#: includes/class-post-translation.php:1399
+#: includes/class-post-translation.php:1430
 msgid "Translation created successfully"
 msgstr "تم إنشاء الترجمة بنجاح"
 
-#: includes/class-post-translation.php:1427
+#: includes/class-post-translation.php:1458
 msgid "Translation linked successfully"
 msgstr "تم ربط الترجمة بنجاح"
 
-#: includes/class-post-translation.php:1445
+#: includes/class-post-translation.php:1476
 msgid "Translation unlinked successfully"
 msgstr "تم فك ربط الترجمة بنجاح"
 
-#: includes/class-post-translation.php:1609 admin/class-admin.php:97
+#: includes/class-post-translation.php:1640 admin/class-admin.php:97
 msgid "AI translation requires the Lang Forge Pro add-on."
 msgstr "تتطلب الترجمة بالذكاء الاصطناعي إضافة Lang Forge Pro."
 
-#: includes/class-post-translation.php:1613
+#: includes/class-post-translation.php:1644
 msgid "AI translation not configured. Go to Lang Forge → Settings."
 msgstr ""
 "لم يُهيَّأ الترجمة بالذكاء الاصطناعي. انتقل إلى Lang Forge ← الإعدادات."
 
-#: includes/class-post-translation.php:1620 admin/class-admin.php:93
-#: admin/class-admin.php:2392
+#: includes/class-post-translation.php:1651 admin/class-admin.php:93
+#: admin/class-admin.php:2290
 msgid "AI translation requires an active Lang Forge Pro license."
 msgstr "تتطلب الترجمة بالذكاء الاصطناعي ترخيصًا نشطًا لـ Lang Forge Pro."
 
-#: includes/class-post-translation.php:1627
+#: includes/class-post-translation.php:1658
 msgid "Missing required parameters."
 msgstr "المعلمات المطلوبة مفقودة."
 
-#: includes/class-post-translation.php:1633
+#: includes/class-post-translation.php:1664
 msgid "Post not found."
 msgstr "لم يُعثر على المنشور."
 
-#: includes/class-post-translation.php:1784
+#: includes/class-post-translation.php:1815
 msgid ""
 "AI daily translation limit reached. Please try again later or upgrade your "
 "plan."
@@ -1278,12 +1272,12 @@ msgstr ""
 "لاحقًا أو ترقية خطتك."
 
 #. translators: %s: the underlying AI error message.
-#: includes/class-post-translation.php:1787
+#: includes/class-post-translation.php:1818
 #, php-format
 msgid "AI translation failed: %s"
 msgstr "فشلت ترجمة الذكاء الاصطناعي: %s"
 
-#: includes/class-post-translation.php:1789
+#: includes/class-post-translation.php:1820
 msgid ""
 "AI translation returned no content — nothing was changed. Check your AI "
 "credits/limits and try again."
@@ -1292,7 +1286,7 @@ msgstr ""
 "الذكاء الاصطناعي وحاول مرة أخرى."
 
 #. translators: %d: number of fields that were translated.
-#: includes/class-post-translation.php:1796
+#: includes/class-post-translation.php:1827
 #, php-format
 msgid "Translated %d fields successfully."
 msgstr "تمت ترجمة %d حقل بنجاح."
@@ -1333,7 +1327,7 @@ msgid ""
 "Score a draft against your target keyword and get concrete suggestions."
 msgstr "قيم مسودة مقابل الكلمة الرئيسية المستهدفة واحصل على اقتراحات ملموسة."
 
-#: includes/class-forge-pro-tip.php:47 admin/class-admin.php:1157
+#: includes/class-forge-pro-tip.php:47 admin/class-admin.php:1094
 msgid "AI translation"
 msgstr "الترجمة بالذكاء الاصطناعي"
 
@@ -1441,7 +1435,7 @@ msgstr "نصيحة Pro"
 msgid "See what’s in Pro"
 msgstr "اطلع على ما هو موجود في Pro"
 
-#: includes/class-forge-pro-tip.php:135 admin/class-admin.php:784
+#: includes/class-forge-pro-tip.php:135 admin/class-admin.php:785
 msgid "Dismiss"
 msgstr "رفض"
 
@@ -1543,7 +1537,7 @@ msgid "Not active"
 msgstr "غير نشط"
 
 #: includes/class-admin-tabs.php:42 admin/class-admin.php:301
-#: admin/class-admin.php:1942
+#: admin/class-admin.php:1840
 msgid "String Translation"
 msgstr "ترجمة النصوص"
 
@@ -1552,7 +1546,7 @@ msgid "Reports"
 msgstr "التقارير"
 
 #: includes/class-admin-tabs.php:51 admin/class-admin.php:304
-#: admin/class-admin.php:2655 admin/class-admin.php:2823
+#: admin/class-admin.php:2553 admin/class-admin.php:2721
 msgid "Translation Status"
 msgstr "حالة الترجمة"
 
@@ -1566,7 +1560,7 @@ msgid "Tools"
 msgstr "الأدوات"
 
 #: includes/class-admin-tabs.php:69 admin/class-admin.php:308
-#: admin/class-admin.php:3646
+#: admin/class-admin.php:3544
 msgid "Import / Export"
 msgstr "استيراد / تصدير"
 
@@ -1723,47 +1717,47 @@ msgstr "خطأ"
 msgid "Request failed. Try again."
 msgstr "فشل الطلب. يرجى المحاولة مجدداً."
 
-#: includes/class-language-switcher.php:389 admin/class-admin.php:1249
+#: includes/class-language-switcher.php:390 admin/class-admin.php:1186
 msgid "Language Switcher"
 msgstr "محوّل اللغة"
 
-#: includes/class-language-switcher.php:390
+#: includes/class-language-switcher.php:391
 msgid "Display language switcher"
 msgstr "عرض محوّل اللغة"
 
-#: includes/class-language-switcher.php:419
+#: includes/class-language-switcher.php:420
 msgid "Title:"
 msgstr "العنوان:"
 
-#: includes/class-language-switcher.php:423 admin/class-admin.php:1257
+#: includes/class-language-switcher.php:424 admin/class-admin.php:1194
 msgid "Style:"
 msgstr "النمط:"
 
-#: includes/class-language-switcher.php:425 admin/class-admin.php:1259
+#: includes/class-language-switcher.php:426 admin/class-admin.php:1196
 msgid "Dropdown"
 msgstr "قائمة منسدلة"
 
-#: includes/class-language-switcher.php:426 admin/class-admin.php:1260
+#: includes/class-language-switcher.php:427 admin/class-admin.php:1197
 msgid "List"
 msgstr "قائمة"
 
-#: includes/class-language-switcher.php:427 admin/class-admin.php:1261
+#: includes/class-language-switcher.php:428 admin/class-admin.php:1198
 msgid "Flags only"
 msgstr "الأعلام فقط"
 
-#: includes/class-language-switcher.php:428 admin/class-admin.php:1262
+#: includes/class-language-switcher.php:429 admin/class-admin.php:1199
 msgid "Plain (unstyled)"
 msgstr "عادي (بدون تنسيق)"
 
-#: includes/class-language-switcher.php:433 admin/class-admin.php:1269
+#: includes/class-language-switcher.php:434 admin/class-admin.php:1206
 msgid "Show flags"
 msgstr "عرض الأعلام"
 
-#: includes/class-language-switcher.php:437 admin/class-admin.php:1275
+#: includes/class-language-switcher.php:438 admin/class-admin.php:1212
 msgid "Show language names"
 msgstr "عرض أسماء اللغات"
 
-#: includes/class-language-switcher.php:441 admin/class-admin.php:1281
+#: includes/class-language-switcher.php:442 admin/class-admin.php:1218
 msgid "Show current language in list"
 msgstr "عرض اللغة الحالية في القائمة"
 
@@ -1791,25 +1785,25 @@ msgstr "WordPress متعدد اللغات بدون تعقيدات."
 msgid "Lang Forge"
 msgstr "Lang Forge"
 
-#: admin/class-admin.php:291 admin/class-admin.php:827
+#: admin/class-admin.php:291 admin/class-admin.php:823
 msgid "Languages"
 msgstr "اللغات"
 
-#: admin/class-admin.php:316 admin/class-admin.php:796
+#: admin/class-admin.php:316 admin/class-admin.php:797
 msgid "Settings"
 msgstr "الإعدادات"
 
-#: admin/class-admin.php:347 admin/class-admin.php:1534
+#: admin/class-admin.php:347 admin/class-admin.php:1463
 msgid "Rewrite rules flushed."
 msgstr "تم مسح قواعد إعادة الكتابة."
 
 #. translators: %d: number of translation groups imported from WPML.
-#: admin/class-admin.php:354 admin/class-admin.php:1542
+#: admin/class-admin.php:354 admin/class-admin.php:1471
 #, php-format
 msgid "Migration complete! Imported %d translation groups."
 msgstr "اكتمل الترحيل! تم استيراد %d مجموعة ترجمة."
 
-#: admin/class-admin.php:356 admin/class-admin.php:1544
+#: admin/class-admin.php:356 admin/class-admin.php:1473
 msgid "Migration failed: "
 msgstr "فشل الترحيل: "
 
@@ -1853,23 +1847,23 @@ msgstr "نسخ فقط"
 msgid "Processing..."
 msgstr "جاري المعالجة..."
 
-#: admin/class-admin.php:739
+#: admin/class-admin.php:740
 msgid "Are you sure you want to delete this?"
 msgstr "هل أنت متأكد من رغبتك في حذف هذا؟"
 
-#: admin/class-admin.php:740
+#: admin/class-admin.php:741
 msgid "Saving..."
 msgstr "جارٍ الحفظ..."
 
-#: admin/class-admin.php:741 admin/class-admin.php:764
+#: admin/class-admin.php:742 admin/class-admin.php:765
 msgid "Saved!"
 msgstr "تم الحفظ!"
 
-#: admin/class-admin.php:742
+#: admin/class-admin.php:743
 msgid "Error occurred"
 msgstr "حدث خطأ"
 
-#: admin/class-admin.php:743
+#: admin/class-admin.php:744
 msgid ""
 "You have unsaved AI QA Check results. They will be lost and re-running will "
 "spend AI credits again."
@@ -1877,11 +1871,11 @@ msgstr ""
 "لديك نتائج فحص جودة AI غير محفوظة. ستُفقد وستُستهلك أرصدة AI مجدداً عند "
 "إعادة التشغيل."
 
-#: admin/class-admin.php:744
+#: admin/class-admin.php:745
 msgid "Fix"
 msgstr "إصلاح"
 
-#: admin/class-admin.php:745
+#: admin/class-admin.php:746
 msgid ""
 "Change saved to translation. <a href=\"#\" class=\"lf-qa-reload-link\" "
 "style=\"color:#0EC49E;font-weight:600;\">Refresh editor</a>"
@@ -1889,25 +1883,25 @@ msgstr ""
 "تم حفظ التغيير في الترجمة. <a href=\"#\" class=\"lf-qa-reload-link\" "
 "style=\"color:#0EC49E;font-weight:600;\">تحديث المحرر</a>"
 
-#: admin/class-admin.php:746
+#: admin/class-admin.php:747
 msgid "Enter the Post ID to link as translation:"
 msgstr "أدخل معرف المنشور لربطه كترجمة:"
 
-#: admin/class-admin.php:747
+#: admin/class-admin.php:748
 msgid "Link existing"
 msgstr "ربط موجود"
 
-#: admin/class-admin.php:748
+#: admin/class-admin.php:749
 msgid "Unlink this translation?"
 msgstr "هل تريد فك ارتباط هذه الترجمة؟"
 
-#: admin/class-admin.php:749
+#: admin/class-admin.php:750
 msgid "Unlink this term translation?"
 msgstr "هل تريد فك ارتباط ترجمة هذا المصطلح؟"
 
 #. translators: %s: the uppercase language code that the post will be AI-
 #. translated into.
-#: admin/class-admin.php:751
+#: admin/class-admin.php:752
 #, php-format
 msgid ""
 "AI translate this post to %s? This will overwrite the translation content."
@@ -1915,185 +1909,168 @@ msgstr ""
 "هل تريد ترجمة هذا المنشور بواسطة الذكاء الاصطناعي إلى %s؟ سيؤدي ذلك إلى "
 "الكتابة فوق محتوى الترجمة."
 
-#: admin/class-admin.php:752
+#: admin/class-admin.php:753
 msgid "Translation complete! Reloading..."
 msgstr "اكتملت الترجمة! جارٍ إعادة التحميل..."
 
-#: admin/class-admin.php:753
+#: admin/class-admin.php:754
 msgid "Translation failed."
 msgstr "فشلت الترجمة."
 
-#: admin/class-admin.php:754
+#: admin/class-admin.php:755
 msgid "AI translation request failed."
 msgstr "فشل طلب الترجمة بالذكاء الاصطناعي."
 
-#: admin/class-admin.php:755
+#: admin/class-admin.php:756
 msgid "Created + AI translated! Redirecting..."
 msgstr ""
 "تم الإنشاء + تمت الترجمة بواسطة الذكاء الاصطناعي! جارٍ إعادة التوجيه..."
 
-#: admin/class-admin.php:756
+#: admin/class-admin.php:757
 msgid "Created but translation failed:"
 msgstr "تم الإنشاء ولكن فشلت الترجمة:"
 
-#: admin/class-admin.php:757
+#: admin/class-admin.php:758
 msgid "Created but AI translation failed."
 msgstr "تم الإنشاء ولكن فشلت ترجمة الذكاء الاصطناعي."
 
-#: admin/class-admin.php:758
+#: admin/class-admin.php:759
 msgid "Create + AI Translate"
 msgstr "إنشاء + ترجمة بواسطة الذكاء الاصطناعي"
 
-#: admin/class-admin.php:759
+#: admin/class-admin.php:760
 msgid "QA check failed."
 msgstr "فحص ضمان الجودة فشل."
 
-#: admin/class-admin.php:760
+#: admin/class-admin.php:761
 msgid "QA check request failed."
 msgstr "فشل طلب فحص الجودة."
 
-#: admin/class-admin.php:761
+#: admin/class-admin.php:762
 msgid "No issues found!"
 msgstr "لم يتم العثور على مشاكل!"
 
-#: admin/class-admin.php:762
+#: admin/class-admin.php:763
 msgid "Applying..."
 msgstr "جارٍ التطبيق..."
 
-#: admin/class-admin.php:763
+#: admin/class-admin.php:764
 msgid "Applied!"
 msgstr "تم التطبيق!"
 
-#: admin/class-admin.php:765
+#: admin/class-admin.php:766
 msgid "Fix failed."
 msgstr "فشل الإصلاح."
 
-#: admin/class-admin.php:766
+#: admin/class-admin.php:767
 msgid "Fix request failed."
 msgstr "فشل طلب الإصلاح."
 
-#: admin/class-admin.php:768
+#: admin/class-admin.php:769
 msgid "Missing"
 msgstr "مفقود"
 
-#: admin/class-admin.php:769
+#: admin/class-admin.php:770
 msgid "Meaning"
 msgstr "المعنى"
 
-#: admin/class-admin.php:770
+#: admin/class-admin.php:771
 msgid "Tone"
 msgstr "النبرة"
 
-#: admin/class-admin.php:771
+#: admin/class-admin.php:772
 msgid "Grammar"
 msgstr "القواعد"
 
-#: admin/class-admin.php:772
+#: admin/class-admin.php:773
 msgid "Untranslated"
 msgstr "غير مترجم"
 
-#: admin/class-admin.php:773
+#: admin/class-admin.php:774
 msgid "Formatting"
 msgstr "التنسيق"
 
-#: admin/class-admin.php:775
+#: admin/class-admin.php:776
 msgid "Cannot remove the default language."
 msgstr "لا يمكن إزالة اللغة الافتراضية."
 
-#: admin/class-admin.php:776 admin/class-admin.php:945
+#: admin/class-admin.php:777 admin/class-admin.php:882
 msgid "No languages added yet."
 msgstr "لم تُضَف لغات بعد."
 
-#: admin/class-admin.php:777
+#: admin/class-admin.php:778
 msgid "No matching languages"
 msgstr "لا توجد لغات مطابقة"
 
-#: admin/class-admin.php:778
+#: admin/class-admin.php:779
 msgid "Creating + Translating..."
 msgstr "جارٍ الإنشاء + الترجمة..."
 
-#: admin/class-admin.php:779
+#: admin/class-admin.php:780
 msgid "Failed to create translation."
 msgstr "فشل في إنشاء الترجمة."
 
-#: admin/class-admin.php:780
+#: admin/class-admin.php:781
 msgid "Request failed."
 msgstr "فشل الطلب."
 
-#: admin/class-admin.php:782
+#: admin/class-admin.php:783
 msgid "Resets on"
 msgstr "يتم إعادة تعيينه في"
 
-#: admin/class-admin.php:783
+#: admin/class-admin.php:784
 msgid "Fix applied."
 msgstr "تم تطبيق الإصلاح."
 
-#: admin/class-admin.php:785
+#: admin/class-admin.php:786
 msgid "Original:"
 msgstr "الأصل:"
 
-#: admin/class-admin.php:786
+#: admin/class-admin.php:787
 msgid "Translation:"
 msgstr "الترجمة:"
 
-#: admin/class-admin.php:787
+#: admin/class-admin.php:788
 msgid "Suggestion:"
 msgstr "اقتراح:"
 
-#: admin/class-admin.php:808
+#: admin/class-admin.php:809
 msgid "Settings saved."
 msgstr "تم حفظ الإعدادات."
 
-#: admin/class-admin.php:827
+#: admin/class-admin.php:823
 msgid "Lang Forge Settings"
 msgstr "إعدادات Lang Forge"
 
-#. translators: 1: number of languages saved, 2: free-plan limit
-#: admin/class-admin.php:852
-#, php-format
-msgid "You have %1$d active languages, but the Free plan supports %2$d."
-msgstr "لديك %1$d لغات نشطة، لكن الخطة المجانية تدعم %2$d."
-
-#. translators: 1: excess count, 2: opening upgrade link, 3: closing link
-#: admin/class-admin.php:858
-#, php-format
-msgid ""
-"The extra %1$d language(s) are hidden from the language switcher, hreflang "
-"tags, and frontend rendering — your data is preserved and will reactivate "
-"the moment you %2$supgrade to Pro%3$s."
-msgstr ""
-"اللغة(ات) الإضافية %1$d مخفية عن محول اللغة، وعلامات hreflang، وعرض الواجهة "
-"الأمامية - بياناتك محفوظة وستعاد تفعيلها بمجرد أن %2$sترتقي إلى Pro%3$s."
-
-#: admin/class-admin.php:882
+#: admin/class-admin.php:839
 msgid "Active Languages"
 msgstr "اللغات النشطة"
 
-#: admin/class-admin.php:882
+#: admin/class-admin.php:839
 msgid "Adding languages"
 msgstr "إضافة لغات"
 
-#: admin/class-admin.php:882
+#: admin/class-admin.php:839
 msgid "Pick a default, add translations, choose a URL format."
 msgstr "اختر لغة افتراضية، وأضف ترجمات، وحدد تنسيق URL."
 
-#: admin/class-admin.php:889
+#: admin/class-admin.php:846
 msgid "Code"
 msgstr "الرمز"
 
-#: admin/class-admin.php:890
+#: admin/class-admin.php:847
 msgid "Display"
 msgstr "العرض"
 
-#: admin/class-admin.php:891
+#: admin/class-admin.php:848
 msgid "Switcher"
 msgstr "المحوّل"
 
-#: admin/class-admin.php:892
+#: admin/class-admin.php:849
 msgid "Default"
 msgstr "الافتراضي"
 
-#: admin/class-admin.php:910
+#: admin/class-admin.php:867
 msgid ""
 "Right-to-left language — front-end, admin bar, and Visual Editor target "
 "column automatically flip to RTL."
@@ -2101,55 +2078,47 @@ msgstr ""
 "لغة من اليمين إلى اليسار — الواجهة الأمامية وشريط الإدارة وعمود الهدف في "
 "المحرر المرئي تنقلب تلقائياً إلى RTL."
 
-#: admin/class-admin.php:937
-msgid "Locked"
-msgstr "مقفل"
-
-#: admin/class-admin.php:940
-msgid "Upgrade"
-msgstr "ترقية"
-
-#: admin/class-admin.php:952
+#: admin/class-admin.php:889
 msgid "Add a language..."
 msgstr "إضافة لغة..."
 
-#: admin/class-admin.php:964
+#: admin/class-admin.php:901
 msgid "URL Settings"
 msgstr "إعدادات URL"
 
-#: admin/class-admin.php:964
+#: admin/class-admin.php:901
 msgid "URL format"
 msgstr "تنسيق URL"
 
-#: admin/class-admin.php:964
+#: admin/class-admin.php:901
 msgid ""
 "Directory, parameter, subdomain or domain — pick how language appears in "
 "URLs."
 msgstr ""
 "مجلد أو معلمة أو نطاق فرعي أو نطاق — اختر كيف تظهر اللغة في عناوين URL."
 
-#: admin/class-admin.php:971
+#: admin/class-admin.php:908
 msgid "Directory"
 msgstr "مجلد"
 
-#: admin/class-admin.php:972
+#: admin/class-admin.php:909
 msgid "Parameter"
 msgstr "معلمة"
 
-#: admin/class-admin.php:973
+#: admin/class-admin.php:910
 msgid "Subdomain"
 msgstr "نطاق فرعي"
 
-#: admin/class-admin.php:974 admin/class-admin.php:2117
-#: admin/class-admin.php:2471
+#: admin/class-admin.php:911 admin/class-admin.php:2015
+#: admin/class-admin.php:2369
 msgid "Domain"
 msgstr "النطاق"
 
-#: admin/class-admin.php:997
+#: admin/class-admin.php:934
 msgid "Per-language Domains"
 msgstr "نطاقات لكل لغة"
 
-#: admin/class-admin.php:998
+#: admin/class-admin.php:935
 msgid ""
 "Enter the domain (without scheme) that should serve each language. Required "
 "for the Domain mode to work — without it Lang Forge can't pick a language "
@@ -2158,12 +2127,12 @@ msgstr ""
 "أدخل النطاق (بدون البروتوكول) الذي يخدم كل لغة. مطلوب لعمل وضع النطاق — "
 "بدونه لا يستطيع Lang Forge تحديد اللغة من مضيف الطلب."
 
-#: admin/class-admin.php:1010
+#: admin/class-admin.php:947
 msgid "Domain mode needs real, resolvable domains."
 msgstr "وضع النطاق يحتاج إلى نطاقات حقيقية وقابلة للحل."
 
 #. translators: %s = current site host
-#: admin/class-admin.php:1013
+#: admin/class-admin.php:950
 #, php-format
 msgid ""
 "This site runs on %s, so the switcher can't change language by host here. To"
@@ -2174,7 +2143,7 @@ msgstr ""
 "لاختبار محلي، قم بتعيين كل نطاق في /etc/hosts وأضف مضيفًا افتراضيًا مطابقًا؛"
 " خلاف ذلك استخدم وضع الدليل أو المعامل."
 
-#: admin/class-admin.php:1029
+#: admin/class-admin.php:966
 msgid ""
 "Tip: if you also use www, list both (one in each language). Empty rows are "
 "ignored."
@@ -2182,48 +2151,48 @@ msgstr ""
 "تلميح: إذا كنت تستخدم www أيضاً، أدرج كليهما (واحد لكل لغة). الصفوف الفارغة "
 "تُتجاهل."
 
-#: admin/class-admin.php:1046
+#: admin/class-admin.php:983
 msgid "Hide default language in URL"
 msgstr "إخفاء اللغة الافتراضية في URL"
 
-#: admin/class-admin.php:1047
+#: admin/class-admin.php:984
 msgid ""
 "Use example.com/page instead of example.com/ru/page for default language"
 msgstr "استخدام example.com/page بدلاً من example.com/ru/page للغة الافتراضية"
 
-#: admin/class-admin.php:1056
+#: admin/class-admin.php:993
 msgid "Auto-detect browser language"
 msgstr "الكشف التلقائي عن لغة المتصفح"
 
-#: admin/class-admin.php:1057
+#: admin/class-admin.php:994
 msgid "Redirect first-time visitors to their browser language if available"
 msgstr "إعادة توجيه الزوار لأول مرة إلى لغة متصفحهم إن كانت متاحة"
 
-#: admin/class-admin.php:1068
+#: admin/class-admin.php:1005
 msgid "Content & Notifications"
 msgstr "المحتوى والإشعارات"
 
-#: admin/class-admin.php:1068
+#: admin/class-admin.php:1005
 msgid "Translatable content"
 msgstr "المحتوى القابل للترجمة"
 
-#: admin/class-admin.php:1068
+#: admin/class-admin.php:1005
 msgid "Choose which post types are translatable and set fallback rules."
 msgstr "اختر أنواع المنشورات القابلة للترجمة وحدد قواعد الرجوع."
 
-#: admin/class-admin.php:1071
+#: admin/class-admin.php:1008
 msgid "Translatable Post Types"
 msgstr "أنواع المنشورات القابلة للترجمة"
 
-#: admin/class-admin.php:1101
+#: admin/class-admin.php:1038
 msgid "Language Fallback Chain"
 msgstr "سلسلة رجوع اللغة"
 
-#: admin/class-admin.php:1106
+#: admin/class-admin.php:1043
 msgid "Use fallback languages"
 msgstr "استخدام لغات الرجوع"
 
-#: admin/class-admin.php:1107
+#: admin/class-admin.php:1044
 msgid ""
 "When a translation is missing, try these languages in order. Turn off to "
 "show no content for missing translations (strict mode)."
@@ -2231,27 +2200,27 @@ msgstr ""
 "عند غياب ترجمة، جرّب هذه اللغات بالترتيب. أوقف لعرض أي محتوى للترجمات "
 "المفقودة (الوضع الصارم)."
 
-#: admin/class-admin.php:1112
+#: admin/class-admin.php:1049
 msgid "When a translation is not available, try these languages in order."
 msgstr "عندما لا تتوفر ترجمة، جرّب هذه اللغات بالترتيب."
 
-#: admin/class-admin.php:1145
+#: admin/class-admin.php:1082
 msgid "Email Notifications"
 msgstr "إشعارات البريد الإلكتروني"
 
-#: admin/class-admin.php:1146
+#: admin/class-admin.php:1083
 msgid "Notify translators when new content needs translation"
 msgstr "إخطار المترجمين عند توفر محتوى جديد يحتاج إلى ترجمة"
 
-#: admin/class-admin.php:1157
+#: admin/class-admin.php:1094
 msgid "AI Translation"
 msgstr "الترجمة بالذكاء الاصطناعي"
 
-#: admin/class-admin.php:1157
+#: admin/class-admin.php:1094
 msgid "One-click translation via Forge AI — no API keys needed (PRO)."
 msgstr "ترجمة بنقرة واحدة عبر Forge AI — لا حاجة لمفاتيح API (PRO)."
 
-#: admin/class-admin.php:1163
+#: admin/class-admin.php:1100
 msgid ""
 "AI translation is active. Powered by Forge AI (ChatGPT 4o mini) — no "
 "external API keys needed."
@@ -2259,7 +2228,7 @@ msgstr ""
 "الترجمة بالذكاء الاصطناعي نشطة. مدعومة بـ Forge AI (ChatGPT 4o mini) — لا "
 "حاجة لمفاتيح API خارجية."
 
-#: admin/class-admin.php:1167
+#: admin/class-admin.php:1104
 msgid ""
 "AI translation requires a Pro license. All AI processing is handled securely"
 " through the Forge API — ChatGPT 4o mini today, with additional engines on "
@@ -2268,19 +2237,19 @@ msgstr ""
 "الترجمة بالذكاء الاصطناعي تتطلب ترخيص Pro. تتم معالجة جميع عمليات AI بأمان "
 "عبر Forge API — ChatGPT 4o mini حالياً، ومحركات إضافية في خارطة الطريق."
 
-#: admin/class-admin.php:1176
+#: admin/class-admin.php:1113
 msgid "Translate Comments"
 msgstr "ترجمة التعليقات"
 
-#: admin/class-admin.php:1177
+#: admin/class-admin.php:1114
 msgid "Auto-translate visitor comments into the current site language"
 msgstr "الترجمة التلقائية لتعليقات الزوار إلى لغة الموقع الحالية"
 
-#: admin/class-admin.php:1184
+#: admin/class-admin.php:1121
 msgid "String Auto-Registration Domains"
 msgstr "نطاقات التسجيل التلقائي للنصوص"
 
-#: admin/class-admin.php:1187
+#: admin/class-admin.php:1124
 msgid ""
 "Strings from these text domains will be auto-registered in String "
 "Translation when displayed on the frontend. One domain per line."
@@ -2289,20 +2258,20 @@ msgstr ""
 " الواجهة الأمامية. نطاق واحد في كل سطر."
 
 #. translators: %s: the current theme's text domain, wrapped in a code tag.
-#: admin/class-admin.php:1198
+#: admin/class-admin.php:1135
 #, php-format
 msgid "Current theme: %s. Leave empty to use theme domain by default."
 msgstr "الثيم الحالي: %s. اتركه فارغاً لاستخدام نطاق الثيم افتراضياً."
 
-#: admin/class-admin.php:1210
+#: admin/class-admin.php:1147
 msgid "Translation Model"
 msgstr "نموذج الترجمة"
 
-#: admin/class-admin.php:1226
+#: admin/class-admin.php:1163
 msgid "Currently using ChatGPT 4o mini"
 msgstr "يُستخدم حالياً ChatGPT 4o mini"
 
-#: admin/class-admin.php:1229
+#: admin/class-admin.php:1166
 msgid ""
 "All translations run through a fast, cost-efficient OpenAI model on our "
 "server — no API keys to manage on your side."
@@ -2310,7 +2279,7 @@ msgstr ""
 "تمر جميع الترجمات عبر نموذج OpenAI سريع وفعّال من حيث التكلفة على خادمنا — "
 "لا حاجة لإدارة مفاتيح API من جانبك."
 
-#: admin/class-admin.php:1232
+#: admin/class-admin.php:1169
 msgid ""
 "Support for additional translation engines is on the roadmap. When ready, "
 "you will be able to pick between models with different credit costs per "
@@ -2319,22 +2288,22 @@ msgstr ""
 "دعم محركات ترجمة إضافية في خارطة الطريق. عند الجاهزية، ستتمكن من الاختيار "
 "بين النماذج بتكاليف أرصدة مختلفة للترجمة."
 
-#: admin/class-admin.php:1238
+#: admin/class-admin.php:1175
 msgid ""
 "Credit balance and per-plugin breakdown live on your Avakode dashboard under"
 " Credits."
 msgstr ""
 "رصيد الأرصدة والتفاصيل لكل إضافة متاحة في لوحة تحكم Avakode تحت «الأرصدة»."
 
-#: admin/class-admin.php:1249
+#: admin/class-admin.php:1186
 msgid "Language switcher"
 msgstr "محوّل اللغة"
 
-#: admin/class-admin.php:1249
+#: admin/class-admin.php:1186
 msgid "Widget, shortcode, menu item — pick a placement."
 msgstr "ودجت أو شورتكود أو عنصر قائمة — اختر موضعاً."
 
-#: admin/class-admin.php:1253
+#: admin/class-admin.php:1190
 msgid ""
 "These settings apply to the langforge_language_switcher() function and "
 "shortcode used in your theme."
@@ -2342,7 +2311,7 @@ msgstr ""
 "تنطبق هذه الإعدادات على دالة langforge_language_switcher() والرمز القصير "
 "المستخدم في قالبك."
 
-#: admin/class-admin.php:1283
+#: admin/class-admin.php:1220
 msgid ""
 "Applies to List / Flags / Plain styles. The Dropdown style always shows the "
 "current language as the trigger chip — that is the select control itself, "
@@ -2351,11 +2320,11 @@ msgstr ""
 "ينطبق على أنماط القائمة/الأعلام/العادي. نمط القائمة المنسدلة يعرض دائماً "
 "اللغة الحالية كزر تشغيل — وهو عنصر التحديد نفسه، وليس عنصر قائمة."
 
-#: admin/class-admin.php:1288
+#: admin/class-admin.php:1225
 msgid "Hide languages with no translations"
 msgstr "إخفاء اللغات التي ليس لها ترجمات"
 
-#: admin/class-admin.php:1290
+#: admin/class-admin.php:1227
 msgid ""
 "Skip languages from the public switcher when they have zero published "
 "translated posts/pages. The default language always stays visible."
@@ -2363,97 +2332,97 @@ msgstr ""
 "تخطّى اللغات من المحوّل العام عندما لا يكون لها منشورات/صفحات مترجمة منشورة."
 " اللغة الافتراضية تبقى مرئية دائماً."
 
-#: admin/class-admin.php:1297 admin/class-admin.php:1302
+#: admin/class-admin.php:1234 admin/class-admin.php:1239
 msgid "Save Settings"
 msgstr "حفظ الإعدادات"
 
-#: admin/class-admin.php:1300
+#: admin/class-admin.php:1237
 msgid "You have unsaved settings changes."
 msgstr "لديك تغييرات في الإعدادات لم يتم حفظها."
 
-#: admin/class-admin.php:1301
+#: admin/class-admin.php:1238
 msgid "Reset"
 msgstr "إعادة الضبط"
 
-#: admin/class-admin.php:1316
+#: admin/class-admin.php:1253
 msgid "You have unsaved settings changes. Leave this page?"
 msgstr "لديك تغييرات في الإعدادات لم يتم حفظها. هل تريد مغادرة هذه الصفحة؟"
 
-#: admin/class-admin.php:1901
+#: admin/class-admin.php:1799
 msgid "Translations saved."
 msgstr "تم حفظ الترجمات."
 
-#: admin/class-admin.php:1915
+#: admin/class-admin.php:1813
 msgid "Domain deleted."
 msgstr "تم حذف النطاق."
 
-#: admin/class-admin.php:1926
+#: admin/class-admin.php:1824
 msgid "String added."
 msgstr "تمت إضافة النص."
 
-#: admin/class-admin.php:1942
+#: admin/class-admin.php:1840
 msgid "String translation"
 msgstr "ترجمة النصوص"
 
-#: admin/class-admin.php:1942
+#: admin/class-admin.php:1840
 msgid "Translate theme & plugin text strings scanned from your code."
 msgstr "ترجمة النصوص النصية للثيم والإضافة التي تم فحصها من كودك."
 
-#: admin/class-admin.php:1948
+#: admin/class-admin.php:1846
 msgid "Domain:"
 msgstr "النطاق:"
 
-#: admin/class-admin.php:1950
+#: admin/class-admin.php:1848
 msgid "All domains"
 msgstr "جميع النطاقات"
 
-#: admin/class-admin.php:1960
+#: admin/class-admin.php:1858
 msgid "Translate to:"
 msgstr "الترجمة إلى:"
 
-#: admin/class-admin.php:1971
+#: admin/class-admin.php:1869
 msgid "Apply"
 msgstr "تطبيق"
 
-#: admin/class-admin.php:1976
+#: admin/class-admin.php:1874
 msgid "Delete all strings in this domain?"
 msgstr "هل تريد حذف جميع النصوص في هذا النطاق؟"
 
-#: admin/class-admin.php:1977
+#: admin/class-admin.php:1875
 msgid "Delete Domain"
 msgstr "حذف النطاق"
 
-#: admin/class-admin.php:1983
+#: admin/class-admin.php:1881
 msgid "Translate Strings"
 msgstr "ترجمة النصوص"
 
-#: admin/class-admin.php:2010
+#: admin/class-admin.php:1908
 msgid "No strings match your filter."
 msgstr "لا توجد نصوص تطابق الفلتر."
 
 #. translators: %s: the domain name being filtered on.
-#: admin/class-admin.php:2014
+#: admin/class-admin.php:1912
 #, php-format
 msgid "domain \"%s\""
 msgstr "النطاق \"%s\""
 
 #. translators: %s: the language code being filtered on.
-#: admin/class-admin.php:2016
+#: admin/class-admin.php:1914
 #, php-format
 msgid "language \"%s\""
 msgstr "اللغة \"%s\""
 
 #. translators: %s: a comma-separated list of the active filters.
-#: admin/class-admin.php:2018
+#: admin/class-admin.php:1916
 #, php-format
 msgid "Active filter: %s."
 msgstr "الفلتر النشط: %s."
 
-#: admin/class-admin.php:2021 admin/class-admin.php:2042
+#: admin/class-admin.php:1919 admin/class-admin.php:1940
 msgid "Clear filter"
 msgstr "مسح الفلتر"
 
-#: admin/class-admin.php:2024
+#: admin/class-admin.php:1922
 msgid ""
 "No strings found. Add strings using the form above or register them in your "
 "theme/plugin code."
@@ -2463,113 +2432,117 @@ msgstr ""
 
 #. translators: 1: first row number shown, 2: last row number shown, 3: total
 #. number of strings.
-#: admin/class-admin.php:2038
+#: admin/class-admin.php:1936
 #, php-format
 msgid "Showing %1$d – %2$d of %3$d strings"
 msgstr "عرض %1$d – %2$d من %3$d نص"
 
-#: admin/class-admin.php:2054
+#: admin/class-admin.php:1952
 msgid "Per page:"
 msgstr "في الصفحة:"
 
-#: admin/class-admin.php:2075
+#: admin/class-admin.php:1973
 msgid "Previous"
 msgstr "السابق"
 
-#: admin/class-admin.php:2090
+#: admin/class-admin.php:1988
 msgid "Next"
 msgstr "التالي"
 
-#: admin/class-admin.php:2115
+#: admin/class-admin.php:2013
 msgid "Name"
 msgstr "الاسم"
 
-#: admin/class-admin.php:2127
+#: admin/class-admin.php:2025
 msgid "Source"
 msgstr "المصدر"
 
-#: admin/class-admin.php:2140
+#: admin/class-admin.php:2038
 msgid "Copy name"
 msgstr "نسخ الاسم"
 
-#: admin/class-admin.php:2161
+#: admin/class-admin.php:2059
 msgid "Source value (read-only)"
 msgstr "قيمة المصدر (للقراءة فقط)"
 
-#: admin/class-admin.php:2174
+#: admin/class-admin.php:2072
 msgid "(source)"
 msgstr "(المصدر)"
 
 #. translators: %s = number of credits
-#: admin/class-admin.php:2247
+#: admin/class-admin.php:2145
 #, php-format
 msgid "%s credit"
 msgid_plural "%s credits"
-msgstr[0] "%s رصيد"
+msgstr[0] "لا رصيد (%s)"
 msgstr[1] "%s رصيد"
+msgstr[2] "%s رصيدان"
+msgstr[3] "%s أرصدة"
+msgstr[4] "%s رصيدًا"
+msgstr[5] "%s رصيد"
 
 #. translators: %s: the estimated credit cost label.
-#: admin/class-admin.php:2252
+#: admin/class-admin.php:2150
 #, php-format
 msgid "Estimated cost: %s"
 msgstr "التكلفة المقدرة: %s"
 
-#: admin/class-admin.php:2263
+#: admin/class-admin.php:2161
 msgid "AI Translate"
 msgstr "ترجمة بالذكاء الاصطناعي"
 
-#: admin/class-admin.php:2278
+#: admin/class-admin.php:2176
 msgid "Save Translations"
 msgstr "حفظ الترجمات"
 
-#: admin/class-admin.php:2296
+#: admin/class-admin.php:2194
 msgid "Pick a domain in the filter to enable bulk AI translate."
 msgstr "اختر نطاقاً في الفلتر لتفعيل الترجمة الجماعية بالذكاء الاصطناعي."
 
-#: admin/class-admin.php:2301
+#: admin/class-admin.php:2199
 msgid "Activate Lang Forge Pro to enable AI translation for this domain."
 msgstr ""
 "قم بتنشيط Lang Forge Pro لتمكين الترجمة بالذكاء الاصطناعي لهذا النطاق."
 
-#: admin/class-admin.php:2306
+#: admin/class-admin.php:2204
 msgid "Connect to Avakode to enable AI translation for this domain."
 msgstr "اتصل بـ Avakode لتمكين الترجمة بالذكاء الاصطناعي لهذا النطاق."
 
-#: admin/class-admin.php:2311
+#: admin/class-admin.php:2209
 msgid "You have unsaved changes."
 msgstr "لديك تغييرات غير محفوظة."
 
-#: admin/class-admin.php:2356
+#: admin/class-admin.php:2254
 msgid "credit"
 msgstr "رصيد"
 
-#: admin/class-admin.php:2356
+#: admin/class-admin.php:2254
 msgid "credits"
 msgstr "أرصدة"
 
-#: admin/class-admin.php:2361
+#: admin/class-admin.php:2259
 msgid "Translating the whole domain… this can take a minute"
 msgstr "جارٍ ترجمة النطاق بالكامل… قد يستغرق ذلك دقيقة"
 
 #. translators: %d: number of strings translated (replaced client-side).
-#: admin/class-admin.php:2375
+#: admin/class-admin.php:2273
 #, php-format
 msgid "Translated %d strings. Reloading…"
 msgstr "تمت ترجمة %d نص. جارٍ إعادة التحميل…"
 
-#: admin/class-admin.php:2384
+#: admin/class-admin.php:2282
 msgid "Network error. Please try again."
 msgstr "خطأ في الشبكة. يرجى المحاولة مجدداً."
 
-#: admin/class-admin.php:2391
+#: admin/class-admin.php:2289
 msgid "Please select a specific domain first."
 msgstr "يرجى اختيار نطاق محدد أولاً."
 
-#: admin/class-admin.php:2393
+#: admin/class-admin.php:2291
 msgid "Connect to Avakode before using AI translation."
 msgstr "اتصل بـ Avakode قبل استخدام الترجمة بالذكاء الاصطناعي."
 
-#: admin/class-admin.php:2396
+#: admin/class-admin.php:2294
 msgid ""
 "You have unsaved edits on this page. They will be lost when the page reloads"
 " after AI translation. Save them first?"
@@ -2577,13 +2550,13 @@ msgstr ""
 "لديك تعديلات غير محفوظة على هذه الصفحة. ستُفقد عند إعادة تحميل الصفحة بعد "
 "الترجمة بالذكاء الاصطناعي. هل تريد حفظها أولاً؟"
 
-#: admin/class-admin.php:2409
+#: admin/class-admin.php:2307
 msgid "Translate missing strings?"
 msgstr "ترجمة السلاسل المفقودة؟"
 
 #. translators: 1: number of untranslated strings, 2: number of languages, 3:
 #. credit cost, 4: the word "credit"/"credits".
-#: admin/class-admin.php:2410
+#: admin/class-admin.php:2308
 #, php-format
 msgid ""
 "%1$s string(s) across %2$s language(s) have no translation yet. Translating "
@@ -2592,21 +2565,21 @@ msgstr ""
 "%1$s سلسلة(سلاسل) عبر %2$s لغة(لغات) ليس لها ترجمة بعد. ترجمتها تكلف %3$s "
 "%4$s، والنتيجة محفوظة تلقائيًا."
 
-#: admin/class-admin.php:2412
+#: admin/class-admin.php:2310
 msgid "Translate Missing"
 msgstr "ترجمة مفقودة"
 
-#: admin/class-admin.php:2414 admin/class-admin.php:2420
+#: admin/class-admin.php:2312 admin/class-admin.php:2318
 msgid "Re-Translate All"
 msgstr "إعادة ترجمة الكل"
 
-#: admin/class-admin.php:2417
+#: admin/class-admin.php:2315
 msgid "Everything is already translated"
 msgstr "كل شيء مترجم بالفعل"
 
 #. translators: 1: credit cost to re-translate all, 2: the word
 #. "credit"/"credits".
-#: admin/class-admin.php:2418
+#: admin/class-admin.php:2316
 #, php-format
 msgid ""
 "All strings in this domain already have a translation, so there is nothing "
@@ -2619,42 +2592,42 @@ msgstr ""
 "المعجم الأحدث: هذا سيستبدل القيم الحالية، ويتجاهل ذاكرة الترجمة، ويكلف %1$s "
 "%2$s."
 
-#: admin/class-admin.php:2422
+#: admin/class-admin.php:2320
 msgid "Nothing to translate"
 msgstr "لا يوجد شيء لترجمته"
 
-#: admin/class-admin.php:2423
+#: admin/class-admin.php:2321
 msgid ""
 "There are no translatable strings in this domain yet — add some source text "
 "first."
 msgstr ""
 "لا توجد سلاسل قابلة للترجمة في هذا النطاق بعد — أضف بعض النصوص المصدر أولاً."
 
-#: admin/class-admin.php:2441 admin/class-admin.php:3559
+#: admin/class-admin.php:2339 admin/class-admin.php:3457
 msgid "Cancel"
 msgstr "إلغاء"
 
-#: admin/class-admin.php:2458
+#: admin/class-admin.php:2356
 msgid "Add New String"
 msgstr "إضافة نص جديد"
 
-#: admin/class-admin.php:2463
+#: admin/class-admin.php:2361
 msgid "String Name (ID)"
 msgstr "اسم النص (المعرّف)"
 
-#: admin/class-admin.php:2467
+#: admin/class-admin.php:2365
 msgid "Default Value"
 msgstr "القيمة الافتراضية"
 
-#: admin/class-admin.php:2476
+#: admin/class-admin.php:2374
 msgid "Add String"
 msgstr "إضافة نص"
 
-#: admin/class-admin.php:2482
+#: admin/class-admin.php:2380
 msgid "Usage in Theme"
 msgstr "الاستخدام في الثيم"
 
-#: admin/class-admin.php:2483
+#: admin/class-admin.php:2381
 msgid ""
 "Strings from your theme are registered automatically via standard WordPress "
 "translation functions. Just use <code>__()</code> and <code>_e()</code> — "
@@ -2663,7 +2636,7 @@ msgstr ""
 "تُسجَّل النصوص من ثيمك تلقائياً عبر دوال الترجمة القياسية في WordPress. فقط "
 "استخدم <code>__()</code> و <code>_e()</code> — يتعرف عليها Lang Forge."
 
-#: admin/class-admin.php:2493
+#: admin/class-admin.php:2391
 msgid ""
 "Configure which text domains to auto-register in Settings → String Auto-"
 "Registration Domains."
@@ -2671,94 +2644,94 @@ msgstr ""
 "اضبط النطاقات النصية التي يتم تسجيلها تلقائياً في الإعدادات ← نطاقات التسجيل"
 " التلقائي للنصوص."
 
-#: admin/class-admin.php:2671
+#: admin/class-admin.php:2569
 msgid "No translatable post types configured."
 msgstr "لم يتم تهيئة أي أنواع منشورات قابلة للترجمة."
 
-#: admin/class-admin.php:2690
+#: admin/class-admin.php:2588
 msgid ""
 "No translatable content found. Start by creating posts and setting their "
 "language."
 msgstr "لم يُعثر على محتوى قابل للترجمة. ابدأ بإنشاء منشورات وتعيين لغتها."
 
-#: admin/class-admin.php:2735
+#: admin/class-admin.php:2633
 msgid "View Full Status"
 msgstr "عرض الحالة الكاملة"
 
-#: admin/class-admin.php:2823
+#: admin/class-admin.php:2721
 msgid "Translation status"
 msgstr "حالة الترجمة"
 
-#: admin/class-admin.php:2823
+#: admin/class-admin.php:2721
 msgid ""
 "See which posts are missing translations, filtered by type or language."
 msgstr ""
 "اطّلع على المنشورات التي تفتقر إلى ترجمات، مع الفلترة حسب النوع أو اللغة."
 
-#: admin/class-admin.php:2829
+#: admin/class-admin.php:2727
 msgid "Post Type:"
 msgstr "نوع المنشور:"
 
-#: admin/class-admin.php:2831
+#: admin/class-admin.php:2729
 msgid "All"
 msgstr "الكل"
 
-#: admin/class-admin.php:2841
+#: admin/class-admin.php:2739
 msgid "Missing translation for:"
 msgstr "ترجمة مفقودة لـ:"
 
-#: admin/class-admin.php:2843
+#: admin/class-admin.php:2741
 msgid "Any language"
 msgstr "أي لغة"
 
-#: admin/class-admin.php:2851 admin/class-admin.php:3477
+#: admin/class-admin.php:2749 admin/class-admin.php:3375
 msgid "Filter"
 msgstr "فلتر"
 
-#: admin/class-admin.php:2856
+#: admin/class-admin.php:2754
 msgid "Overview"
 msgstr "نظرة عامة"
 
 #. translators: 1: published translation count, 2: draft count, 3: missing
 #. count.
-#: admin/class-admin.php:2932
+#: admin/class-admin.php:2830
 #, php-format
 msgid "Published: %1$d · Draft: %2$d · Missing: %3$d"
 msgstr "منشور: %1$d · مسودة: %2$d · مفقود: %3$d"
 
 #. translators: 1: number of translated items, 2: total items.
-#: admin/class-admin.php:2944
+#: admin/class-admin.php:2842
 #, php-format
 msgid "%1$d of %2$d translated"
 msgstr "%1$d من %2$d مترجم"
 
 #. translators: %d: number of published translations.
-#: admin/class-admin.php:2946
+#: admin/class-admin.php:2844
 #, php-format
 msgid "Published %d"
 msgstr "منشور %d"
 
 #. translators: %d: number of draft translations.
-#: admin/class-admin.php:2947
+#: admin/class-admin.php:2845
 #, php-format
 msgid "Draft %d"
 msgstr "مسودة %d"
 
 #. translators: %d: number of missing translations.
-#: admin/class-admin.php:2948
+#: admin/class-admin.php:2846
 #, php-format
 msgid "Missing %d"
 msgstr "مفقود %d"
 
-#: admin/class-admin.php:2971
+#: admin/class-admin.php:2869
 msgid "Translation Health"
 msgstr "صحة الترجمة"
 
-#: admin/class-admin.php:2981 admin/class-admin.php:3021
+#: admin/class-admin.php:2879 admin/class-admin.php:2919
 msgid "Out of Date"
 msgstr "قديم"
 
-#: admin/class-admin.php:2989
+#: admin/class-admin.php:2887
 #, php-format
 msgid "%d translation needs review after a source-content change."
 msgid_plural "%d translations need review after source-content changes."
@@ -2769,23 +2742,23 @@ msgstr[3] "%d ترجمات تحتاج إلى مراجعة بعد تغييرات 
 msgstr[4] "%d ترجمة تحتاج إلى مراجعة بعد تغييرات في المحتوى المصدر."
 msgstr[5] "%d ترجمة تحتاج إلى مراجعة بعد تغييرات في المحتوى المصدر."
 
-#: admin/class-admin.php:3014
+#: admin/class-admin.php:2912
 msgid "View list →"
 msgstr "عرض القائمة ←"
 
-#: admin/class-admin.php:3025
+#: admin/class-admin.php:2923
 msgid "All translations are up to date with their source."
 msgstr "جميع الترجمات محدّثة مع مصادرها."
 
-#: admin/class-admin.php:3034
+#: admin/class-admin.php:2932
 msgid "Out of Date Content"
 msgstr "محتوى قديم"
 
-#: admin/class-admin.php:3037
+#: admin/class-admin.php:2935
 msgid "Back to Untranslated"
 msgstr "العودة إلى غير المترجم"
 
-#: admin/class-admin.php:3040
+#: admin/class-admin.php:2938
 msgid ""
 "These translations were flagged because their source post changed after the "
 "translation was last saved. Open each post to review the diff highlights and"
@@ -2794,59 +2767,59 @@ msgstr ""
 "تم تحديد هذه الترجمات لأن منشورها المصدر تغيّر بعد آخر حفظ للترجمة. افتح كل "
 "منشور لمراجعة الفروق وأعد الترجمة إذا لزم."
 
-#: admin/class-admin.php:3103
+#: admin/class-admin.php:3001
 msgid "Nothing flagged. Translations are current with their source."
 msgstr "لا شيء محدد. الترجمات محدّثة مع مصادرها."
 
 #. translators: %s: human-readable time difference (e.g. "5 minutes").
-#: admin/class-admin.php:3118
+#: admin/class-admin.php:3016
 #, php-format
 msgid "in %s"
 msgstr "في %s"
 
 #. translators: %s: human-readable time difference (e.g. "5 minutes").
-#: admin/class-admin.php:3120
+#: admin/class-admin.php:3018
 #, php-format
 msgid "%s ago"
 msgstr "منذ %s"
 
-#: admin/class-admin.php:3127 admin/class-admin.php:3323
+#: admin/class-admin.php:3025 admin/class-admin.php:3221
 msgid "Title"
 msgstr "العنوان"
 
-#: admin/class-admin.php:3128 admin/class-admin.php:3324
+#: admin/class-admin.php:3026 admin/class-admin.php:3222
 msgid "Type"
 msgstr "النوع"
 
-#: admin/class-admin.php:3129
+#: admin/class-admin.php:3027
 msgid "Language pair"
 msgstr "زوج اللغات"
 
-#: admin/class-admin.php:3130
+#: admin/class-admin.php:3028
 msgid "Original modified"
 msgstr "الأصل معدَّل"
 
-#: admin/class-admin.php:3131
+#: admin/class-admin.php:3029
 msgid "Translation modified"
 msgstr "الترجمة معدَّلة"
 
-#: admin/class-admin.php:3132
+#: admin/class-admin.php:3030
 msgid "Flagged"
 msgstr "محدَّد"
 
-#: admin/class-admin.php:3154
+#: admin/class-admin.php:3052
 msgid "(no title)"
 msgstr "(بدون عنوان)"
 
 #. translators: %s = raw flag value
-#: admin/class-admin.php:3177
+#: admin/class-admin.php:3075
 #, php-format
 msgid "flagged (%s)"
 msgstr "محدَّد (%s)"
 
 #. translators: %d: approximate number of AI credits the re-translation will
 #. use.
-#: admin/class-admin.php:3188
+#: admin/class-admin.php:3086
 #, php-format
 msgid ""
 "Re-run AI translation against the latest source content — uses about %d AI "
@@ -2855,29 +2828,29 @@ msgstr ""
 "إعادة تشغيل ترجمة الذكاء الاصطناعي ضد أحدث محتوى مصدر — يستخدم حوالي %d رصيد"
 " AI"
 
-#: admin/class-admin.php:3190 admin/class-admin.php:3213
+#: admin/class-admin.php:3088 admin/class-admin.php:3111
 msgid "Re-translate"
 msgstr "إعادة الترجمة"
 
-#: admin/class-admin.php:3197
+#: admin/class-admin.php:3095
 msgid "Review"
 msgstr "مراجعة"
 
-#: admin/class-admin.php:3214
+#: admin/class-admin.php:3112
 msgid "Translating…"
 msgstr "جارٍ الترجمة…"
 
-#: admin/class-admin.php:3215
+#: admin/class-admin.php:3113
 msgid "Re-translate failed."
 msgstr "فشلت إعادة الترجمة."
 
-#: admin/class-admin.php:3216
+#: admin/class-admin.php:3114
 msgid "Network error during re-translate."
 msgstr "خطأ في الشبكة أثناء إعادة الترجمة."
 
 #. translators: %d: approximate number of AI credits the re-translation will
 #. use.
-#: admin/class-admin.php:3217
+#: admin/class-admin.php:3115
 #, php-format
 msgid ""
 "Re-run AI translation for this post? This uses about %d AI credits and "
@@ -2886,129 +2859,129 @@ msgstr ""
 "إعادة تشغيل ترجمة الذكاء الاصطناعي لهذه المشاركة؟ هذا يستخدم حوالي %d رصيد "
 "AI ويستبدل الترجمة الحالية."
 
-#: admin/class-admin.php:3266
+#: admin/class-admin.php:3164
 msgid "Untranslated Content"
 msgstr "محتوى غير مترجم"
 
-#: admin/class-admin.php:3317
+#: admin/class-admin.php:3215
 msgid "All content is translated!"
 msgstr "جميع المحتوى مترجم!"
 
-#: admin/class-admin.php:3325
+#: admin/class-admin.php:3223
 msgid "Date"
 msgstr "التاريخ"
 
-#: admin/class-admin.php:3326
+#: admin/class-admin.php:3224
 msgid "Missing Translations"
 msgstr "ترجمات مفقودة"
 
-#: admin/class-admin.php:3396
+#: admin/class-admin.php:3294
 msgid "Source term cannot be empty (HTML and script tags are removed)."
 msgstr "لا يمكن أن يكون المصطلح المصدر فارغاً (تُحذف وسوم HTML والسكريبت)."
 
 #. translators: %d = max characters
-#: admin/class-admin.php:3402
+#: admin/class-admin.php:3300
 #, php-format
 msgid "Source term is too long (max %d characters)."
 msgstr "المصطلح المصدر طويل جداً (الحد الأقصى %d حرف)."
 
 #. translators: %d = max characters
-#: admin/class-admin.php:3409
+#: admin/class-admin.php:3307
 #, php-format
 msgid "Translation is too long (max %d characters)."
 msgstr "الترجمة طويلة جداً (الحد الأقصى %d حرف)."
 
-#: admin/class-admin.php:3428
+#: admin/class-admin.php:3326
 msgid "Term added."
 msgstr "تمت إضافة المصطلح."
 
 #. translators: %d = number of glossary terms imported
-#: admin/class-admin.php:3441
+#: admin/class-admin.php:3339
 #, php-format
 msgid "Imported %d term(s)."
 msgstr "تم استيراد %d مصطلح."
 
-#: admin/class-admin.php:3444
+#: admin/class-admin.php:3342
 msgid "No CSV file uploaded."
 msgstr "لم يُرفع أي ملف CSV."
 
-#: admin/class-admin.php:3459
+#: admin/class-admin.php:3357
 msgid "Lock brand terms so AI translation keeps them consistent."
 msgstr "قفّل مصطلحات العلامة التجارية لتبقى الترجمة بالذكاء الاصطناعي متسقة."
 
-#: admin/class-admin.php:3460
+#: admin/class-admin.php:3358
 msgid "Define brand terminology to ensure translation consistency."
 msgstr "حدّد مصطلحات العلامة التجارية لضمان اتساق الترجمة."
 
-#: admin/class-admin.php:3465
+#: admin/class-admin.php:3363
 msgid "From:"
 msgstr "من:"
 
-#: admin/class-admin.php:3471
+#: admin/class-admin.php:3369
 msgid "To:"
 msgstr "إلى:"
 
-#: admin/class-admin.php:3484 admin/class-admin.php:3608
+#: admin/class-admin.php:3382 admin/class-admin.php:3506
 msgid "Source Term"
 msgstr "المصطلح المصدر"
 
-#: admin/class-admin.php:3485 admin/class-admin.php:3612
+#: admin/class-admin.php:3383 admin/class-admin.php:3510
 msgid "Translation"
 msgstr "الترجمة"
 
-#: admin/class-admin.php:3486 admin/class-admin.php:3616
+#: admin/class-admin.php:3384 admin/class-admin.php:3514
 msgid "Description"
 msgstr "الوصف"
 
-#: admin/class-admin.php:3487
+#: admin/class-admin.php:3385
 msgid "Do Not Translate"
 msgstr "لا تترجم"
 
-#: admin/class-admin.php:3488
+#: admin/class-admin.php:3386
 msgid "When ON, matching is exact (Foo ≠ foo). When OFF, any casing matches."
 msgstr "عند التفعيل، المطابقة دقيقة (Foo ≠ foo). عند الإيقاف، يطابق أي حالة."
 
-#: admin/class-admin.php:3488
+#: admin/class-admin.php:3386
 msgid "Case Sensitive"
 msgstr "حساس لحالة الأحرف"
 
-#: admin/class-admin.php:3489
+#: admin/class-admin.php:3387
 msgid "Actions"
 msgstr "الإجراءات"
 
-#: admin/class-admin.php:3494
+#: admin/class-admin.php:3392
 msgid "No glossary terms yet."
 msgstr "لا توجد مصطلحات مسرد بعد."
 
-#: admin/class-admin.php:3504 admin/class-admin.php:3588
+#: admin/class-admin.php:3402 admin/class-admin.php:3486
 msgid "Edit"
 msgstr "تحرير"
 
-#: admin/class-admin.php:3505 admin/class-admin.php:3589
+#: admin/class-admin.php:3403 admin/class-admin.php:3487
 msgid "Delete"
 msgstr "حذف"
 
-#: admin/class-admin.php:3521
+#: admin/class-admin.php:3419
 msgid "Delete this glossary term?"
 msgstr "هل تريد حذف مصطلح المسرد هذا؟"
 
-#: admin/class-admin.php:3558
+#: admin/class-admin.php:3456
 msgid "Save"
 msgstr "حفظ"
 
-#: admin/class-admin.php:3603 admin/class-admin.php:3636
+#: admin/class-admin.php:3501 admin/class-admin.php:3534
 msgid "Add Term"
 msgstr "إضافة مصطلح"
 
-#: admin/class-admin.php:3621
+#: admin/class-admin.php:3519
 msgid "Do not translate (keep as-is)"
 msgstr "لا تترجم (احتفظ كما هو)"
 
-#: admin/class-admin.php:3628
+#: admin/class-admin.php:3526
 msgid "Case sensitive"
 msgstr "حساس لحالة الأحرف"
 
-#: admin/class-admin.php:3631
+#: admin/class-admin.php:3529
 msgid ""
 "When ON, only the exact casing matches (e.g. \"iPhone\" matches but "
 "\"iphone\" does not). When OFF, the term is matched regardless of casing. "
@@ -3019,7 +2992,7 @@ msgstr ""
 "التجارية تستفيد من المطابقة الحساسة."
 
 #. translators: %1$s = source language, %2$s = target language
-#: admin/class-admin.php:3650
+#: admin/class-admin.php:3548
 #, php-format
 msgid ""
 "CSV operations apply to the current language pair: %1$s → %2$s. Change the "
@@ -3028,7 +3001,7 @@ msgstr ""
 "تنطبق عمليات CSV على زوج اللغات الحالي: %1$s ← %2$s. قم بتغيير الزوج أعلاه "
 "قبل الاستيراد أو التصدير."
 
-#: admin/class-admin.php:3656
+#: admin/class-admin.php:3554
 msgid ""
 "CSV columns: source_term, translated_term, description, do_not_translate "
 "(0/1), case_sensitive (0/1). The first row may be a header. Older 4-column "
@@ -3039,19 +3012,19 @@ msgstr ""
 "(0/1), case_sensitive (0/1). قد يكون الصف الأول رأساً. الملفات القديمة ذات 4"
 " أعمدة (بدون case_sensitive) مقبولة — تُستورد بـ case_sensitive=0."
 
-#: admin/class-admin.php:3665
+#: admin/class-admin.php:3563
 msgid "Import CSV"
 msgstr "استيراد CSV"
 
-#: admin/class-admin.php:3673
+#: admin/class-admin.php:3571
 msgid "Export CSV"
 msgstr "تصدير CSV"
 
-#: admin/class-admin.php:3886
+#: admin/class-admin.php:3784
 msgid "Orphaned translations"
 msgstr "ترجمات يتيمة"
 
-#: admin/class-admin.php:3888
+#: admin/class-admin.php:3786
 msgid ""
 "You removed languages from the active list, but the following translations "
 "are still published. What should happen to them?"
@@ -3060,7 +3033,7 @@ msgstr ""
 " يجب أن يحدث لها؟"
 
 #. translators: %d: number of published posts in this language.
-#: admin/class-admin.php:3897
+#: admin/class-admin.php:3795
 #, php-format
 msgid "%d published post"
 msgid_plural "%d published posts"
@@ -3071,28 +3044,28 @@ msgstr[3] "%d منشورات منشورة"
 msgstr[4] "%d منشوراً منشوراً"
 msgstr[5] "%d منشور منشور"
 
-#: admin/class-admin.php:3900
+#: admin/class-admin.php:3798
 msgid "Leave published"
 msgstr "إبقاء منشوراً"
 
-#: admin/class-admin.php:3901
+#: admin/class-admin.php:3799
 msgid "Move to Draft"
 msgstr "نقل إلى المسودة"
 
-#: admin/class-admin.php:3902
+#: admin/class-admin.php:3800
 msgid "Delete permanently"
 msgstr "حذف نهائياً"
 
-#: admin/class-admin.php:3916
+#: admin/class-admin.php:3814
 msgid "Permanently delete all posts in this language? This cannot be undone."
 msgstr ""
 "هل تريد حذف جميع المنشورات بهذه اللغة نهائياً؟ لا يمكن التراجع عن هذا."
 
-#: admin/class-admin.php:3983
+#: admin/class-admin.php:3881
 msgid "WPML and Lang Forge are both active"
 msgstr "WPML وLang Forge كلاهما نشطان"
 
-#: admin/class-admin.php:3984
+#: admin/class-admin.php:3882
 msgid ""
 "Two multilingual plugins running at the same time conflict on language "
 "routing and HTML meta — frontend output may be unpredictable."
@@ -3101,7 +3074,7 @@ msgstr ""
 "meta — قد يكون ناتج الواجهة الأمامية غير قابل للتنبؤ."
 
 #. translators: %s: URL to Lang Forge → Migration page
-#: admin/class-admin.php:3989
+#: admin/class-admin.php:3887
 #, php-format
 msgid ""
 "To use Lang Forge, deactivate WPML on the Plugins page. To migrate WPML "
@@ -3110,15 +3083,15 @@ msgstr ""
 "لاستخدام Lang Forge، ألغِ تفعيل WPML من صفحة الإضافات. لترحيل محتوى WPML إلى"
 " Lang Forge، شغّل %s."
 
-#: admin/class-admin.php:3990 admin/class-admin.php:4030
+#: admin/class-admin.php:3888 admin/class-admin.php:3928
 msgid "Lang Forge → Migration → WPML"
 msgstr "Lang Forge ← الترحيل ← WPML"
 
-#: admin/class-admin.php:4014
+#: admin/class-admin.php:3912
 msgid "WPML is active on this site — language routing will conflict"
 msgstr "WPML نشط على هذا الموقع — سيتعارض توجيه اللغة"
 
-#: admin/class-admin.php:4017
+#: admin/class-admin.php:3915
 msgid ""
 "Both plugins resolve the current language, register the same query var, and "
 "write language meta to the same posts. Concretely:"
@@ -3126,7 +3099,7 @@ msgstr ""
 "كلا الإضافتين يحلّان اللغة الحالية ويسجلان نفس مت��ير الاستعلام ويكتبان "
 "بيانات اللغة في نفس ��لمنشورات. على وجه التحديد:"
 
-#: admin/class-admin.php:4020
+#: admin/class-admin.php:3918
 msgid ""
 "WPML's `wp_icl_translations` and Lang Forge's `wp_lf_translations` both "
 "answer translation queries — frontend output is unpredictable."
@@ -3135,21 +3108,21 @@ msgstr ""
 "Lang Forge يُجيبان على استعلامات الترجمة — ناتج الواجهة الأمامية غير قابل "
 "للتنبؤ."
 
-#: admin/class-admin.php:4021
+#: admin/class-admin.php:3919
 msgid ""
 "WPML's rewrite rules for /{lang}/ collide with Lang Forge's URL format."
 msgstr ""
 "قواعد إعادة الكتابة الخاصة بـ WPML لـ /{lang}/ تتعارض مع تنسيق URL في Lang "
 "Forge."
 
-#: admin/class-admin.php:4022
+#: admin/class-admin.php:3920
 msgid ""
 "`<html lang>` and `is_rtl()` may flip-flop between the two plugins on each "
 "request."
 msgstr "قد يتقلب `<html lang>` و`is_rtl()` بين الإضافتين في كل طلب."
 
 #. translators: 1: link to Plugins page, 2: link to Migration page
-#: admin/class-admin.php:4028
+#: admin/class-admin.php:3926
 #, php-format
 msgid ""
 "To run only Lang Forge, deactivate WPML on the %1$s. To bring WPML data "
@@ -3159,27 +3132,27 @@ msgstr ""
 "لتشغيل Lang Forge فقط، ألغِ تفعيل WPML من %1$s. لنقل بيانات WPML، شغّل %2$s "
 "— يستورد اللغات النشطة والترجمات وترجمات النصوص بأمان."
 
-#: admin/class-admin.php:4029
+#: admin/class-admin.php:3927
 msgid "Plugins page"
 msgstr "صفحة الإضافات"
 
-#: admin/class-admin.php:4088
+#: admin/class-admin.php:3986
 msgid "Left published. They stay in DB but not linked from the switcher."
 msgstr "تم إبقاؤها منشورة. تبقى في قاعدة البيانات لكن غير مرتبطة من المحوّل."
 
 #. translators: %d: number of posts moved to Draft.
-#: admin/class-admin.php:4090
+#: admin/class-admin.php:3988
 #, php-format
 msgid "Moved %d post(s) to Draft."
 msgstr "تم نقل %d منشور إلى المسودة."
 
 #. translators: %d: number of posts deleted.
-#: admin/class-admin.php:4092
+#: admin/class-admin.php:3990
 #, php-format
 msgid "Deleted %d post(s)."
 msgstr "تم حذف %d منشور."
 
-#: admin/class-license-admin.php:46 admin/class-license-admin.php:201
+#: admin/class-license-admin.php:46 admin/class-license-admin.php:202
 msgid "License & Upgrade"
 msgstr "الترخيص والترقية"
 
@@ -3187,12 +3160,12 @@ msgstr "الترخيص والترقية"
 msgid "License"
 msgstr "الترخيص"
 
-#: admin/class-license-admin.php:205
+#: admin/class-license-admin.php:206
 msgid "Current Plan"
 msgstr "الخطة الحالية"
 
 #. translators: %s: Avakode dashboard URL
-#: admin/class-license-admin.php:236
+#: admin/class-license-admin.php:237
 #, php-format
 msgid ""
 "Manage your license on the <a href=\"%s\" target=\"_blank\" "
@@ -3201,19 +3174,19 @@ msgstr ""
 "��در ترخيصك من <a href=\"%s\" target=\"_blank\" rel=\"noopener\">صفحة حساب "
 "Avakode</a>."
 
-#: admin/class-license-admin.php:247
+#: admin/class-license-admin.php:248
 msgid "License activated successfully! Pro features are now available."
 msgstr "تم تفعيل الترخيص بنجاح! ميزات Pro متاحة الآن."
 
-#: admin/class-license-admin.php:251
+#: admin/class-license-admin.php:252
 msgid "Connected to Avakode successfully! Your license is active."
 msgstr "تم الاتصال بـ Avakode بنجاح! ترخيصك نشط."
 
-#: admin/class-license-admin.php:277
+#: admin/class-license-admin.php:278
 msgid "License sync failed"
 msgstr "فشل مزامنة الترخيص"
 
-#: admin/class-license-admin.php:280
+#: admin/class-license-admin.php:281
 msgid ""
 "Your license is active via Avakode — the plugin works normally. To clear any"
 " leftover license banners, open Forge Suite dashboard and click Deactivate →"
@@ -3223,11 +3196,11 @@ msgstr ""
 "ترخيص متبقية، افتح لوحة تحكم Forge Suite وانقر على إلغاء التنشيط → الاتصال "
 "مرة أخرى."
 
-#: admin/class-license-admin.php:292
+#: admin/class-license-admin.php:293
 msgid "Install Lang Forge Pro to activate your license"
 msgstr "قم بتثبيت Lang Forge Pro لتفعيل ترخيصك"
 
-#: admin/class-license-admin.php:293
+#: admin/class-license-admin.php:294
 msgid ""
 "Pro features and license activation live in the Lang Forge Pro add-on. "
 "Install Pro, then connect this site to your Avakode account — your license "
@@ -3236,17 +3209,56 @@ msgstr ""
 "توجد ميزات Pro وتفعيل الترخيص في الإضافة Lang Forge Pro. قم بتثبيت Pro، ثم "
 "قم بربط هذا الموقع بحسابك في Avakode — يتم تفعيل ترخيصك تلقائيًا."
 
-#: admin/class-license-admin.php:296
+#: admin/class-license-admin.php:297
 msgid "Get Lang Forge Pro"
 msgstr "احصل على Lang Forge Pro"
 
-#: admin/class-license-admin.php:299
+#: admin/class-license-admin.php:300
 msgid "Already purchased? Open dashboard"
 msgstr "هل اشتريت بالفعل؟ افتح لوحة التحكم"
 
-#: admin/class-license-admin.php:307
+#: admin/class-license-admin.php:308
 msgid "Feature Comparison"
 msgstr "مقارنة الميزات"
+
+#~ msgid "Forge Suite"
+#~ msgstr "Forge Suite"
+
+#, php-format
+#~ msgid ""
+#~ "Freemius SDK is at %s, but the plugin is pinned to 2.13.x. The license-"
+#~ "deactivation flow uses Reflection on the private Freemius API and may break "
+#~ "on newer SDK internals."
+#~ msgstr ""
+#~ "SDK Freemius في %s، لكن المكون الإضافي مثبت على 2.13.x. تستخدم عملية إلغاء "
+#~ "تفعيل الترخيص الانعكاس على واجهة برمجة التطبيقات الخاصة بـ Freemius وقد "
+#~ "تتعطل على البنية الداخلية الأحدث لـ SDK."
+
+#, php-format
+#~ msgid "Please report this at %s before upgrading further."
+#~ msgstr "يرجى الإبلاغ عن ذلك في %s قبل الترقية أكثر."
+
+#~ msgid "Add unlimited languages to your site."
+#~ msgstr "أضف لغات غير محدودة إلى موقعك."
+
+#, php-format
+#~ msgid "You have %1$d active languages, but the Free plan supports %2$d."
+#~ msgstr "لديك %1$d لغات نشطة، لكن الخطة المجانية تدعم %2$d."
+
+#, php-format
+#~ msgid ""
+#~ "The extra %1$d language(s) are hidden from the language switcher, hreflang "
+#~ "tags, and frontend rendering — your data is preserved and will reactivate "
+#~ "the moment you %2$supgrade to Pro%3$s."
+#~ msgstr ""
+#~ "اللغة(ات) الإضافية %1$d مخفية عن محول اللغة، وعلامات hreflang، وعرض الواجهة "
+#~ "الأمامية - بياناتك محفوظة وستعاد تفعيلها بمجرد أن %2$sترتقي إلى Pro%3$s."
+
+#~ msgid "Locked"
+#~ msgstr "مقفل"
+
+#~ msgid "Upgrade"
+#~ msgstr "ترقية"
 
 #, php-format
 #~ msgid "\"%s\" should be translated as \"%s\" per glossary."
