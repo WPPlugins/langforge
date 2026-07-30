@@ -573,7 +573,7 @@ msgstr ""
 
 #: includes/class-menu-translation.php:248
 msgid "Menu Location"
-msgstr "Розташування меню"
+msgstr "Область для меню"
 
 #: includes/class-menu-translation.php:273
 msgid "— Select Menu —"
@@ -994,7 +994,7 @@ msgstr "значення"
 
 #: includes/class-forge-dashboard-cards.php:413
 msgid "posts"
-msgstr "публікації"
+msgstr "записи"
 
 #: includes/class-forge-dashboard-cards.php:416
 msgid "field values stored"
@@ -1478,7 +1478,7 @@ msgstr "Дивіться, що є в Pro"
 
 #: includes/class-forge-pro-tip.php:135 admin/class-admin.php:785
 msgid "Dismiss"
-msgstr "Закрити"
+msgstr "Відхилити"
 
 #: includes/class-media-sync.php:57
 msgid ""
@@ -1548,7 +1548,7 @@ msgstr "Підключено до вашого облікового запису
 
 #: includes/class-forge-dashboard-license-activation.php:117
 msgid "Disconnect"
-msgstr "Відключити"
+msgstr "Вимкнути"
 
 #: includes/class-forge-dashboard-license-activation.php:124
 msgid ""
@@ -1577,7 +1577,7 @@ msgstr ""
 
 #: includes/class-forge-dashboard-license-activation.php:227
 msgid "Not connected"
-msgstr "Не підключено"
+msgstr "Немає підключення"
 
 #: includes/class-forge-dashboard-license-activation.php:230
 msgid "Not active"
@@ -1785,7 +1785,7 @@ msgstr "Випадаючий список"
 
 #: includes/class-language-switcher.php:427 admin/class-admin.php:1197
 msgid "List"
-msgstr "Список"
+msgstr "Перелік"
 
 #: includes/class-language-switcher.php:428 admin/class-admin.php:1198
 msgid "Flags only"
@@ -2076,7 +2076,7 @@ msgstr "Переклад:"
 
 #: admin/class-admin.php:788
 msgid "Suggestion:"
-msgstr "Пропозиція:"
+msgstr "Пропозиції:"
 
 #: admin/class-admin.php:809
 msgid "Settings saved."
@@ -2508,7 +2508,7 @@ msgstr "Наступна"
 
 #: admin/class-admin.php:2013
 msgid "Name"
-msgstr "Ім'я"
+msgstr "Назва"
 
 #: admin/class-admin.php:2025
 msgid "Source"
@@ -2749,7 +2749,7 @@ msgstr "Будь-яка мова"
 
 #: admin/class-admin.php:2749 admin/class-admin.php:3375
 msgid "Filter"
-msgstr "Фільтр"
+msgstr "Фільтрувати"
 
 #: admin/class-admin.php:2754
 msgid "Overview"
@@ -3121,7 +3121,7 @@ msgstr "Перемістити до чернеток"
 
 #: admin/class-admin.php:3800
 msgid "Delete permanently"
-msgstr "Видалити назавжди"
+msgstr "Видалити остаточно"
 
 #: admin/class-admin.php:3814
 msgid "Permanently delete all posts in this language? This cannot be undone."

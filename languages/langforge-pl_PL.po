@@ -476,12 +476,12 @@ msgstr "Krok po kroku konfiguracja"
 
 #: includes/class-forge-dashboard.php:613
 msgid "Active"
-msgstr "Aktywny"
+msgstr "Włączono"
 
 #: includes/class-forge-dashboard.php:613
 #: includes/class-forge-dashboard-cards.php:268
 msgid "Inactive"
-msgstr "Nieaktywna"
+msgstr "Wyłączony"
 
 #: includes/class-forge-dashboard.php:650
 msgid "License moved successfully."
@@ -580,7 +580,7 @@ msgstr ""
 
 #: includes/class-menu-translation.php:248
 msgid "Menu Location"
-msgstr "Lokalizacja menu"
+msgstr "Położenie menu"
 
 #: includes/class-menu-translation.php:273
 msgid "— Select Menu —"
@@ -759,7 +759,7 @@ msgstr "WordPress %1$s, PHP %2$s"
 
 #: includes/class-forge-dashboard-health.php:279
 msgid "Permalinks"
-msgstr "Permalinki"
+msgstr "Bezpośrednie odnośniki"
 
 #: includes/class-forge-dashboard-health.php:282
 msgid "Pretty permalinks are enabled."
@@ -944,7 +944,7 @@ msgstr "Zobacz panel"
 
 #: includes/class-forge-dashboard-cards.php:278
 msgid "Activate"
-msgstr "Aktywuj"
+msgstr "Włącz"
 
 #: includes/class-forge-dashboard-cards.php:291
 msgid "Not Installed"
@@ -952,7 +952,7 @@ msgstr "Niezainstalowana"
 
 #: includes/class-forge-dashboard-cards.php:301
 msgid "Install"
-msgstr "Zainstaluj"
+msgstr "Instaluj"
 
 #: includes/class-forge-dashboard-cards.php:316
 msgid "Average Score"
@@ -1000,7 +1000,7 @@ msgstr "wartości"
 
 #: includes/class-forge-dashboard-cards.php:413
 msgid "posts"
-msgstr "wpisów"
+msgstr "wpisy"
 
 #: includes/class-forge-dashboard-cards.php:416
 msgid "field values stored"
@@ -1546,7 +1546,7 @@ msgstr "Połączono z Twoim kontem Avakode."
 
 #: includes/class-forge-dashboard-license-activation.php:117
 msgid "Disconnect"
-msgstr "Rozłącz"
+msgstr "Odłącz"
 
 #: includes/class-forge-dashboard-license-activation.php:124
 msgid ""
@@ -1575,7 +1575,7 @@ msgstr ""
 
 #: includes/class-forge-dashboard-license-activation.php:227
 msgid "Not connected"
-msgstr "Niepołączona"
+msgstr "Nie połączono"
 
 #: includes/class-forge-dashboard-license-activation.php:230
 msgid "Not active"
@@ -2112,7 +2112,7 @@ msgstr "Przełącznik"
 
 #: admin/class-admin.php:849
 msgid "Default"
-msgstr "Domyślny"
+msgstr "Domyślne"
 
 #: admin/class-admin.php:867
 msgid ""
@@ -2745,7 +2745,7 @@ msgstr "Dowolny język"
 
 #: admin/class-admin.php:2749 admin/class-admin.php:3375
 msgid "Filter"
-msgstr "Filtruj"
+msgstr "Przefiltruj"
 
 #: admin/class-admin.php:2754
 msgid "Overview"
@@ -2866,7 +2866,7 @@ msgstr "Oznaczone"
 
 #: admin/class-admin.php:3052
 msgid "(no title)"
-msgstr "(bez tytułu)"
+msgstr "(brak tytułu)"
 
 #. translators: %s = raw flag value
 #: admin/class-admin.php:3075
@@ -3006,7 +3006,7 @@ msgstr "Uwzględniaj wielkość liter"
 
 #: admin/class-admin.php:3387
 msgid "Actions"
-msgstr "Akcje"
+msgstr "Działania"
 
 #: admin/class-admin.php:3392
 msgid "No glossary terms yet."
@@ -3112,7 +3112,7 @@ msgstr "Przenieś do wersji roboczej"
 
 #: admin/class-admin.php:3800
 msgid "Delete permanently"
-msgstr "Usuń trwale"
+msgstr "Usuń"
 
 #: admin/class-admin.php:3814
 msgid "Permanently delete all posts in this language? This cannot be undone."

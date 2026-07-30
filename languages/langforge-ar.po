@@ -187,7 +187,7 @@ msgstr "حفظ إعدادات الخصوصية"
 
 #: includes/class-forge-telemetry.php:471
 msgid "Saved."
-msgstr "تم الحفظ."
+msgstr "تمّ الحفظ."
 
 #: includes/class-forge-dashboard-bundle-cta.php:69
 msgid "Get All 4 Plugins — Save up to 40%"
@@ -535,7 +535,7 @@ msgstr "ترجمة القائمة"
 
 #: includes/class-menu-translation.php:207
 msgid "Menus"
-msgstr "القوائم"
+msgstr "قوائم"
 
 #: includes/class-menu-translation.php:230
 msgid "Menu translation"
@@ -563,7 +563,7 @@ msgstr "استخدام قائمة واحدة وضبط رؤية اللغة على
 
 #: includes/class-menu-translation.php:248
 msgid "Menu Location"
-msgstr "موقع القائمة"
+msgstr "أماكن القائمة"
 
 #: includes/class-menu-translation.php:273
 msgid "— Select Menu —"
@@ -739,7 +739,7 @@ msgstr "WordPress %1$s، PHP %2$s"
 
 #: includes/class-forge-dashboard-health.php:279
 msgid "Permalinks"
-msgstr "الروابط الثابتة"
+msgstr "روابط دائمة"
 
 #: includes/class-forge-dashboard-health.php:282
 msgid "Pretty permalinks are enabled."
@@ -927,7 +927,7 @@ msgstr "غير مثبّت"
 
 #: includes/class-forge-dashboard-cards.php:301
 msgid "Install"
-msgstr "تثبيت"
+msgstr "تنصيب"
 
 #: includes/class-forge-dashboard-cards.php:316
 msgid "Average Score"
@@ -975,7 +975,7 @@ msgstr "قيمة"
 
 #: includes/class-forge-dashboard-cards.php:413
 msgid "posts"
-msgstr "منشور"
+msgstr "مقالات"
 
 #: includes/class-forge-dashboard-cards.php:416
 msgid "field values stored"
@@ -1200,7 +1200,7 @@ msgstr "تحديد كحالي"
 
 #: includes/class-post-translation.php:656
 msgid "Unlink"
-msgstr "فك الربط"
+msgstr "إزالة الربط"
 
 #: includes/class-post-translation.php:659
 msgid "—"
@@ -1212,7 +1212,7 @@ msgstr "+ إنشاء"
 
 #: includes/class-post-translation.php:666
 msgid "Link"
-msgstr "ربط"
+msgstr "رابط"
 
 #. translators: %s: the target language name for which to create a
 #. translation.
@@ -1338,7 +1338,7 @@ msgstr "ترجم المشاركات والصفحات والسلاسل تلقائ
 #: includes/class-forge-pro-tip.php:48 includes/class-admin-tabs.php:44
 #: admin/class-admin.php:303
 msgid "Visual Editor"
-msgstr "المحرر المرئي"
+msgstr "محرر مرئي"
 
 #: includes/class-forge-pro-tip.php:48
 msgid "Translate content side-by-side on a live preview of your page."
@@ -1437,7 +1437,7 @@ msgstr "اطلع على ما هو موجود في Pro"
 
 #: includes/class-forge-pro-tip.php:135 admin/class-admin.php:785
 msgid "Dismiss"
-msgstr "رفض"
+msgstr "تجاهل"
 
 #: includes/class-media-sync.php:57
 msgid ""
@@ -1503,7 +1503,7 @@ msgstr "متصل بحسابك في Avakode."
 
 #: includes/class-forge-dashboard-license-activation.php:117
 msgid "Disconnect"
-msgstr "فصل الاتصال"
+msgstr "قطع الاتصال"
 
 #: includes/class-forge-dashboard-license-activation.php:124
 msgid ""
@@ -1695,7 +1695,7 @@ msgstr "جارٍ الترحيل…"
 
 #: includes/class-migration.php:1321
 msgid "Done"
-msgstr "تم"
+msgstr "تمّ"
 
 #: includes/class-migration.php:1322
 msgid "Migrated"
@@ -1988,7 +1988,7 @@ msgstr "غير مترجم"
 
 #: admin/class-admin.php:774
 msgid "Formatting"
-msgstr "التنسيق"
+msgstr "تنسيق"
 
 #: admin/class-admin.php:776
 msgid "Cannot remove the default language."
@@ -2036,7 +2036,7 @@ msgstr "اقتراح:"
 
 #: admin/class-admin.php:809
 msgid "Settings saved."
-msgstr "تم حفظ الإعدادات."
+msgstr "تمّ حفظ الإعدادات."
 
 #: admin/class-admin.php:823
 msgid "Lang Forge Settings"
@@ -2342,7 +2342,7 @@ msgstr "لديك تغييرات في الإعدادات لم يتم حفظها."
 
 #: admin/class-admin.php:1238
 msgid "Reset"
-msgstr "إعادة الضبط"
+msgstr "إعادة تعيين"
 
 #: admin/class-admin.php:1253
 msgid "You have unsaved settings changes. Leave this page?"
@@ -2686,7 +2686,7 @@ msgstr "أي لغة"
 
 #: admin/class-admin.php:2749 admin/class-admin.php:3375
 msgid "Filter"
-msgstr "فلتر"
+msgstr "تصفية"
 
 #: admin/class-admin.php:2754
 msgid "Overview"
@@ -2781,7 +2781,7 @@ msgstr "في %s"
 #: admin/class-admin.php:3018
 #, php-format
 msgid "%s ago"
-msgstr "منذ %s"
+msgstr "قبل %s"
 
 #: admin/class-admin.php:3025 admin/class-admin.php:3221
 msgid "Title"
@@ -2789,7 +2789,7 @@ msgstr "العنوان"
 
 #: admin/class-admin.php:3026 admin/class-admin.php:3222
 msgid "Type"
-msgstr "النوع"
+msgstr "نوع"
 
 #: admin/class-admin.php:3027
 msgid "Language pair"
@@ -2893,7 +2893,7 @@ msgstr "الترجمة طويلة جداً (الحد الأقصى %d حرف)."
 
 #: admin/class-admin.php:3326
 msgid "Term added."
-msgstr "تمت إضافة المصطلح."
+msgstr "تم إضافة العنصر."
 
 #. translators: %d = number of glossary terms imported
 #: admin/class-admin.php:3339
@@ -2931,7 +2931,7 @@ msgstr "الترجمة"
 
 #: admin/class-admin.php:3384 admin/class-admin.php:3514
 msgid "Description"
-msgstr "الوصف"
+msgstr "وصف"
 
 #: admin/class-admin.php:3385
 msgid "Do Not Translate"
@@ -2947,7 +2947,7 @@ msgstr "حساس لحالة الأحرف"
 
 #: admin/class-admin.php:3387
 msgid "Actions"
-msgstr "الإجراءات"
+msgstr "إجراءات"
 
 #: admin/class-admin.php:3392
 msgid "No glossary terms yet."
@@ -2971,7 +2971,7 @@ msgstr "حفظ"
 
 #: admin/class-admin.php:3501 admin/class-admin.php:3534
 msgid "Add Term"
-msgstr "إضافة مصطلح"
+msgstr "إضافة عنصر"
 
 #: admin/class-admin.php:3519
 msgid "Do not translate (keep as-is)"
@@ -3054,7 +3054,7 @@ msgstr "نقل إلى المسودة"
 
 #: admin/class-admin.php:3800
 msgid "Delete permanently"
-msgstr "حذف نهائياً"
+msgstr "حذف بشكل دائم"
 
 #: admin/class-admin.php:3814
 msgid "Permanently delete all posts in this language? This cannot be undone."

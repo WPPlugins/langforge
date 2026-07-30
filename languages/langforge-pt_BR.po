@@ -578,7 +578,7 @@ msgstr ""
 
 #: includes/class-menu-translation.php:248
 msgid "Menu Location"
-msgstr "Local do menu"
+msgstr "Localização de menu"
 
 #: includes/class-menu-translation.php:273
 msgid "— Select Menu —"
@@ -1224,7 +1224,7 @@ msgstr "Marcar como atual"
 
 #: includes/class-post-translation.php:656
 msgid "Unlink"
-msgstr "Desvincular"
+msgstr "Remover link"
 
 #: includes/class-post-translation.php:659
 msgid "—"
@@ -1236,7 +1236,7 @@ msgstr "+ Criar"
 
 #: includes/class-post-translation.php:666
 msgid "Link"
-msgstr "Vincular"
+msgstr "Link"
 
 #. translators: %s: the target language name for which to create a
 #. translation.
@@ -1592,7 +1592,7 @@ msgstr "Status de tradução"
 
 #: includes/class-admin-tabs.php:52 admin/class-admin.php:305
 msgid "Analytics"
-msgstr "Análise"
+msgstr "Análises"
 
 #: includes/class-admin-tabs.php:57 admin/class-admin.php:297
 #: admin/class-admin.php:363 admin/class-admin.php:387
@@ -1737,7 +1737,7 @@ msgstr "Migrando…"
 
 #: includes/class-migration.php:1321
 msgid "Done"
-msgstr "Pronto"
+msgstr "Concluído"
 
 #: includes/class-migration.php:1322
 msgid "Migrated"

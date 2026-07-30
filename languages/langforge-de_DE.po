@@ -1242,7 +1242,7 @@ msgstr "Als aktuell markieren"
 
 #: includes/class-post-translation.php:656
 msgid "Unlink"
-msgstr "Verknüpfung aufheben"
+msgstr "Link entfernen"
 
 #: includes/class-post-translation.php:659
 msgid "—"
@@ -1254,7 +1254,7 @@ msgstr "+ Erstellen"
 
 #: includes/class-post-translation.php:666
 msgid "Link"
-msgstr "Verknüpfen"
+msgstr "Link"
 
 #. translators: %s: the target language name for which to create a
 #. translation.
@@ -1502,7 +1502,7 @@ msgstr "Sehen Sie, was in Pro enthalten ist"
 
 #: includes/class-forge-pro-tip.php:135 admin/class-admin.php:785
 msgid "Dismiss"
-msgstr "Schließen"
+msgstr "Verwerfen"
 
 #: includes/class-media-sync.php:57
 msgid ""
@@ -2112,7 +2112,7 @@ msgstr "Vorschlag:"
 
 #: admin/class-admin.php:809
 msgid "Settings saved."
-msgstr "Einstellungen gespeichert."
+msgstr "Die Einstellungen wurden gespeichert."
 
 #: admin/class-admin.php:823
 msgid "Lang Forge Settings"
@@ -2482,7 +2482,7 @@ msgstr "Übersetzen in:"
 
 #: admin/class-admin.php:1869
 msgid "Apply"
-msgstr "Übernehmen"
+msgstr "Anwenden"
 
 #: admin/class-admin.php:1874
 msgid "Delete all strings in this domain?"
@@ -2543,11 +2543,11 @@ msgstr "Pro Seite:"
 
 #: admin/class-admin.php:1973
 msgid "Previous"
-msgstr "Zurück"
+msgstr "Vorherige"
 
 #: admin/class-admin.php:1988
 msgid "Next"
-msgstr "Weiter"
+msgstr "Nächste"
 
 #: admin/class-admin.php:2013
 msgid "Name"
@@ -2795,7 +2795,7 @@ msgstr "Jede Sprache"
 
 #: admin/class-admin.php:2749 admin/class-admin.php:3375
 msgid "Filter"
-msgstr "Filter"
+msgstr "Filtern"
 
 #: admin/class-admin.php:2754
 msgid "Overview"
@@ -3003,7 +3003,7 @@ msgstr "Übersetzung ist zu lang (max. %d Zeichen)."
 
 #: admin/class-admin.php:3326
 msgid "Term added."
-msgstr "Begriff hinzugefügt."
+msgstr "Der Begriff wurde hinzugefügt."
 
 #. translators: %d = number of glossary terms imported
 #: admin/class-admin.php:3339
@@ -3165,7 +3165,7 @@ msgstr "In Entwurf verschieben"
 
 #: admin/class-admin.php:3800
 msgid "Delete permanently"
-msgstr "Dauerhaft löschen"
+msgstr "Endgültig löschen"
 
 #: admin/class-admin.php:3814
 msgid "Permanently delete all posts in this language? This cannot be undone."

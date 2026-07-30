@@ -581,7 +581,7 @@ msgstr ""
 
 #: includes/class-menu-translation.php:248
 msgid "Menu Location"
-msgstr "Ubicación del menú"
+msgstr "Ubicación de menú"
 
 #: includes/class-menu-translation.php:273
 msgid "— Select Menu —"
@@ -1234,7 +1234,7 @@ msgstr "Marcar como actual"
 
 #: includes/class-post-translation.php:656
 msgid "Unlink"
-msgstr "Desvincular"
+msgstr "Quitar el enlace"
 
 #: includes/class-post-translation.php:659
 msgid "—"
@@ -1246,7 +1246,7 @@ msgstr "+ Crear"
 
 #: includes/class-post-translation.php:666
 msgid "Link"
-msgstr "Vincular"
+msgstr "Enlace"
 
 #. translators: %s: the target language name for which to create a
 #. translation.
@@ -2125,7 +2125,7 @@ msgstr "Selector"
 
 #: admin/class-admin.php:849
 msgid "Default"
-msgstr "Predeterminado"
+msgstr "Por defecto"
 
 #: admin/class-admin.php:867
 msgid ""
@@ -3045,7 +3045,7 @@ msgstr "Editar"
 
 #: admin/class-admin.php:3403 admin/class-admin.php:3487
 msgid "Delete"
-msgstr "Eliminar"
+msgstr "Borrar"
 
 #: admin/class-admin.php:3419
 msgid "Delete this glossary term?"
@@ -3138,7 +3138,7 @@ msgstr "Mover a borrador"
 
 #: admin/class-admin.php:3800
 msgid "Delete permanently"
-msgstr "Eliminar permanentemente"
+msgstr "Borrar permanentemente"
 
 #: admin/class-admin.php:3814
 msgid "Permanently delete all posts in this language? This cannot be undone."

@@ -191,7 +191,7 @@ msgstr "गोपनीयता सेटिंग्स सहेजें"
 
 #: includes/class-forge-telemetry.php:471
 msgid "Saved."
-msgstr "सहेजा गया।"
+msgstr "सहेजा गया."
 
 #: includes/class-forge-dashboard-bundle-cta.php:69
 msgid "Get All 4 Plugins — Save up to 40%"
@@ -546,7 +546,7 @@ msgstr "मेनू अनुवाद"
 
 #: includes/class-menu-translation.php:207
 msgid "Menus"
-msgstr "मेनू"
+msgstr "मेनूज़"
 
 #: includes/class-menu-translation.php:230
 msgid "Menu translation"
@@ -577,7 +577,7 @@ msgstr "एक ही मेनू उपयोग करें और व्य
 
 #: includes/class-menu-translation.php:248
 msgid "Menu Location"
-msgstr "मेनू स्थान"
+msgstr "मेनू के स्थान"
 
 #: includes/class-menu-translation.php:273
 msgid "— Select Menu —"
@@ -755,7 +755,7 @@ msgstr "WordPress %1$s, PHP %2$s"
 
 #: includes/class-forge-dashboard-health.php:279
 msgid "Permalinks"
-msgstr "परमानेंट लिंक"
+msgstr "परमालिंक्स"
 
 #: includes/class-forge-dashboard-health.php:282
 msgid "Pretty permalinks are enabled."
@@ -1219,7 +1219,7 @@ msgstr "वर्तमान के रूप में चिह्नित �
 
 #: includes/class-post-translation.php:656
 msgid "Unlink"
-msgstr "अनलिंक करें"
+msgstr "कड़ी हटायें"
 
 #: includes/class-post-translation.php:659
 msgid "—"
@@ -1231,7 +1231,7 @@ msgstr "+ बनाएं"
 
 #: includes/class-post-translation.php:666
 msgid "Link"
-msgstr "लिंक"
+msgstr "कड़ी"
 
 #. translators: %s: the target language name for which to create a
 #. translation.
@@ -1360,7 +1360,7 @@ msgstr "एक ही क्लिक में पोस्ट, पृष्ठ
 #: includes/class-forge-pro-tip.php:48 includes/class-admin-tabs.php:44
 #: admin/class-admin.php:303
 msgid "Visual Editor"
-msgstr "Visual Editor"
+msgstr "विजुअल सम्पादक"
 
 #: includes/class-forge-pro-tip.php:48
 msgid "Translate content side-by-side on a live preview of your page."
@@ -1463,7 +1463,7 @@ msgstr "Pro में क्या है देखें"
 
 #: includes/class-forge-pro-tip.php:135 admin/class-admin.php:785
 msgid "Dismiss"
-msgstr "बंद करें"
+msgstr "खारिज करें"
 
 #: includes/class-media-sync.php:57
 msgid ""
@@ -1531,7 +1531,7 @@ msgstr "आपके Avakode खाते से जुड़ा हुआ।"
 
 #: includes/class-forge-dashboard-license-activation.php:117
 msgid "Disconnect"
-msgstr "अविच्छेद"
+msgstr "डिस्कनेक्ट (जोड़ी तोड़ें)"
 
 #: includes/class-forge-dashboard-license-activation.php:124
 msgid ""
@@ -1581,12 +1581,12 @@ msgstr "अनुवाद स्थिति"
 
 #: includes/class-admin-tabs.php:52 admin/class-admin.php:305
 msgid "Analytics"
-msgstr "Analytics"
+msgstr "वैश्लेषिकी(एनालिटिक्स)"
 
 #: includes/class-admin-tabs.php:57 admin/class-admin.php:297
 #: admin/class-admin.php:363 admin/class-admin.php:387
 msgid "Tools"
-msgstr "टूल्स"
+msgstr "औज़ार"
 
 #: includes/class-admin-tabs.php:69 admin/class-admin.php:308
 #: admin/class-admin.php:3544
@@ -1641,7 +1641,7 @@ msgstr "शब्द अनुवाद अनलिंक किया गय�
 #: includes/class-forge-support-link.php:53
 #: includes/class-forge-support-link.php:54
 msgid "Support"
-msgstr "समर्थन"
+msgstr "सहायता"
 
 #. translators: 1: number of WPML translation records found, 2: number of
 #. languages.
@@ -1725,7 +1725,7 @@ msgstr "माइग्रेट हो रहा है…"
 
 #: includes/class-migration.php:1321
 msgid "Done"
-msgstr "पूर्ण"
+msgstr "पूरा हुआ"
 
 #: includes/class-migration.php:1322
 msgid "Migrated"
@@ -2065,7 +2065,7 @@ msgstr "सुझाव:"
 
 #: admin/class-admin.php:809
 msgid "Settings saved."
-msgstr "सेटिंग्स सहेजी गईं।"
+msgstr "सेटिंग्स को सहेजा गया."
 
 #: admin/class-admin.php:823
 msgid "Lang Forge Settings"
@@ -2097,7 +2097,7 @@ msgstr "स्विचर"
 
 #: admin/class-admin.php:849
 msgid "Default"
-msgstr "डिफ़ॉल्ट"
+msgstr "पूर्व निर्धारित"
 
 #: admin/class-admin.php:867
 msgid ""
@@ -2727,7 +2727,7 @@ msgstr "कोई भी भाषा"
 
 #: admin/class-admin.php:2749 admin/class-admin.php:3375
 msgid "Filter"
-msgstr "फ़िल्टर"
+msgstr "छानें"
 
 #: admin/class-admin.php:2754
 msgid "Overview"
@@ -2819,7 +2819,7 @@ msgstr "%s में"
 #: admin/class-admin.php:3018
 #, php-format
 msgid "%s ago"
-msgstr "%s पहले"
+msgstr "%s पूर्व"
 
 #: admin/class-admin.php:3025 admin/class-admin.php:3221
 msgid "Title"
@@ -2907,7 +2907,7 @@ msgstr "सारा कंटेंट अनुवादित है!"
 
 #: admin/class-admin.php:3223
 msgid "Date"
-msgstr "तारीख"
+msgstr "दिनांक"
 
 #: admin/class-admin.php:3224
 msgid "Missing Translations"
@@ -2931,7 +2931,7 @@ msgstr "अनुवाद बहुत लंबा है (अधिकतम 
 
 #: admin/class-admin.php:3326
 msgid "Term added."
-msgstr "शब्द जोड़ा गया।"
+msgstr "टर्म जोड़ा गया."
 
 #. translators: %d = number of glossary terms imported
 #: admin/class-admin.php:3339
@@ -2988,7 +2988,7 @@ msgstr "केस संवेदनशील"
 
 #: admin/class-admin.php:3387
 msgid "Actions"
-msgstr "क्रियाएं"
+msgstr "क्रिया"
 
 #: admin/class-admin.php:3392
 msgid "No glossary terms yet."
@@ -3000,7 +3000,7 @@ msgstr "संपादित करें"
 
 #: admin/class-admin.php:3403 admin/class-admin.php:3487
 msgid "Delete"
-msgstr "हटाएं"
+msgstr "मिटाएं"
 
 #: admin/class-admin.php:3419
 msgid "Delete this glossary term?"
@@ -3092,7 +3092,7 @@ msgstr "ड्राफ्ट में ले जाएं"
 
 #: admin/class-admin.php:3800
 msgid "Delete permanently"
-msgstr "स्थायी रूप से हटाएं"
+msgstr "स्थायी रूप से हटाये"
 
 #: admin/class-admin.php:3814
 msgid "Permanently delete all posts in this language? This cannot be undone."

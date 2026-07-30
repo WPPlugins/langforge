@@ -586,7 +586,7 @@ msgstr ""
 
 #: includes/class-menu-translation.php:248
 msgid "Menu Location"
-msgstr "Emplacement du menu"
+msgstr "Emplacement de menu"
 
 #: includes/class-menu-translation.php:273
 msgid "— Select Menu —"
@@ -765,7 +765,7 @@ msgstr "WordPress %1$s, PHP %2$s"
 
 #: includes/class-forge-dashboard-health.php:279
 msgid "Permalinks"
-msgstr "Liens permanents"
+msgstr "Permaliens"
 
 #: includes/class-forge-dashboard-health.php:282
 msgid "Pretty permalinks are enabled."
@@ -1248,7 +1248,7 @@ msgstr "Marquer comme actuel"
 
 #: includes/class-post-translation.php:656
 msgid "Unlink"
-msgstr "Dissocier"
+msgstr "Supprimer le lien"
 
 #: includes/class-post-translation.php:659
 msgid "—"
@@ -1260,7 +1260,7 @@ msgstr "+ Créer"
 
 #: includes/class-post-translation.php:666
 msgid "Link"
-msgstr "Lier"
+msgstr "Lien"
 
 #. translators: %s: the target language name for which to create a
 #. translation.
@@ -1731,7 +1731,7 @@ msgstr ""
 
 #: includes/class-migration.php:1261
 msgid "Important:"
-msgstr "Important :"
+msgstr "Important :"
 
 #: includes/class-migration.php:1262
 msgid ""
@@ -1806,7 +1806,7 @@ msgstr "Afficher le sélecteur de langue"
 
 #: includes/class-language-switcher.php:420
 msgid "Title:"
-msgstr "Titre :"
+msgstr "Titre :"
 
 #: includes/class-language-switcher.php:424 admin/class-admin.php:1194
 msgid "Style:"
@@ -2112,7 +2112,7 @@ msgstr "Traduction :"
 
 #: admin/class-admin.php:788
 msgid "Suggestion:"
-msgstr "Suggestion :"
+msgstr "Suggestion :"
 
 #: admin/class-admin.php:809
 msgid "Settings saved."
@@ -2802,7 +2802,7 @@ msgstr "Filtrer"
 
 #: admin/class-admin.php:2754
 msgid "Overview"
-msgstr "Aperçu"
+msgstr "Vue d'ensemble"
 
 #. translators: 1: published translation count, 2: draft count, 3: missing
 #. count.
@@ -2921,7 +2921,7 @@ msgstr "Signalé"
 
 #: admin/class-admin.php:3052
 msgid "(no title)"
-msgstr "(sans titre)"
+msgstr "(pas de titre)"
 
 #. translators: %s = raw flag value
 #: admin/class-admin.php:3075
@@ -3033,11 +3033,11 @@ msgstr ""
 
 #: admin/class-admin.php:3363
 msgid "From:"
-msgstr "De :"
+msgstr "De :"
 
 #: admin/class-admin.php:3369
 msgid "To:"
-msgstr "Vers :"
+msgstr "Vers :"
 
 #: admin/class-admin.php:3382 admin/class-admin.php:3506
 msgid "Source Term"

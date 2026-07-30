@@ -445,7 +445,7 @@ msgstr "ガイド付きセットアップ"
 
 #: includes/class-forge-dashboard.php:613
 msgid "Active"
-msgstr "アクティブ"
+msgstr "有効"
 
 #: includes/class-forge-dashboard.php:613
 #: includes/class-forge-dashboard-cards.php:268
@@ -545,7 +545,7 @@ msgstr "単一のメニューを使用し、各メニュー項目で言語表示
 
 #: includes/class-menu-translation.php:248
 msgid "Menu Location"
-msgstr "メニューの場所"
+msgstr "メニューの位置"
 
 #: includes/class-menu-translation.php:273
 msgid "— Select Menu —"
@@ -1390,7 +1390,7 @@ msgstr "Proの内容を確認する"
 
 #: includes/class-forge-pro-tip.php:135 admin/class-admin.php:785
 msgid "Dismiss"
-msgstr "閉じる"
+msgstr "非表示"
 
 #: includes/class-media-sync.php:57
 msgid ""
@@ -1454,7 +1454,7 @@ msgstr "あなたのAvakodeアカウントに接続されました。"
 
 #: includes/class-forge-dashboard-license-activation.php:117
 msgid "Disconnect"
-msgstr "切断"
+msgstr "接続解除"
 
 #: includes/class-forge-dashboard-license-activation.php:124
 msgid ""
@@ -1598,7 +1598,7 @@ msgstr "他のプラグインから多言語データをインポートします
 
 #: includes/class-migration.php:1261
 msgid "Important:"
-msgstr "重要："
+msgstr "重要:"
 
 #: includes/class-migration.php:1262
 msgid ""
@@ -1668,7 +1668,7 @@ msgstr "言語切り替えを表示する"
 
 #: includes/class-language-switcher.php:420
 msgid "Title:"
-msgstr "タイトル："
+msgstr "タイトル:"
 
 #: includes/class-language-switcher.php:424 admin/class-admin.php:1194
 msgid "Style:"
@@ -1968,7 +1968,7 @@ msgstr "翻訳："
 
 #: admin/class-admin.php:788
 msgid "Suggestion:"
-msgstr "提案："
+msgstr "提案:"
 
 #: admin/class-admin.php:809
 msgid "Settings saved."
@@ -2586,7 +2586,7 @@ msgstr "任意の言語"
 
 #: admin/class-admin.php:2749 admin/class-admin.php:3375
 msgid "Filter"
-msgstr "フィルター"
+msgstr "絞り込み"
 
 #: admin/class-admin.php:2754
 msgid "Overview"
@@ -2675,7 +2675,7 @@ msgstr "%s 後"
 #: admin/class-admin.php:3018
 #, php-format
 msgid "%s ago"
-msgstr "%s 前"
+msgstr "%s前"
 
 #: admin/class-admin.php:3025 admin/class-admin.php:3221
 msgid "Title"
@@ -2683,7 +2683,7 @@ msgstr "タイトル"
 
 #: admin/class-admin.php:3026 admin/class-admin.php:3222
 msgid "Type"
-msgstr "種類"
+msgstr "タイプ"
 
 #: admin/class-admin.php:3027
 msgid "Language pair"
@@ -2703,7 +2703,7 @@ msgstr "フラグ付き"
 
 #: admin/class-admin.php:3052
 msgid "(no title)"
-msgstr "（タイトルなし）"
+msgstr "(タイトルなし)"
 
 #. translators: %s = raw flag value
 #: admin/class-admin.php:3075
@@ -2837,7 +2837,7 @@ msgstr "大文字小文字を区別"
 
 #: admin/class-admin.php:3387
 msgid "Actions"
-msgstr "操作"
+msgstr "アクション"
 
 #: admin/class-admin.php:3392
 msgid "No glossary terms yet."
@@ -2861,7 +2861,7 @@ msgstr "保存"
 
 #: admin/class-admin.php:3501 admin/class-admin.php:3534
 msgid "Add Term"
-msgstr "用語を追加"
+msgstr "タームを追加"
 
 #: admin/class-admin.php:3519
 msgid "Do not translate (keep as-is)"
@@ -2934,7 +2934,7 @@ msgstr "下書きに移動"
 
 #: admin/class-admin.php:3800
 msgid "Delete permanently"
-msgstr "完全に削除"
+msgstr "完全に削除する"
 
 #: admin/class-admin.php:3814
 msgid "Permanently delete all posts in this language? This cannot be undone."

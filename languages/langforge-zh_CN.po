@@ -434,12 +434,12 @@ msgstr "引导设置"
 
 #: includes/class-forge-dashboard.php:613
 msgid "Active"
-msgstr "激活"
+msgstr "已启用"
 
 #: includes/class-forge-dashboard.php:613
 #: includes/class-forge-dashboard-cards.php:268
 msgid "Inactive"
-msgstr "未激活"
+msgstr "未启用"
 
 #: includes/class-forge-dashboard.php:650
 msgid "License moved successfully."
@@ -701,7 +701,7 @@ msgstr "WordPress %1$s, PHP %2$s"
 
 #: includes/class-forge-dashboard-health.php:279
 msgid "Permalinks"
-msgstr "永久链接"
+msgstr "固定链接"
 
 #: includes/class-forge-dashboard-health.php:282
 msgid "Pretty permalinks are enabled."
@@ -877,7 +877,7 @@ msgstr "查看仪表盘"
 
 #: includes/class-forge-dashboard-cards.php:278
 msgid "Activate"
-msgstr "激活"
+msgstr "启用"
 
 #: includes/class-forge-dashboard-cards.php:291
 msgid "Not Installed"
@@ -933,7 +933,7 @@ msgstr "值"
 
 #: includes/class-forge-dashboard-cards.php:413
 msgid "posts"
-msgstr "帖子"
+msgstr "篇文章"
 
 #: includes/class-forge-dashboard-cards.php:416
 msgid "field values stored"
@@ -1379,7 +1379,7 @@ msgstr "查看专业版中的内容"
 
 #: includes/class-forge-pro-tip.php:135 admin/class-admin.php:785
 msgid "Dismiss"
-msgstr "关闭"
+msgstr "不再显示"
 
 #: includes/class-media-sync.php:57
 msgid ""
@@ -1487,7 +1487,7 @@ msgstr "翻译状态"
 
 #: includes/class-admin-tabs.php:52 admin/class-admin.php:305
 msgid "Analytics"
-msgstr "分析"
+msgstr "统计"
 
 #: includes/class-admin-tabs.php:57 admin/class-admin.php:297
 #: admin/class-admin.php:363 admin/class-admin.php:387
@@ -1586,7 +1586,7 @@ msgstr "从其他插件导入多语言数据。原始数据不会被修改或删
 
 #: includes/class-migration.php:1261
 msgid "Important:"
-msgstr "重要提示："
+msgstr "重要："
 
 #: includes/class-migration.php:1262
 msgid ""
@@ -2337,11 +2337,11 @@ msgstr "每页显示："
 
 #: admin/class-admin.php:1973
 msgid "Previous"
-msgstr "上一页"
+msgstr "上一个"
 
 #: admin/class-admin.php:1988
 msgid "Next"
-msgstr "下一页"
+msgstr "下一个"
 
 #: admin/class-admin.php:2013
 msgid "Name"
@@ -2680,7 +2680,7 @@ msgstr "已标记"
 
 #: admin/class-admin.php:3052
 msgid "(no title)"
-msgstr "(无标题)"
+msgstr "（无标题）"
 
 #. translators: %s = raw flag value
 #: admin/class-admin.php:3075
@@ -2760,7 +2760,7 @@ msgstr "译文过长（最多 %d 个字符）。"
 
 #: admin/class-admin.php:3326
 msgid "Term added."
-msgstr "术语已添加。"
+msgstr "已新增标签项目。"
 
 #. translators: %d = number of glossary terms imported
 #: admin/class-admin.php:3339
@@ -2782,11 +2782,11 @@ msgstr "定义品牌术语，确保翻译一致性。"
 
 #: admin/class-admin.php:3363
 msgid "From:"
-msgstr "来自："
+msgstr "从："
 
 #: admin/class-admin.php:3369
 msgid "To:"
-msgstr "至："
+msgstr "到："
 
 #: admin/class-admin.php:3382 admin/class-admin.php:3506
 msgid "Source Term"

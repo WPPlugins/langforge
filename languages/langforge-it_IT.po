@@ -1232,7 +1232,7 @@ msgstr "Segna come aggiornato"
 
 #: includes/class-post-translation.php:656
 msgid "Unlink"
-msgstr "Scollega"
+msgstr "Rimuovi link"
 
 #: includes/class-post-translation.php:659
 msgid "—"
@@ -1244,7 +1244,7 @@ msgstr "+ Crea"
 
 #: includes/class-post-translation.php:666
 msgid "Link"
-msgstr "Collega"
+msgstr "Link"
 
 #. translators: %s: the target language name for which to create a
 #. translation.
@@ -1374,7 +1374,7 @@ msgstr "Traduci post, pagine e stringhe automaticamente con un solo clic."
 #: includes/class-forge-pro-tip.php:48 includes/class-admin-tabs.php:44
 #: admin/class-admin.php:303
 msgid "Visual Editor"
-msgstr "Editor visivo"
+msgstr "Editor visuale"
 
 #: includes/class-forge-pro-tip.php:48
 msgid "Translate content side-by-side on a live preview of your page."
@@ -1550,7 +1550,7 @@ msgstr "Connesso al tuo account Avakode."
 
 #: includes/class-forge-dashboard-license-activation.php:117
 msgid "Disconnect"
-msgstr "Disconnetti"
+msgstr "Scollega"
 
 #: includes/class-forge-dashboard-license-activation.php:124
 msgid ""
@@ -1578,7 +1578,7 @@ msgstr ""
 
 #: includes/class-forge-dashboard-license-activation.php:227
 msgid "Not connected"
-msgstr "Non connesso"
+msgstr "Non collegato"
 
 #: includes/class-forge-dashboard-license-activation.php:230
 msgid "Not active"
@@ -1600,7 +1600,7 @@ msgstr "Stato delle traduzioni"
 
 #: includes/class-admin-tabs.php:52 admin/class-admin.php:305
 msgid "Analytics"
-msgstr "Analisi"
+msgstr "Analytics"
 
 #: includes/class-admin-tabs.php:57 admin/class-admin.php:297
 #: admin/class-admin.php:363 admin/class-admin.php:387
@@ -2884,7 +2884,7 @@ msgstr "Contrassegnato"
 
 #: admin/class-admin.php:3052
 msgid "(no title)"
-msgstr "(nessun titolo)"
+msgstr "(senza titolo)"
 
 #. translators: %s = raw flag value
 #: admin/class-admin.php:3075

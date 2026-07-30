@@ -478,12 +478,12 @@ msgstr "Настройка с помощью мастера"
 
 #: includes/class-forge-dashboard.php:613
 msgid "Active"
-msgstr "Активный"
+msgstr "Активен"
 
 #: includes/class-forge-dashboard.php:613
 #: includes/class-forge-dashboard-cards.php:268
 msgid "Inactive"
-msgstr "Неактивно"
+msgstr "Неактивен"
 
 #: includes/class-forge-dashboard.php:650
 msgid "License moved successfully."
@@ -584,7 +584,7 @@ msgstr ""
 
 #: includes/class-menu-translation.php:248
 msgid "Menu Location"
-msgstr "Расположение меню"
+msgstr "Область для меню"
 
 #: includes/class-menu-translation.php:273
 msgid "— Select Menu —"
@@ -1006,7 +1006,7 @@ msgstr "значения"
 
 #: includes/class-forge-dashboard-cards.php:413
 msgid "posts"
-msgstr "посты"
+msgstr "записей"
 
 #: includes/class-forge-dashboard-cards.php:416
 msgid "field values stored"
@@ -1485,7 +1485,7 @@ msgstr "Посмотрите, что в Pro"
 
 #: includes/class-forge-pro-tip.php:135 admin/class-admin.php:785
 msgid "Dismiss"
-msgstr "Скрыть"
+msgstr "Закрыть"
 
 #: includes/class-media-sync.php:57
 msgid ""
@@ -1584,7 +1584,7 @@ msgstr ""
 
 #: includes/class-forge-dashboard-license-activation.php:227
 msgid "Not connected"
-msgstr "Не подключен"
+msgstr "Нет подключения"
 
 #: includes/class-forge-dashboard-license-activation.php:230
 msgid "Not active"
@@ -2508,15 +2508,15 @@ msgstr "На странице:"
 
 #: admin/class-admin.php:1973
 msgid "Previous"
-msgstr "Назад"
+msgstr "Предыдущая"
 
 #: admin/class-admin.php:1988
 msgid "Next"
-msgstr "Вперёд"
+msgstr "Следующая"
 
 #: admin/class-admin.php:2013
 msgid "Name"
-msgstr "Имя"
+msgstr "Название"
 
 #: admin/class-admin.php:2025
 msgid "Source"
@@ -2757,7 +2757,7 @@ msgstr "Фильтр"
 
 #: admin/class-admin.php:2754
 msgid "Overview"
-msgstr "Обзор"
+msgstr "Общая информация"
 
 #. translators: 1: published translation count, 2: draft count, 3: missing
 #. count.
@@ -3023,7 +3023,7 @@ msgstr "Термины глоссария ещё не добавлены."
 
 #: admin/class-admin.php:3402 admin/class-admin.php:3486
 msgid "Edit"
-msgstr "Редактировать"
+msgstr "Изменить"
 
 #: admin/class-admin.php:3403 admin/class-admin.php:3487
 msgid "Delete"
@@ -3120,7 +3120,7 @@ msgstr "Перенести в черновики"
 
 #: admin/class-admin.php:3800
 msgid "Delete permanently"
-msgstr "Удалить безвозвратно"
+msgstr "Удалить навсегда"
 
 #: admin/class-admin.php:3814
 msgid "Permanently delete all posts in this language? This cannot be undone."

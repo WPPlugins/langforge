@@ -176,7 +176,7 @@ msgstr "개인정보 설정 저장"
 
 #: includes/class-forge-telemetry.php:471
 msgid "Saved."
-msgstr "저장되었습니다."
+msgstr "저장됨."
 
 #: includes/class-forge-dashboard-bundle-cta.php:69
 msgid "Get All 4 Plugins — Save up to 40%"
@@ -714,7 +714,7 @@ msgstr "WordPress %1$s, PHP %2$s"
 
 #: includes/class-forge-dashboard-health.php:279
 msgid "Permalinks"
-msgstr "퍼머링크"
+msgstr "고유주소"
 
 #: includes/class-forge-dashboard-health.php:282
 msgid "Pretty permalinks are enabled."
@@ -946,7 +946,7 @@ msgstr "값"
 
 #: includes/class-forge-dashboard-cards.php:413
 msgid "posts"
-msgstr "게시물"
+msgstr "글"
 
 #: includes/class-forge-dashboard-cards.php:416
 msgid "field values stored"
@@ -1296,7 +1296,7 @@ msgstr "단일 클릭으로 게시물, 페이지 및 문자열을 자동으로 �
 #: includes/class-forge-pro-tip.php:48 includes/class-admin-tabs.php:44
 #: admin/class-admin.php:303
 msgid "Visual Editor"
-msgstr "비주얼 에디터"
+msgstr "비주얼 편집기"
 
 #: includes/class-forge-pro-tip.php:48
 msgid "Translate content side-by-side on a live preview of your page."
@@ -1393,7 +1393,7 @@ msgstr "Pro에 포함된 내용을 확인하세요."
 
 #: includes/class-forge-pro-tip.php:135 admin/class-admin.php:785
 msgid "Dismiss"
-msgstr "닫기"
+msgstr "무시"
 
 #: includes/class-media-sync.php:57
 msgid ""
@@ -1481,7 +1481,7 @@ msgstr "Avakode에 성공적으로 연결되었습니다. 귀하의 라이선스
 
 #: includes/class-forge-dashboard-license-activation.php:227
 msgid "Not connected"
-msgstr "연결되지 않음"
+msgstr "연결하지 않음"
 
 #: includes/class-forge-dashboard-license-activation.php:230
 msgid "Not active"
@@ -1927,7 +1927,7 @@ msgstr "번역되지 않음"
 
 #: admin/class-admin.php:774
 msgid "Formatting"
-msgstr "형식"
+msgstr "서식화"
 
 #: admin/class-admin.php:776
 msgid "Cannot remove the default language."

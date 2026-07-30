@@ -581,7 +581,7 @@ msgstr ""
 
 #: includes/class-menu-translation.php:248
 msgid "Menu Location"
-msgstr "Menü Konumu"
+msgstr "Menü konumu"
 
 #: includes/class-menu-translation.php:273
 msgid "— Select Menu —"
@@ -758,7 +758,7 @@ msgstr "WordPress %1$s, PHP %2$s"
 
 #: includes/class-forge-dashboard-health.php:279
 msgid "Permalinks"
-msgstr "Kalıcı Bağlantılar"
+msgstr "Kalıcı bağlantılar"
 
 #: includes/class-forge-dashboard-health.php:282
 msgid "Pretty permalinks are enabled."
@@ -949,7 +949,7 @@ msgstr "Yüklenmedi"
 
 #: includes/class-forge-dashboard-cards.php:301
 msgid "Install"
-msgstr "Yükle"
+msgstr "Kur"
 
 #: includes/class-forge-dashboard-cards.php:316
 msgid "Average Score"
@@ -997,7 +997,7 @@ msgstr "değerler"
 
 #: includes/class-forge-dashboard-cards.php:413
 msgid "posts"
-msgstr "gönderiler"
+msgstr "yazı"
 
 #: includes/class-forge-dashboard-cards.php:416
 msgid "field values stored"
@@ -1223,7 +1223,7 @@ msgstr "Güncel Olarak İşaretle"
 
 #: includes/class-post-translation.php:656
 msgid "Unlink"
-msgstr "Bağlantıyı Kes"
+msgstr "Bağlantıyı kaldır"
 
 #: includes/class-post-translation.php:659
 msgid "—"
@@ -1235,7 +1235,7 @@ msgstr "+ Oluştur"
 
 #: includes/class-post-translation.php:666
 msgid "Link"
-msgstr "Bağla"
+msgstr "Bağlantı"
 
 #. translators: %s: the target language name for which to create a
 #. translation.
@@ -1367,7 +1367,7 @@ msgstr ""
 #: includes/class-forge-pro-tip.php:48 includes/class-admin-tabs.php:44
 #: admin/class-admin.php:303
 msgid "Visual Editor"
-msgstr "Görsel Düzenleyici"
+msgstr "Görsel düzenleyici"
 
 #: includes/class-forge-pro-tip.php:48
 msgid "Translate content side-by-side on a live preview of your page."
@@ -1472,7 +1472,7 @@ msgstr "Pro'da neler olduğunu görün"
 
 #: includes/class-forge-pro-tip.php:135 admin/class-admin.php:785
 msgid "Dismiss"
-msgstr "Kapat"
+msgstr "Gizle"
 
 #: includes/class-media-sync.php:57
 msgid ""
@@ -1590,7 +1590,7 @@ msgstr "Çeviri durumu"
 
 #: includes/class-admin-tabs.php:52 admin/class-admin.php:305
 msgid "Analytics"
-msgstr "Analitik"
+msgstr "İstatistikler"
 
 #: includes/class-admin-tabs.php:57 admin/class-admin.php:297
 #: admin/class-admin.php:363 admin/class-admin.php:387
@@ -1733,7 +1733,7 @@ msgstr "Taşınıyor…"
 
 #: includes/class-migration.php:1321
 msgid "Done"
-msgstr "Tamam"
+msgstr "Bitti"
 
 #: includes/class-migration.php:1322
 msgid "Migrated"
@@ -2740,11 +2740,11 @@ msgstr "Herhangi bir dil"
 
 #: admin/class-admin.php:2749 admin/class-admin.php:3375
 msgid "Filter"
-msgstr "Filtre"
+msgstr "Süz"
 
 #: admin/class-admin.php:2754
 msgid "Overview"
-msgstr "Genel Bakış"
+msgstr "Genel görünüm"
 
 #. translators: 1: published translation count, 2: draft count, 3: missing
 #. count.
@@ -2862,7 +2862,7 @@ msgstr "İşaretlendi"
 
 #: admin/class-admin.php:3052
 msgid "(no title)"
-msgstr "(başlık yok)"
+msgstr "(başlıksız)"
 
 #. translators: %s = raw flag value
 #: admin/class-admin.php:3075
@@ -3026,7 +3026,7 @@ msgstr "Kaydet"
 
 #: admin/class-admin.php:3501 admin/class-admin.php:3534
 msgid "Add Term"
-msgstr "Terim Ekle"
+msgstr "Terim ekle"
 
 #: admin/class-admin.php:3519
 msgid "Do not translate (keep as-is)"

@@ -1234,7 +1234,7 @@ msgstr "Markeren als actueel"
 
 #: includes/class-post-translation.php:656
 msgid "Unlink"
-msgstr "Ontkoppelen"
+msgstr "Link verwijderen"
 
 #: includes/class-post-translation.php:659
 msgid "—"
@@ -1246,7 +1246,7 @@ msgstr "+ Aanmaken"
 
 #: includes/class-post-translation.php:666
 msgid "Link"
-msgstr "Koppelen"
+msgstr "Link"
 
 #. translators: %s: the target language name for which to create a
 #. translation.
@@ -1479,7 +1479,7 @@ msgstr "Bekijk wat er in Pro zit"
 
 #: includes/class-forge-pro-tip.php:135 admin/class-admin.php:785
 msgid "Dismiss"
-msgstr "Sluiten"
+msgstr "Negeren"
 
 #: includes/class-media-sync.php:57
 msgid ""
@@ -1549,7 +1549,7 @@ msgstr "Verbonden met je Avakode-account."
 
 #: includes/class-forge-dashboard-license-activation.php:117
 msgid "Disconnect"
-msgstr "Verbreek verbinding"
+msgstr "Verbinding verbreken"
 
 #: includes/class-forge-dashboard-license-activation.php:124
 msgid ""
@@ -1604,7 +1604,7 @@ msgstr "Analytics"
 #: includes/class-admin-tabs.php:57 admin/class-admin.php:297
 #: admin/class-admin.php:363 admin/class-admin.php:387
 msgid "Tools"
-msgstr "Hulpmiddelen"
+msgstr "Tools"
 
 #: includes/class-admin-tabs.php:69 admin/class-admin.php:308
 #: admin/class-admin.php:3544
@@ -1742,7 +1742,7 @@ msgstr "Migreren…"
 
 #: includes/class-migration.php:1321
 msgid "Done"
-msgstr "Gereed"
+msgstr "Klaar"
 
 #: includes/class-migration.php:1322
 msgid "Migrated"
@@ -2399,7 +2399,7 @@ msgstr "Je hebt onopgeslagen instellingenwijzigingen."
 
 #: admin/class-admin.php:1238
 msgid "Reset"
-msgstr "Opnieuw instellen"
+msgstr "Reset"
 
 #: admin/class-admin.php:1253
 msgid "You have unsaved settings changes. Leave this page?"
@@ -2743,7 +2743,7 @@ msgstr "Elke taal"
 
 #: admin/class-admin.php:2749 admin/class-admin.php:3375
 msgid "Filter"
-msgstr "Filteren"
+msgstr "Filter"
 
 #: admin/class-admin.php:2754
 msgid "Overview"
