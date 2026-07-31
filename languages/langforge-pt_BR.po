@@ -47,8 +47,7 @@ msgstr "Não autorizado"
 
 #: includes/class-forge-dashboard-activation.php:66
 msgid "Deactivation already in progress — please wait a moment and reload."
-msgstr ""
-"Desativação já em andamento — por favor, aguarde um momento e recarregue."
+msgstr "Desativação já em andamento — aguarde um momento e recarregue."
 
 #. translators: 1: number of plugins whose license was deactivated, 2: number
 #. of those that were force-reset due to server-side cancellation.
@@ -73,7 +72,7 @@ msgstr "Nenhuma licença ativa encontrada para desativar."
 
 #: includes/class-forge-dashboard-activation.php:233
 msgid "Deactivation failed. Please try again."
-msgstr "Desativação falhou. Por favor, tente novamente."
+msgstr "Desativação falhou. Tente novamente."
 
 #: includes/class-forge-email.php:104
 msgid "Avakode · AI-powered WordPress ecosystem"
@@ -455,7 +454,7 @@ msgid ""
 "Create field groups or import ACF fields, then verify frontend rendering."
 msgstr ""
 "Crie grupos de campos ou importe campos ACF e, em seguida, verifique a "
-"renderização no frontend."
+"renderização na interface."
 
 #: includes/class-forge-dashboard.php:596
 msgid "Create a field group"
@@ -617,7 +616,7 @@ msgstr "Proibido"
 
 #: includes/class-forge-dashboard-health.php:118
 msgid "Permalink rewrite rules refreshed."
-msgstr "Regras de reescrita de permalink atualizadas."
+msgstr "Regras de reescrita de links permanentes atualizadas."
 
 #: includes/class-forge-dashboard-health.php:138
 msgid "Support package generated. Copy it into your Avakode support message."
@@ -726,7 +725,7 @@ msgstr ""
 
 #: includes/class-forge-dashboard-health.php:254
 msgid "Next best action: run a final health check"
-msgstr "Próxima melhor ação: execute uma verificação final de saúde"
+msgstr "Próxima melhor ação: execute um diagnóstico final"
 
 #: includes/class-forge-dashboard-health.php:255
 msgid ""
@@ -772,7 +771,7 @@ msgstr ""
 
 #: includes/class-forge-dashboard-health.php:287
 msgid "Refresh permalink rules"
-msgstr "Atualizar regras de permalink"
+msgstr "Atualizar regras de links permanentes"
 
 #: includes/class-forge-dashboard-health.php:294
 msgid "Forge plugins"
@@ -816,7 +815,7 @@ msgid ""
 "Credits need an active license before balance refresh or checkout can work."
 msgstr ""
 "Os créditos precisam de uma licença ativa antes que a atualização de saldo "
-"ou o checkout possam funcionar."
+"ou a finalização de compra possam funcionar."
 
 #: includes/class-forge-dashboard-health.php:339
 msgid "Refresh credits now"
@@ -1061,7 +1060,7 @@ msgstr "Mantenha dicionários de terminologia de marca em todos os idiomas."
 
 #: includes/class-upgrade-prompt.php:61
 msgid "Translate WooCommerce products, categories, and checkout."
-msgstr "Traduza produtos, categorias e checkout do WooCommerce."
+msgstr "Traduza produtos, categorias e finalização de compra do WooCommerce."
 
 #: includes/class-upgrade-prompt.php:62
 msgid "Import and export translations in XLIFF and CSV formats."
@@ -1291,8 +1290,8 @@ msgid ""
 "AI daily translation limit reached. Please try again later or upgrade your "
 "plan."
 msgstr ""
-"Limite diário de tradução de IA atingido. Por favor, tente novamente mais "
-"tarde ou atualize seu plano."
+"Limite diário de tradução de IA atingido. Tente novamente mais tarde ou "
+"atualize seu plano."
 
 #. translators: %s: the underlying AI error message.
 #: includes/class-post-translation.php:1818
@@ -1634,7 +1633,7 @@ msgstr "ID do termo para vincular"
 
 #: includes/class-taxonomy-translation.php:149
 msgid "Enter term ID"
-msgstr "Insira o ID do termo"
+msgstr "Digite o ID do termo"
 
 #: includes/class-taxonomy-translation.php:516
 #: includes/class-taxonomy-translation.php:537
@@ -2166,7 +2165,7 @@ msgid ""
 "for the Domain mode to work — without it Lang Forge can't pick a language "
 "from the request host."
 msgstr ""
-"Insira o domínio (sem esquema) que deve servir cada idioma. Necessário para "
+"Digite o domínio (sem esquema) que deve servir cada idioma. Necessário para "
 "o modo Domínio funcionar — sem ele o Lang Forge não consegue identificar o "
 "idioma pelo host da requisição."
 
@@ -2225,7 +2224,7 @@ msgstr "Conteúdo traduzível"
 #: admin/class-admin.php:1005
 msgid "Choose which post types are translatable and set fallback rules."
 msgstr ""
-"Escolha quais tipos de post são traduzíveis e defina regras de fallback."
+"Escolha quais tipos de post são traduzíveis e defina regras de contingência."
 
 #: admin/class-admin.php:1008
 msgid "Translatable Post Types"
@@ -2233,11 +2232,11 @@ msgstr "Tipos de post traduzíveis"
 
 #: admin/class-admin.php:1038
 msgid "Language Fallback Chain"
-msgstr "Cadeia de fallback de idioma"
+msgstr "Cadeia de contingência de idioma"
 
 #: admin/class-admin.php:1043
 msgid "Use fallback languages"
-msgstr "Usar idiomas de fallback"
+msgstr "Usar idiomas de contingência"
 
 #: admin/class-admin.php:1044
 msgid ""
@@ -2308,7 +2307,7 @@ msgid ""
 "Translation when displayed on the frontend. One domain per line."
 msgstr ""
 "Strings desses domínios de texto serão registradas automaticamente em "
-"Tradução de Strings quando exibidas no frontend. Um domínio por linha."
+"Tradução de Strings quando exibidas na interface. Um domínio por linha."
 
 #. translators: %s: the current theme's text domain, wrapped in a code tag.
 #: admin/class-admin.php:1135
@@ -2551,7 +2550,7 @@ msgstr "Salvar traduções"
 #: admin/class-admin.php:2194
 msgid "Pick a domain in the filter to enable bulk AI translate."
 msgstr ""
-"Selecione um domínio no filtro para habilitar a tradução em massa por IA."
+"Selecione um domínio no filtro para ativar a tradução em massa por IA."
 
 #: admin/class-admin.php:2199
 msgid "Activate Lang Forge Pro to enable AI translation for this domain."
@@ -2561,7 +2560,7 @@ msgstr ""
 #: admin/class-admin.php:2204
 msgid "Connect to Avakode to enable AI translation for this domain."
 msgstr ""
-"Conecte-se ao Avakode para habilitar a tradução por IA para este domínio."
+"Conecte-se ao Avakode para ativar a tradução por IA para este domínio."
 
 #: admin/class-admin.php:2209
 msgid "You have unsaved changes."
@@ -3133,7 +3132,7 @@ msgid ""
 "routing and HTML meta — frontend output may be unpredictable."
 msgstr ""
 "Dois plugins multilíngues em execução simultânea entram em conflito no "
-"roteamento de idioma e metadados HTML — a saída do frontend pode ser "
+"roteamento de idioma e metadados HTML — a saída da interface pode ser "
 "imprevisível."
 
 #. translators: %s: URL to Lang Forge → Migration page
@@ -3169,7 +3168,7 @@ msgid ""
 "answer translation queries — frontend output is unpredictable."
 msgstr ""
 "O `wp_icl_translations` do WPML e o `wp_lf_translations` do Lang Forge "
-"respondem às consultas de tradução — a saída do frontend é imprevisível."
+"respondem às consultas de tradução — a saída da interface é imprevisível."
 
 #: admin/class-admin.php:3919
 msgid ""

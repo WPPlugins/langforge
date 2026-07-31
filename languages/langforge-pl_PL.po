@@ -1896,7 +1896,7 @@ msgstr "Przetwarzanie..."
 
 #: admin/class-admin.php:740
 msgid "Are you sure you want to delete this?"
-msgstr "Czy na pewno chcesz to usunąć?"
+msgstr "Usunąć?"
 
 #: admin/class-admin.php:741
 msgid "Saving..."
@@ -2112,7 +2112,7 @@ msgstr "Przełącznik"
 
 #: admin/class-admin.php:849
 msgid "Default"
-msgstr "Domyślne"
+msgstr "Domyślny"
 
 #: admin/class-admin.php:867
 msgid ""
@@ -2405,7 +2405,7 @@ msgstr "Resetuj"
 
 #: admin/class-admin.php:1253
 msgid "You have unsaved settings changes. Leave this page?"
-msgstr "Masz niezapisane zmiany w ustawieniach. Czy chcesz opuścić tę stronę?"
+msgstr "Masz niezapisane zmiany w ustawieniach. Opuścić stronę?"
 
 #: admin/class-admin.php:1799
 msgid "Translations saved."
@@ -2745,7 +2745,7 @@ msgstr "Dowolny język"
 
 #: admin/class-admin.php:2749 admin/class-admin.php:3375
 msgid "Filter"
-msgstr "Przefiltruj"
+msgstr "Filtruj"
 
 #: admin/class-admin.php:2754
 msgid "Overview"
@@ -3006,7 +3006,7 @@ msgstr "Uwzględniaj wielkość liter"
 
 #: admin/class-admin.php:3387
 msgid "Actions"
-msgstr "Działania"
+msgstr "Akcje"
 
 #: admin/class-admin.php:3392
 msgid "No glossary terms yet."

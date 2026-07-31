@@ -41,7 +41,7 @@ msgstr "\"%s\" mag niet worden vertaald (laat ongewijzigd)."
 #: includes/class-glossary.php:337
 #, php-format
 msgid "\"%1$s\" should be translated as \"%2$s\" per glossary."
-msgstr "\"%1$s\" moet worden vertaald als \"%2$s\" volgens het woordenboek."
+msgstr "\"%1$s\" moet worden vertaald als \"%2$s\" volgens de glossary."
 
 #: includes/class-forge-dashboard-activation.php:52
 msgid "Unauthorized"
@@ -340,7 +340,7 @@ msgstr "Tekenreeksen in bulk vertalen"
 #: includes/class-admin-tabs.php:67 admin/class-admin.php:306
 #: admin/class-admin.php:3357
 msgid "Glossary"
-msgstr "Woordenlijst"
+msgstr "Glossary"
 
 #: includes/class-forge-dashboard.php:518
 msgid "Manage terms"
@@ -535,7 +535,7 @@ msgstr "Verbinding mislukt: %s"
 
 #: includes/class-menu-translation.php:141
 msgid "Show for language"
-msgstr "Tonen voor taal"
+msgstr "Voor taal weergeven"
 
 #: includes/class-menu-translation.php:145
 #: includes/class-post-translation.php:430
@@ -1063,15 +1063,15 @@ msgstr ""
 
 #: includes/class-upgrade-prompt.php:60
 msgid "Maintain brand terminology dictionaries across languages."
-msgstr "Merkterminologiewoordenboeken bijhouden voor alle talen."
+msgstr "Merkterminologie woordenboeken bijhouden voor alle talen."
 
 #: includes/class-upgrade-prompt.php:61
 msgid "Translate WooCommerce products, categories, and checkout."
-msgstr "WooCommerce-producten, categorieën en kassa vertalen."
+msgstr "Vertaal WooCommerce producten, categorieën en het afrekenproces."
 
 #: includes/class-upgrade-prompt.php:62
 msgid "Import and export translations in XLIFF and CSV formats."
-msgstr "Vertalingen importeren en exporteren in XLIFF- en CSV-formaten."
+msgstr "Vertalingen importeren en exporteren in XLIFF en CSV formats."
 
 #: includes/class-upgrade-prompt.php:63
 msgid "Track translation progress and activity with visual dashboards."
@@ -1112,7 +1112,7 @@ msgstr "Bezoekersopmerkingen automatisch vertalen naar de huidige taal."
 #: includes/class-upgrade-prompt.php:322
 #, php-format
 msgid "%s is a Pro Feature"
-msgstr "%s is een Pro-functie"
+msgstr "%s is een Pro functie"
 
 #: includes/class-upgrade-prompt.php:331 admin/class-admin.php:430
 #: admin/class-admin.php:1105 admin/class-license-admin.php:316
@@ -1122,7 +1122,7 @@ msgstr "Upgraden naar Pro"
 #. translators: %s: upgrade URL
 #: includes/class-upgrade-prompt.php:350
 msgid "Requires Pro plan"
-msgstr "Vereist Pro-abonnement"
+msgstr "Vereist Pro abonnement"
 
 #: includes/class-upgrade-prompt.php:377
 msgid "Feature"
@@ -1234,7 +1234,7 @@ msgstr "Markeren als actueel"
 
 #: includes/class-post-translation.php:656
 msgid "Unlink"
-msgstr "Link verwijderen"
+msgstr "Ontkoppelen"
 
 #: includes/class-post-translation.php:659
 msgid "—"
@@ -1257,7 +1257,7 @@ msgstr "%s vertaling aanmaken"
 
 #: includes/class-post-translation.php:943
 msgid "This language is not available on the current Lang Forge plan."
-msgstr "Deze taal is niet beschikbaar op het huidige Lang Forge-plan."
+msgstr "Deze taal is niet beschikbaar op het huidige Lang Forge abonnement."
 
 #: includes/class-post-translation.php:1310
 msgid "Original post not found"
@@ -1277,7 +1277,7 @@ msgstr "Vertaling succesvol ontkoppeld"
 
 #: includes/class-post-translation.php:1640 admin/class-admin.php:97
 msgid "AI translation requires the Lang Forge Pro add-on."
-msgstr "AI-vertaling vereist de Lang Forge Pro-add-on."
+msgstr "AI-vertaling vereist de Lang Forge Pro add-on."
 
 #: includes/class-post-translation.php:1644
 msgid "AI translation not configured. Go to Lang Forge → Settings."
@@ -1286,7 +1286,7 @@ msgstr "AI-vertaling niet geconfigureerd. Ga naar Lang Forge → Instellingen."
 #: includes/class-post-translation.php:1651 admin/class-admin.php:93
 #: admin/class-admin.php:2290
 msgid "AI translation requires an active Lang Forge Pro license."
-msgstr "AI-vertaling vereist een actieve Lang Forge Pro-licentie."
+msgstr "AI-vertaling vereist een actieve Lang Forge Pro licentie."
 
 #: includes/class-post-translation.php:1658
 msgid "Missing required parameters."
@@ -1302,7 +1302,7 @@ msgid ""
 "plan."
 msgstr ""
 "Dagelijkse AI-vertalingslimiet bereikt. Probeer het later opnieuw of upgrade"
-" je plan."
+" je abonnement."
 
 #. translators: %s: the underlying AI error message.
 #: includes/class-post-translation.php:1818
@@ -1332,8 +1332,8 @@ msgstr "AI meta titels & beschrijvingen"
 msgid ""
 "Generate optimized titles and meta descriptions for any post in one click."
 msgstr ""
-"Genereer geoptimaliseerde titels en meta beschrijvingen voor elk bericht met"
-" één klik."
+"Genereer geoptimaliseerde titels en meta descriptions voor elk bericht met "
+"één klik."
 
 #: includes/class-forge-pro-tip.php:37
 msgid "Full Site Audit"
@@ -1347,7 +1347,7 @@ msgstr ""
 
 #: includes/class-forge-pro-tip.php:38
 msgid "Search Console rankings"
-msgstr "Zoekconsole-ranglijsten"
+msgstr "Search Console posities"
 
 #: includes/class-forge-pro-tip.php:38
 msgid "Track real keyword positions and clicks right inside the dashboard."
@@ -1384,7 +1384,7 @@ msgstr "Vertaal inhoud naast elkaar op een live voorbeeld van je pagina."
 
 #: includes/class-forge-pro-tip.php:49
 msgid "Keep brand terms consistent across every language you publish."
-msgstr "Houd merknamen consistent in elke taal die je publiceert."
+msgstr "Houd merktermen consistent in elke taal die je publiceert."
 
 #: includes/class-forge-pro-tip.php:50 includes/class-admin-tabs.php:68
 #: admin/class-admin.php:307
@@ -1404,7 +1404,7 @@ msgstr "AI formulier generatie"
 #: includes/class-forge-pro-tip.php:58
 msgid "Describe the form you want and let AI build the fields for you."
 msgstr ""
-"Beschrijf het formulier dat je wilt en laat AI de velden voor je bouwen."
+"Beschrijf het formulier dat je wil en laat AI de velden voor je bouwen."
 
 #: includes/class-forge-pro-tip.php:59
 msgid "Stripe payments"
@@ -1446,8 +1446,8 @@ msgstr "Optiepagina's"
 #: includes/class-forge-pro-tip.php:70
 msgid "Add global fields for headers, footers and site-wide settings."
 msgstr ""
-"Voeg globale velden toe voor kopteksten, voetteksten en sitebrede "
-"instellingen."
+"Voeg algemene velden toe voor headers, footers en instellingen voor de hele "
+"site."
 
 #: includes/class-forge-pro-tip.php:71
 msgid "GraphQL & REST exposure"
@@ -1471,7 +1471,7 @@ msgstr "Pro-functies"
 
 #: includes/class-forge-pro-tip.php:125
 msgid "Pro tip"
-msgstr "Pro-tip"
+msgstr "Pro tip"
 
 #: includes/class-forge-pro-tip.php:131
 msgid "See what’s in Pro"
@@ -1609,7 +1609,7 @@ msgstr "Tools"
 #: includes/class-admin-tabs.php:69 admin/class-admin.php:308
 #: admin/class-admin.php:3544
 msgid "Import / Export"
-msgstr "Importeren / Exporteren"
+msgstr "Importeren/Exporteren"
 
 #: includes/class-admin-tabs.php:79 includes/class-migration.php:55
 #: includes/class-migration.php:56 includes/class-migration.php:1256
@@ -1641,7 +1641,7 @@ msgstr "Term-ID om te koppelen"
 
 #: includes/class-taxonomy-translation.php:149
 msgid "Enter term ID"
-msgstr "Term-ID invoeren"
+msgstr "Term ID invoeren"
 
 #: includes/class-taxonomy-translation.php:516
 #: includes/class-taxonomy-translation.php:537
@@ -1684,7 +1684,7 @@ msgstr "Gevonden %1$d vertaalde strings in %2$d talen."
 
 #: includes/class-migration.php:797
 msgid "TranslatePress settings were not found."
-msgstr "TranslatePress-instellingen zijn niet gevonden."
+msgstr "TranslatePress instellingen zijn niet gevonden."
 
 #: includes/class-migration.php:810
 msgid "TranslatePress does not have enough configured languages to migrate."
@@ -1734,15 +1734,16 @@ msgid ""
 "This will import language assignments and translation groups into LangForge."
 " Continue?"
 msgstr ""
-"Dit importeert taalassignaties en vertaalgroepen in LangForge. Doorgaan?"
+"Hiermee worden taaltoewijzingen en vertaalgroepen in LangForge geïmporteerd."
+" Wil je doorgaan?"
 
 #: includes/class-migration.php:1319
 msgid "Migrating…"
-msgstr "Migreren…"
+msgstr "Aan het migreren..."
 
 #: includes/class-migration.php:1321
 msgid "Done"
-msgstr "Klaar"
+msgstr "Gereed"
 
 #: includes/class-migration.php:1322
 msgid "Migrated"
@@ -1770,7 +1771,7 @@ msgstr "Taalkiezer"
 
 #: includes/class-language-switcher.php:391
 msgid "Display language switcher"
-msgstr "Taalkiezer weergeven"
+msgstr "Toon taalwisselaar"
 
 #: includes/class-language-switcher.php:420
 msgid "Title:"
@@ -1782,7 +1783,7 @@ msgstr "Stijl:"
 
 #: includes/class-language-switcher.php:426 admin/class-admin.php:1196
 msgid "Dropdown"
-msgstr "Vervolgkeuzelijst"
+msgstr "Dropdown"
 
 #: includes/class-language-switcher.php:427 admin/class-admin.php:1197
 msgid "List"
@@ -1798,11 +1799,11 @@ msgstr "Eenvoudig (zonder opmaak)"
 
 #: includes/class-language-switcher.php:434 admin/class-admin.php:1206
 msgid "Show flags"
-msgstr "Vlaggen tonen"
+msgstr "Vlaggen weergeven"
 
 #: includes/class-language-switcher.php:438 admin/class-admin.php:1212
 msgid "Show language names"
-msgstr "Taalnamen tonen"
+msgstr "Taalnamen weergeven"
 
 #: includes/class-language-switcher.php:442 admin/class-admin.php:1218
 msgid "Show current language in list"
@@ -1892,7 +1893,7 @@ msgstr "Alleen dupliceren"
 
 #: admin/class-admin.php:442
 msgid "Processing..."
-msgstr "Bezig met verwerken..."
+msgstr "Aan het verwerken..."
 
 #: admin/class-admin.php:740
 msgid "Are you sure you want to delete this?"
@@ -1932,11 +1933,11 @@ msgstr ""
 
 #: admin/class-admin.php:747
 msgid "Enter the Post ID to link as translation:"
-msgstr "Voer de Bericht-ID in om als vertaling te koppelen:"
+msgstr "Voer het bericht ID in om als vertaling te linken:"
 
 #: admin/class-admin.php:748
 msgid "Link existing"
-msgstr "Koppel bestaande"
+msgstr "Link bestaande"
 
 #: admin/class-admin.php:749
 msgid "Unlink this translation?"
@@ -1953,7 +1954,8 @@ msgstr "Deze termvertaling ontkoppelen?"
 msgid ""
 "AI translate this post to %s? This will overwrite the translation content."
 msgstr ""
-"AI vertaal dit bericht naar %s? Dit zal de vertaalinhoud overschrijven."
+"Wil je dit bericht met AI vertalen naar %s? Dit zal de bestaande vertaling "
+"overschrijven."
 
 #: admin/class-admin.php:753
 msgid "Translation complete! Reloading..."
@@ -1965,11 +1967,11 @@ msgstr "Vertaling mislukt."
 
 #: admin/class-admin.php:755
 msgid "AI translation request failed."
-msgstr "AI-vertaalverzoek mislukt."
+msgstr "AI-vertaling aanvraag is mislukt."
 
 #: admin/class-admin.php:756
 msgid "Created + AI translated! Redirecting..."
-msgstr "Gemaakt + AI vertaald! Omleiden..."
+msgstr "Gemaakt + AI vertaald! Aan het omleiden..."
 
 #: admin/class-admin.php:757
 msgid "Created but translation failed:"
@@ -1997,7 +1999,7 @@ msgstr "Geen problemen gevonden!"
 
 #: admin/class-admin.php:763
 msgid "Applying..."
-msgstr "Toepassen..."
+msgstr "Aan het toepassen..."
 
 #: admin/class-admin.php:764
 msgid "Applied!"
@@ -2009,7 +2011,7 @@ msgstr "Herstel mislukt."
 
 #: admin/class-admin.php:767
 msgid "Fix request failed."
-msgstr "Herstelverzoek mislukt."
+msgstr "Oplossing aanvraag mislukt."
 
 #: admin/class-admin.php:769
 msgid "Missing"
@@ -2033,7 +2035,7 @@ msgstr "Ongvertaald"
 
 #: admin/class-admin.php:774
 msgid "Formatting"
-msgstr "Opmaak"
+msgstr "Formattering"
 
 #: admin/class-admin.php:776
 msgid "Cannot remove the default language."
@@ -2105,11 +2107,11 @@ msgstr "Code"
 
 #: admin/class-admin.php:847
 msgid "Display"
-msgstr "Weergave"
+msgstr "Tonen"
 
 #: admin/class-admin.php:848
 msgid "Switcher"
-msgstr "Kiezer"
+msgstr "Wisselaar"
 
 #: admin/class-admin.php:849
 msgid "Default"
@@ -2129,23 +2131,23 @@ msgstr "Een taal toevoegen..."
 
 #: admin/class-admin.php:901
 msgid "URL Settings"
-msgstr "URL-instellingen"
+msgstr "URL instellingen"
 
 #: admin/class-admin.php:901
 msgid "URL format"
-msgstr "URL-formaat"
+msgstr "URL format"
 
 #: admin/class-admin.php:901
 msgid ""
 "Directory, parameter, subdomain or domain — pick how language appears in "
 "URLs."
 msgstr ""
-"Map, parameter, subdomein of domein — kies hoe de taal in URL's wordt "
+"Folder, parameter, subdomein of domein - kies hoe de taal in URL's wordt "
 "weergegeven."
 
 #: admin/class-admin.php:908
 msgid "Directory"
-msgstr "Map"
+msgstr "Folder"
 
 #: admin/class-admin.php:909
 msgid "Parameter"
@@ -2186,7 +2188,7 @@ msgid ""
 " test locally, map each domain in /etc/hosts and add a matching virtual "
 "host; otherwise use Directory or Parameter mode."
 msgstr ""
-"Deze site draait op %s, dus de schakelaar kan hier de taal niet per host "
+"Deze site draait op %s, dus de wisselaar kan hier de taal niet per host "
 "wijzigen. Om lokaal te testen, map je elk domein in /etc/hosts en voeg je "
 "een bijpassende virtuele host toe; gebruik anders de Directory- of "
 "Parametermodus."
@@ -2236,7 +2238,7 @@ msgstr "Vertaalbare berichttypen"
 
 #: admin/class-admin.php:1038
 msgid "Language Fallback Chain"
-msgstr "Taalterugvalketen"
+msgstr "Taal falback keten"
 
 #: admin/class-admin.php:1043
 msgid "Use fallback languages"
@@ -2285,7 +2287,7 @@ msgid ""
 " through the Forge API — ChatGPT 4o mini today, with additional engines on "
 "the roadmap."
 msgstr ""
-"AI-vertaling vereist een Pro-licentie. Alle AI-verwerking wordt veilig "
+"AI-vertaling vereist een Pro licentie. Alle AI-verwerking wordt veilig "
 "afgehandeld via de Forge API — momenteel ChatGPT 4o mini, met extra engines "
 "op de roadmap."
 
@@ -2568,7 +2570,7 @@ msgstr "U heeft niet-opgeslagen wijzigingen."
 
 #: admin/class-admin.php:2254
 msgid "credit"
-msgstr "krediet"
+msgstr "credit"
 
 #: admin/class-admin.php:2254
 msgid "credits"
@@ -2625,7 +2627,7 @@ msgstr "Vertaal Ontbrekend"
 
 #: admin/class-admin.php:2312 admin/class-admin.php:2318
 msgid "Re-Translate All"
-msgstr "Hervertalen Alles"
+msgstr "Alles opnieuw vertalen"
 
 #: admin/class-admin.php:2315
 msgid "Everything is already translated"
@@ -2664,7 +2666,7 @@ msgstr "Annuleren"
 
 #: admin/class-admin.php:2356
 msgid "Add New String"
-msgstr "Nieuwe tekenreeks toevoegen"
+msgstr "Nieuwe string toevoegen"
 
 #: admin/class-admin.php:2361
 msgid "String Name (ID)"
@@ -2676,7 +2678,7 @@ msgstr "Standaardwaarde"
 
 #: admin/class-admin.php:2374
 msgid "Add String"
-msgstr "Tekenreeks toevoegen"
+msgstr "String toevoegen"
 
 #: admin/class-admin.php:2380
 msgid "Usage in Theme"
@@ -2743,7 +2745,7 @@ msgstr "Elke taal"
 
 #: admin/class-admin.php:2749 admin/class-admin.php:3375
 msgid "Filter"
-msgstr "Filter"
+msgstr "Filteren"
 
 #: admin/class-admin.php:2754
 msgid "Overview"
@@ -2894,7 +2896,7 @@ msgstr "Beoordelen"
 
 #: admin/class-admin.php:3112
 msgid "Translating…"
-msgstr "Vertalen…"
+msgstr "Aan het vertalen…"
 
 #: admin/class-admin.php:3113
 msgid "Re-translate failed."
@@ -3009,7 +3011,7 @@ msgstr "Acties"
 
 #: admin/class-admin.php:3392
 msgid "No glossary terms yet."
-msgstr "Nog geen woordenlijsttermen."
+msgstr "Nog geen glossary termen."
 
 #: admin/class-admin.php:3402 admin/class-admin.php:3486
 msgid "Edit"
@@ -3021,7 +3023,7 @@ msgstr "Verwijderen"
 
 #: admin/class-admin.php:3419
 msgid "Delete this glossary term?"
-msgstr "Deze woordenlijstterm verwijderen?"
+msgstr "Deze glossary term verwijderen?"
 
 #: admin/class-admin.php:3456
 msgid "Save"
@@ -3169,7 +3171,7 @@ msgstr ""
 msgid ""
 "WPML's rewrite rules for /{lang}/ collide with Lang Forge's URL format."
 msgstr ""
-"WPML's herschrijfregels voor /{lang}/ botsen met het URL-formaat van Lang "
+"WPML's herschrijfregels voor /{lang}/ botsen met het URL format van Lang "
 "Forge."
 
 #: admin/class-admin.php:3920
@@ -3199,8 +3201,8 @@ msgstr "Plugins-pagina"
 #: admin/class-admin.php:3986
 msgid "Left published. They stay in DB but not linked from the switcher."
 msgstr ""
-"Gepubliceerd gelaten. Ze blijven in de database maar zijn niet gekoppeld "
-"vanuit de kiezer."
+"Gepubliceerd gelaten. Ze blijven in de DB maar zijn niet gekoppeld vanuit de"
+" wisselaar."
 
 #. translators: %d: number of posts moved to Draft.
 #: admin/class-admin.php:3988
@@ -3246,7 +3248,7 @@ msgstr "Succesvol verbonden met Avakode! Uw licentie is actief."
 
 #: admin/class-license-admin.php:278
 msgid "License sync failed"
-msgstr "Licentiesynchronisatie mislukt."
+msgstr "Licentiesynchronisatie mislukt"
 
 #: admin/class-license-admin.php:281
 msgid ""
@@ -3260,7 +3262,7 @@ msgstr ""
 
 #: admin/class-license-admin.php:293
 msgid "Install Lang Forge Pro to activate your license"
-msgstr "Installeer Lang Forge Pro om je licentie te activeren."
+msgstr "Installeer Lang Forge Pro om je licentie te activeren"
 
 #: admin/class-license-admin.php:294
 msgid ""
@@ -3274,7 +3276,7 @@ msgstr ""
 
 #: admin/class-license-admin.php:297
 msgid "Get Lang Forge Pro"
-msgstr "Krijg Lang Forge Pro"
+msgstr "Verkrijg Lang Forge Pro"
 
 #: admin/class-license-admin.php:300
 msgid "Already purchased? Open dashboard"

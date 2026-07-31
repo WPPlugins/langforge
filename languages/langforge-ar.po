@@ -105,7 +105,7 @@ msgid ""
 "No personal data: no emails, no post content, no site URL, no visitor "
 "identifiers."
 msgstr ""
-"لا توجد بيانات شخصية: لا بريد إلكتروني، لا محتوى منشور، لا عنوان URL للموقع،"
+"لا توجد بيانات شخصية: لا بريد إلكتروني، لا محتوى مقالة، لا عنوان URL للموقع،"
 " لا معرفات الزوار."
 
 #: includes/class-forge-telemetry.php:385
@@ -292,7 +292,7 @@ msgstr "%d من أصل 4 إضافات نشطة"
 
 #: includes/class-forge-dashboard.php:475
 msgid "Recent Activity"
-msgstr "النشاط الأخير"
+msgstr "النشاط الأحدث"
 
 #: includes/class-forge-dashboard.php:482
 #: includes/class-post-translation.php:585 admin/class-admin.php:3071
@@ -318,7 +318,7 @@ msgstr "تحليل جماعي"
 
 #: includes/class-forge-dashboard.php:505
 msgid "Analyze all posts"
-msgstr "تحليل جميع المنشورات"
+msgstr "تحليل جميع المقالات"
 
 #: includes/class-forge-dashboard.php:512
 msgid "Bulk Translate"
@@ -640,7 +640,7 @@ msgstr "تحقق من الرصيد"
 
 #: includes/class-forge-dashboard-health.php:189
 msgid "Credits widget can read the connected license."
-msgstr "يمكن لعنصر واجهة المستخدم الخاص بالرصيد قراءة الترخيص المتصل."
+msgstr "يمكن لودجت الرصيد قراءة الترخيص المتصل."
 
 #: includes/class-forge-dashboard-health.php:190
 msgid "Connect a license before checking AI credits."
@@ -789,8 +789,7 @@ msgstr "جاهزية الرصيد"
 #: includes/class-forge-dashboard-health.php:334
 msgid ""
 "Credits widget is loaded and a license is available for balance refresh."
-msgstr ""
-"تم تحميل عنصر واجهة المستخدم الخاص بالرصيد والترخيص متاح لتحديث الرصيد."
+msgstr "تم تحميل ودجت الرصيد والترخيص متاح لتحديث الرصيد."
 
 #: includes/class-forge-dashboard-health.php:335
 msgid ""
@@ -848,7 +847,7 @@ msgstr "قم بإنشاء حزمة دعم إذا كنت تريد نسخة من �
 
 #: includes/class-forge-dashboard-health.php:513
 msgid "Credits widget is not loaded."
-msgstr "وحدة رصيد غير محملة."
+msgstr "ودجت الرصيد غير محمل."
 
 #: includes/class-forge-dashboard-health.php:518
 msgid "Connect a license before refreshing credits."
@@ -947,7 +946,7 @@ msgstr "لغة هدف"
 
 #: includes/class-forge-dashboard-cards.php:371
 msgid "source posts"
-msgstr "منشور مصدر"
+msgstr "مقالة مصدر"
 
 #: includes/class-forge-dashboard-cards.php:394
 msgid "Submissions (30 days)"
@@ -983,20 +982,20 @@ msgstr "قيمة حقل مخزّنة"
 
 #: includes/class-forge-dashboard-cards.php:418
 msgid "posts with fields"
-msgstr "منشور بحقول"
+msgstr "مقالة بحقول"
 
 #: includes/class-rest-api.php:158 includes/class-rest-api.php:199
 #: includes/class-rest-api.php:229
 msgid "Post not found"
-msgstr "لم يُعثر على المنشور"
+msgstr "لم يُعثر على المقالة"
 
 #: includes/class-rest-api.php:162
 msgid "You are not allowed to view translations of this post."
-msgstr "ليس لديك الإذن لعرض ترجمات هذه المشاركة."
+msgstr "ليس لديك الإذن لعرض ترجمات هذه المقالة."
 
 #: includes/class-rest-api.php:209
 msgid "You are not allowed to edit one of these posts."
-msgstr "ليس لديك الإذن لتحرير واحدة من هذه المشاركات."
+msgstr "ليس لديك الإذن لتحرير واحدة من هذه المقالات."
 
 #: includes/class-rest-api.php:217
 msgid "Translation linked"
@@ -1004,7 +1003,7 @@ msgstr "تم ربط الترجمة"
 
 #: includes/class-rest-api.php:233 includes/class-rest-api.php:343
 msgid "You are not allowed to edit this post."
-msgstr "ليس لديك الإذن لتحرير هذه المشاركة."
+msgstr "ليس لديك الإذن لتحرير هذه المقالة."
 
 #: includes/class-rest-api.php:241
 msgid "You are not allowed to edit the linked translation."
@@ -1020,7 +1019,7 @@ msgstr "ترجم محتواك تلقائياً بمحركات مدعومة با�
 
 #: includes/class-upgrade-prompt.php:57
 msgid "Side-by-side visual editor for translating posts and pages."
-msgstr "محرر مرئي جنباً إلى جنب لترجمة المنشورات والصفحات."
+msgstr "محرر مرئي جنباً إلى جنب لترجمة المقالات والصفحات."
 
 #: includes/class-upgrade-prompt.php:58
 msgid "Duplicate and translate your entire site in one click."
@@ -1148,16 +1147,16 @@ msgstr "اللغة"
 
 #: includes/class-post-translation.php:514
 msgid "Post Language:"
-msgstr "لغة المنشور:"
+msgstr "لغة المقالة:"
 
 #: includes/class-post-translation.php:515
 msgid "Post language"
-msgstr "لغة المنشور"
+msgstr "لغة المقالة"
 
 #: includes/class-post-translation.php:515
 msgid ""
 "Set which language this post is written in; switch via its translation link."
-msgstr "حدد اللغة التي كُتب بها هذا المنشور؛ يمكنك التبديل عبر رابط الترجمة."
+msgstr "حدد اللغة التي كُتبت بها هذه المقالة؛ يمكنك التبديل عبر رابط الترجمة."
 
 #: includes/class-post-translation.php:541
 msgid "Translations:"
@@ -1172,7 +1171,7 @@ msgstr "الترجمات"
 #: includes/class-post-translation.php:542
 msgid ""
 "Create, link, or open translations of this post in other active languages."
-msgstr "إنشاء ترجمات هذا المنشور في اللغات النشطة الأخرى أو ربطها أو فتحها."
+msgstr "إنشاء ترجمات هذه المقالة في اللغات النشطة الأخرى أو ربطها أو فتحها."
 
 #. translators: %s: the source language code (uppercase) the content is
 #. translated from.
@@ -1227,7 +1226,7 @@ msgstr "هذه اللغة غير متاحة في خطة Lang Forge الحالي�
 
 #: includes/class-post-translation.php:1310
 msgid "Original post not found"
-msgstr "لم يُعثر على المنشور الأصلي"
+msgstr "لم يُعثر على المقالة الأصلية"
 
 #: includes/class-post-translation.php:1430
 msgid "Translation created successfully"
@@ -1261,7 +1260,7 @@ msgstr "المعلمات المطلوبة مفقودة."
 
 #: includes/class-post-translation.php:1664
 msgid "Post not found."
-msgstr "لم يُعثر على المنشور."
+msgstr "لم يُعثر على المقالة."
 
 #: includes/class-post-translation.php:1815
 msgid ""
@@ -1298,7 +1297,7 @@ msgstr "عناوين ووصف الميتا للذكاء الاصطناعي"
 #: includes/class-forge-pro-tip.php:36
 msgid ""
 "Generate optimized titles and meta descriptions for any post in one click."
-msgstr "إنشاء عناوين ووصف ميتا محسّنة لأي منشور بنقرة واحدة."
+msgstr "إنشاء عناوين ووصف ميتا محسّنة لأي مقالة بنقرة واحدة."
 
 #: includes/class-forge-pro-tip.php:37
 msgid "Full Site Audit"
@@ -1316,7 +1315,7 @@ msgstr "ترتيبات وحدة تحكم البحث"
 
 #: includes/class-forge-pro-tip.php:38
 msgid "Track real keyword positions and clicks right inside the dashboard."
-msgstr "تتبع مواقع الكلمات الرئيسية الحقيقية والنقرات داخل لوحة التحكم."
+msgstr "تتبع مواقع الكلمات المفتاحية الحقيقية والنقرات داخل لوحة التحكم."
 
 #: includes/class-forge-pro-tip.php:39
 msgid "Content Optimizer"
@@ -1325,7 +1324,7 @@ msgstr "محسن المحتوى"
 #: includes/class-forge-pro-tip.php:39
 msgid ""
 "Score a draft against your target keyword and get concrete suggestions."
-msgstr "قيم مسودة مقابل الكلمة الرئيسية المستهدفة واحصل على اقتراحات ملموسة."
+msgstr "قيم مسودة مقابل الكلمة المفتاحية المستهدفة واحصل على اقتراحات ملموسة."
 
 #: includes/class-forge-pro-tip.php:47 admin/class-admin.php:1094
 msgid "AI translation"
@@ -1333,7 +1332,7 @@ msgstr "الترجمة بالذكاء الاصطناعي"
 
 #: includes/class-forge-pro-tip.php:47
 msgid "Translate posts, pages and strings automatically with a single click."
-msgstr "ترجم المشاركات والصفحات والسلاسل تلقائيًا بنقرة واحدة."
+msgstr "ترجم المقالات والصفحات والسلاسل تلقائيًا بنقرة واحدة."
 
 #: includes/class-forge-pro-tip.php:48 includes/class-admin-tabs.php:44
 #: admin/class-admin.php:303
@@ -1421,7 +1420,7 @@ msgstr "حقول الحساب"
 
 #: includes/class-forge-pro-tip.php:72
 msgid "Compute totals from other fields and sum values across posts."
-msgstr "احسب المجموعات من حقول أخرى واجمع القيم عبر المشاركات."
+msgstr "احسب المجموعات من حقول أخرى واجمع القيم عبر المقالات."
 
 #: includes/class-forge-pro-tip.php:105
 msgid "Pro features"
@@ -1586,15 +1585,15 @@ msgstr "اللغة"
 
 #: includes/class-taxonomy-translation.php:100
 msgid "Select the language for this term."
-msgstr "حدد اللغة لهذا المصطلح."
+msgstr "حدد اللغة لهذا العنصر."
 
 #: includes/class-taxonomy-translation.php:147
 msgid "Term ID to link"
-msgstr "معرّف المصطلح للربط"
+msgstr "معرّف العنصر للربط"
 
 #: includes/class-taxonomy-translation.php:149
 msgid "Enter term ID"
-msgstr "أدخل معرّف المصطلح"
+msgstr "أدخل معرّف العنصر"
 
 #: includes/class-taxonomy-translation.php:516
 #: includes/class-taxonomy-translation.php:537
@@ -1603,11 +1602,11 @@ msgstr "تم رفض الإذن"
 
 #: includes/class-taxonomy-translation.php:527
 msgid "Term translation linked"
-msgstr "تم ربط ترجمة المصطلح"
+msgstr "تم ربط ترجمة العنصر"
 
 #: includes/class-taxonomy-translation.php:561
 msgid "Term translation unlinked"
-msgstr "تم فك ربط ترجمة المصطلح"
+msgstr "تم فك ربط ترجمة العنصر"
 
 #: includes/class-forge-support-link.php:53
 #: includes/class-forge-support-link.php:54
@@ -1626,7 +1625,7 @@ msgstr "تم العثور على %1$d سجل ترجمة عبر %2$d لغات."
 #: includes/class-migration.php:124
 #, php-format
 msgid "Found %1$d posts assigned to languages, %2$d languages total."
-msgstr "تم العثور على %1$d منشور مرتبط باللغات، بإجمالي %2$d لغات."
+msgstr "تم العثور على %1$d مقالة مرتبطة باللغات، بإجمالي %2$d لغات."
 
 #. translators: 1: number of TranslatePress translated strings, 2: number of
 #. languages.
@@ -1661,9 +1660,9 @@ msgid ""
 "existing translated posts; TranslatePress migration creates translated post "
 "copies from its dictionary tables."
 msgstr ""
-"قم بتشغيل الهجرة على موقع تجريبي أولاً. تستورد هجرات WPML وPolylang "
-"المشاركات المترجمة الموجودة؛ بينما تقوم هجرة TranslatePress بإنشاء نسخ "
-"مترجمة من المشاركات من جداول القاموس الخاصة بها."
+"قم بتشغيل الهجرة على موقع تجريبي أولاً. تستورد هجرات WPML وPolylang المقالات"
+" المترجمة الموجودة؛ بينما تقوم هجرة TranslatePress بإنشاء نسخ مترجمة من "
+"المقالات من جداول القاموس الخاصة بها."
 
 #: includes/class-migration.php:1290
 msgid ""
@@ -1885,7 +1884,7 @@ msgstr ""
 
 #: admin/class-admin.php:747
 msgid "Enter the Post ID to link as translation:"
-msgstr "أدخل معرف المنشور لربطه كترجمة:"
+msgstr "أدخل معرف المقالة لربطه كترجمة:"
 
 #: admin/class-admin.php:748
 msgid "Link existing"
@@ -1897,7 +1896,7 @@ msgstr "هل تريد فك ارتباط هذه الترجمة؟"
 
 #: admin/class-admin.php:750
 msgid "Unlink this term translation?"
-msgstr "هل تريد فك ارتباط ترجمة هذا المصطلح؟"
+msgstr "هل تريد فك ارتباط ترجمة هذا العنصر؟"
 
 #. translators: %s: the uppercase language code that the post will be AI-
 #. translated into.
@@ -1906,7 +1905,7 @@ msgstr "هل تريد فك ارتباط ترجمة هذا المصطلح؟"
 msgid ""
 "AI translate this post to %s? This will overwrite the translation content."
 msgstr ""
-"هل تريد ترجمة هذا المنشور بواسطة الذكاء الاصطناعي إلى %s؟ سيؤدي ذلك إلى "
+"هل تريد ترجمة هذه المقالة بواسطة الذكاء الاصطناعي إلى %s؟ سيؤدي ذلك إلى "
 "الكتابة فوق محتوى الترجمة."
 
 #: admin/class-admin.php:753
@@ -2261,7 +2260,7 @@ msgstr ""
 #: admin/class-admin.php:1135
 #, php-format
 msgid "Current theme: %s. Leave empty to use theme domain by default."
-msgstr "الثيم الحالي: %s. اتركه فارغاً لاستخدام نطاق الثيم افتراضياً."
+msgstr "القالب الحالي: %s. اتركه فارغاً لاستخدام نطاق القالب افتراضياً."
 
 #: admin/class-admin.php:1147
 msgid "Translation Model"
@@ -2301,14 +2300,14 @@ msgstr "محوّل اللغة"
 
 #: admin/class-admin.php:1186
 msgid "Widget, shortcode, menu item — pick a placement."
-msgstr "ودجت أو شورتكود أو عنصر قائمة — اختر موضعاً."
+msgstr "ودجت أو كود قصير أو عنصر قائمة — اختر موضعاً."
 
 #: admin/class-admin.php:1190
 msgid ""
 "These settings apply to the langforge_language_switcher() function and "
 "shortcode used in your theme."
 msgstr ""
-"تنطبق هذه الإعدادات على دالة langforge_language_switcher() والرمز القصير "
+"تنطبق هذه الإعدادات على دالة langforge_language_switcher() والكود القصير "
 "المستخدم في قالبك."
 
 #: admin/class-admin.php:1220
@@ -2329,8 +2328,8 @@ msgid ""
 "Skip languages from the public switcher when they have zero published "
 "translated posts/pages. The default language always stays visible."
 msgstr ""
-"تخطّى اللغات من المحوّل العام عندما لا يكون لها منشورات/صفحات مترجمة منشورة."
-" اللغة الافتراضية تبقى مرئية دائماً."
+"تخطّى اللغات من المحوّل العام عندما لا يكون لها مقالات/صفحات مترجمة منشورة. "
+"اللغة الافتراضية تبقى مرئية دائماً."
 
 #: admin/class-admin.php:1234 admin/class-admin.php:1239
 msgid "Save Settings"
@@ -2366,7 +2365,7 @@ msgstr "ترجمة النصوص"
 
 #: admin/class-admin.php:1840
 msgid "Translate theme & plugin text strings scanned from your code."
-msgstr "ترجمة النصوص النصية للثيم والإضافة التي تم فحصها من كودك."
+msgstr "ترجمة النصوص النصية للقالب والإضافة التي تم فحصها من كودك."
 
 #: admin/class-admin.php:1846
 msgid "Domain:"
@@ -2428,7 +2427,7 @@ msgid ""
 "theme/plugin code."
 msgstr ""
 "لم يُعثر على نصوص. أضف نصوصاً باستخدام النموذج أعلاه أو سجّلها في كود "
-"الثيم/الإضافة."
+"القالب/الإضافة."
 
 #. translators: 1: first row number shown, 2: last row number shown, 3: total
 #. number of strings.
@@ -2502,11 +2501,11 @@ msgstr "اختر نطاقاً في الفلتر لتفعيل الترجمة ال
 #: admin/class-admin.php:2199
 msgid "Activate Lang Forge Pro to enable AI translation for this domain."
 msgstr ""
-"قم بتنشيط Lang Forge Pro لتمكين الترجمة بالذكاء الاصطناعي لهذا النطاق."
+"قم بتنشيط Lang Forge Pro لتفعيل الترجمة بالذكاء الاصطناعي لهذا النطاق."
 
 #: admin/class-admin.php:2204
 msgid "Connect to Avakode to enable AI translation for this domain."
-msgstr "اتصل بـ Avakode لتمكين الترجمة بالذكاء الاصطناعي لهذا النطاق."
+msgstr "اتصل بـ Avakode لتفعيل الترجمة بالذكاء الاصطناعي لهذا النطاق."
 
 #: admin/class-admin.php:2209
 msgid "You have unsaved changes."
@@ -2625,7 +2624,7 @@ msgstr "إضافة نص"
 
 #: admin/class-admin.php:2380
 msgid "Usage in Theme"
-msgstr "الاستخدام في الثيم"
+msgstr "الاستخدام في القالب"
 
 #: admin/class-admin.php:2381
 msgid ""
@@ -2652,7 +2651,7 @@ msgstr "لم يتم تهيئة أي أنواع منشورات قابلة للت�
 msgid ""
 "No translatable content found. Start by creating posts and setting their "
 "language."
-msgstr "لم يُعثر على محتوى قابل للترجمة. ابدأ بإنشاء منشورات وتعيين لغتها."
+msgstr "لم يُعثر على محتوى قابل للترجمة. ابدأ بإنشاء مقالات وتعيين لغتها."
 
 #: admin/class-admin.php:2633
 msgid "View Full Status"
@@ -2666,7 +2665,7 @@ msgstr "حالة الترجمة"
 msgid ""
 "See which posts are missing translations, filtered by type or language."
 msgstr ""
-"اطّلع على المنشورات التي تفتقر إلى ترجمات، مع الفلترة حسب النوع أو اللغة."
+"اطّلع على المقالات التي تفتقر إلى ترجمات، مع الفلترة حسب النوع أو اللغة."
 
 #: admin/class-admin.php:2727
 msgid "Post Type:"
@@ -2764,8 +2763,8 @@ msgid ""
 "translation was last saved. Open each post to review the diff highlights and"
 " re-translate if needed."
 msgstr ""
-"تم تحديد هذه الترجمات لأن منشورها المصدر تغيّر بعد آخر حفظ للترجمة. افتح كل "
-"منشور لمراجعة الفروق وأعد الترجمة إذا لزم."
+"تم تحديد هذه الترجمات لأن مقالتها المصدر تغيّرت بعد آخر حفظ للترجمة. افتح كل"
+" مقالة لمراجعة الفروق وأعد الترجمة إذا لزم."
 
 #: admin/class-admin.php:3001
 msgid "Nothing flagged. Translations are current with their source."
@@ -2856,8 +2855,8 @@ msgid ""
 "Re-run AI translation for this post? This uses about %d AI credits and "
 "overwrites the current translation."
 msgstr ""
-"إعادة تشغيل ترجمة الذكاء الاصطناعي لهذه المشاركة؟ هذا يستخدم حوالي %d رصيد "
-"AI ويستبدل الترجمة الحالية."
+"إعادة تشغيل ترجمة الذكاء الاصطناعي لهذه المقالة؟ هذا يستخدم حوالي %d رصيد AI"
+" ويستبدل الترجمة الحالية."
 
 #: admin/class-admin.php:3164
 msgid "Untranslated Content"
@@ -3058,8 +3057,7 @@ msgstr "حذف بشكل دائم"
 
 #: admin/class-admin.php:3814
 msgid "Permanently delete all posts in this language? This cannot be undone."
-msgstr ""
-"هل تريد حذف جميع المنشورات بهذه اللغة نهائياً؟ لا يمكن التراجع عن هذا."
+msgstr "هل تريد حذف جميع المقالات بهذه اللغة نهائياً؟ لا يمكن التراجع عن هذا."
 
 #: admin/class-admin.php:3881
 msgid "WPML and Lang Forge are both active"
@@ -3097,7 +3095,7 @@ msgid ""
 "write language meta to the same posts. Concretely:"
 msgstr ""
 "كلا الإضافتين يحلّان اللغة الحالية ويسجلان نفس مت��ير الاستعلام ويكتبان "
-"بيانات اللغة في نفس ��لمنشورات. على وجه التحديد:"
+"بيانات اللغة في نفس المقالات. على وجه التحديد:"
 
 #: admin/class-admin.php:3918
 msgid ""
@@ -3144,13 +3142,13 @@ msgstr "تم إبقاؤها منشورة. تبقى في قاعدة البيان�
 #: admin/class-admin.php:3988
 #, php-format
 msgid "Moved %d post(s) to Draft."
-msgstr "تم نقل %d منشور إلى المسودة."
+msgstr "تم نقل %d مقالة إلى المسودة."
 
 #. translators: %d: number of posts deleted.
 #: admin/class-admin.php:3990
 #, php-format
 msgid "Deleted %d post(s)."
-msgstr "تم حذف %d منشور."
+msgstr "تم حذف %d مقالة."
 
 #: admin/class-license-admin.php:46 admin/class-license-admin.php:202
 msgid "License & Upgrade"

@@ -584,7 +584,7 @@ msgstr "금지됨"
 
 #: includes/class-forge-dashboard-health.php:118
 msgid "Permalink rewrite rules refreshed."
-msgstr "퍼머링크 재작성 규칙이 새로 고쳐졌습니다."
+msgstr "고유주소 재작성 규칙이 새로 고쳐졌습니다."
 
 #: includes/class-forge-dashboard-health.php:138
 msgid "Support package generated. Copy it into your Avakode support message."
@@ -728,7 +728,7 @@ msgstr "아름다운 퍼머링크가 비활성화되었습니다. 언어 및 SEO
 
 #: includes/class-forge-dashboard-health.php:287
 msgid "Refresh permalink rules"
-msgstr "퍼머링크 규칙 새로 고침"
+msgstr "고유주소 규칙 새로 고침"
 
 #: includes/class-forge-dashboard-health.php:294
 msgid "Forge plugins"
@@ -766,7 +766,7 @@ msgstr "크레딧 위젯이 로드되었으며 잔액 새로 고침을 위한 �
 #: includes/class-forge-dashboard-health.php:335
 msgid ""
 "Credits need an active license before balance refresh or checkout can work."
-msgstr "잔액 새로 고침이나 체크아웃이 작동하기 위해서는 활성 라이선스가 필요합니다."
+msgstr "잔액 새로 고침이나 결제가 작동하기 위해서는 활성 라이선스가 필요합니다."
 
 #: includes/class-forge-dashboard-health.php:339
 msgid "Refresh credits now"
@@ -1059,7 +1059,7 @@ msgstr "Pro로 업그레이드"
 #. translators: %s: upgrade URL
 #: includes/class-upgrade-prompt.php:350
 msgid "Requires Pro plan"
-msgstr "Pro 플랜 필요"
+msgstr "Pro 요금제 필요"
 
 #: includes/class-upgrade-prompt.php:377
 msgid "Feature"
@@ -1187,7 +1187,7 @@ msgstr "%s 번역 만들기"
 
 #: includes/class-post-translation.php:943
 msgid "This language is not available on the current Lang Forge plan."
-msgstr "현재 Lang Forge 플랜에서 이 언어를 사용할 수 없습니다."
+msgstr "현재 Lang Forge 요금제에서 이 언어를 사용할 수 없습니다."
 
 #: includes/class-post-translation.php:1310
 msgid "Original post not found"
@@ -1283,7 +1283,7 @@ msgstr "콘텐츠 최적화 도구"
 #: includes/class-forge-pro-tip.php:39
 msgid ""
 "Score a draft against your target keyword and get concrete suggestions."
-msgstr "대상 키워드에 대해 초안을 평가하고 구체적인 제안을 받습니다."
+msgstr "대상 키워드에 대해 임시글을 평가하고 구체적인 제안을 받습니다."
 
 #: includes/class-forge-pro-tip.php:47 admin/class-admin.php:1094
 msgid "AI translation"
@@ -1304,7 +1304,7 @@ msgstr "페이지의 실시간 미리보기에서 콘텐츠를 나란히 번역�
 
 #: includes/class-forge-pro-tip.php:49
 msgid "Keep brand terms consistent across every language you publish."
-msgstr "게시하는 모든 언어에서 브랜드 용어를 일관되게 유지합니다."
+msgstr "공개하는 모든 언어에서 브랜드 용어를 일관되게 유지합니다."
 
 #: includes/class-forge-pro-tip.php:50 includes/class-admin-tabs.php:68
 #: admin/class-admin.php:307
@@ -1777,7 +1777,7 @@ msgstr "원클릭 사이트 복제"
 
 #: admin/class-admin.php:424
 msgid "Create draft copies of all content for a new language."
-msgstr "새 언어를 위해 모든 콘텐츠의 초안 복사본을 만듭니다."
+msgstr "새 언어를 위해 모든 콘텐츠의 임시글 복사본을 만듭니다."
 
 #: admin/class-admin.php:426
 msgid "Select language"
@@ -2031,7 +2031,7 @@ msgstr "URL 형식"
 msgid ""
 "Directory, parameter, subdomain or domain — pick how language appears in "
 "URLs."
-msgstr "디렉토리, 매개변수, 서브도메인 또는 도메인 — URL에 언어가 표시되는 방식을 선택하세요."
+msgstr "디렉터리, 매개변수, 서브도메인 또는 도메인 — URL에 언어가 표시되는 방식을 선택하세요."
 
 #: admin/class-admin.php:908
 msgid "Directory"
@@ -2076,7 +2076,7 @@ msgid ""
 "host; otherwise use Directory or Parameter mode."
 msgstr ""
 "이 사이트는 %s에서 실행되므로, 여기서 호스트에 따라 언어를 변경할 수 없습니다. 로컬에서 테스트하려면 /etc/hosts에 각 "
-"도메인을 매핑하고 일치하는 가상 호스트를 추가하세요. 그렇지 않으면 디렉토리 또는 매개변수 모드를 사용하세요."
+"도메인을 매핑하고 일치하는 가상 호스트를 추가하세요. 그렇지 않으면 디렉터리 또는 매개변수 모드를 사용하세요."
 
 #: admin/class-admin.php:966
 msgid ""
@@ -2099,7 +2099,7 @@ msgstr "브라우저 언어 자동 감지"
 
 #: admin/class-admin.php:994
 msgid "Redirect first-time visitors to their browser language if available"
-msgstr "가능한 경우 처음 방문자를 브라우저 언어로 리디렉션"
+msgstr "가능한 경우 처음 방문자를 브라우저 언어로 리다이렉트"
 
 #: admin/class-admin.php:1005
 msgid "Content & Notifications"
@@ -2600,7 +2600,7 @@ msgstr "개요"
 #: admin/class-admin.php:2830
 #, php-format
 msgid "Published: %1$d · Draft: %2$d · Missing: %3$d"
-msgstr "게시됨: %1$d · 초안: %2$d · 누락: %3$d"
+msgstr "게시됨: %1$d · 임시글: %2$d · 누락: %3$d"
 
 #. translators: 1: number of translated items, 2: total items.
 #: admin/class-admin.php:2842
@@ -2618,7 +2618,7 @@ msgstr "게시됨 %d"
 #: admin/class-admin.php:2845
 #, php-format
 msgid "Draft %d"
-msgstr "초안 %d"
+msgstr "임시글 %d"
 
 #. translators: %d: number of missing translations.
 #: admin/class-admin.php:2846
@@ -2934,7 +2934,7 @@ msgstr "게시 상태 유지"
 
 #: admin/class-admin.php:3799
 msgid "Move to Draft"
-msgstr "초안으로 이동"
+msgstr "임시글로 이동"
 
 #: admin/class-admin.php:3800
 msgid "Delete permanently"
@@ -3022,7 +3022,7 @@ msgstr "게시 상태로 남겨졌습니다. 데이터베이스에 유지되지�
 #: admin/class-admin.php:3988
 #, php-format
 msgid "Moved %d post(s) to Draft."
-msgstr "%d개 게시물을 초안으로 이동했습니다."
+msgstr "%d개 게시물을 임시글로 이동했습니다."
 
 #. translators: %d: number of posts deleted.
 #: admin/class-admin.php:3990
@@ -3040,7 +3040,7 @@ msgstr "라이선스"
 
 #: admin/class-license-admin.php:206
 msgid "Current Plan"
-msgstr "현재 플랜"
+msgstr "현재 요금제"
 
 #. translators: %s: Avakode dashboard URL
 #: admin/class-license-admin.php:237

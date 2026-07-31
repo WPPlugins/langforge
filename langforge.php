@@ -3,7 +3,7 @@
  * Plugin Name: Lang Forge – Multilingual, Translation & hreflang SEO
  * Plugin URI: https://langforgewp.com
  * Description: Multilingual plugin for WordPress — language routing (4 URL formats), manual translation, language switcher, string translation, hreflang SEO, Glossary, WooCommerce, unlimited languages, REST/WP-CLI, WPML compatibility, and one-click migration. AI translation available via the Lang Forge Pro add-on.
- * Version: 1.0.28
+ * Version: 1.0.29
  * Author: Avakode
  * Author URI: https://avakode.com
  * Text Domain: langforge
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LANGFORGE_VERSION', '1.0.28');
+define('LANGFORGE_VERSION', '1.0.29');
 // Schema version is independent from plugin version. Bump only when one of
 // the langforge_* tables changes shape; LANGFORGE_Schema::maybe_upgrade compares
 // this against the `langforge_db_version` option on every plugins_loaded.
@@ -145,7 +145,15 @@ function langforge_init() {
     // to this plugin's own compiled catalog so the shared dashboard/credits/
     // connect/feedback/updater strings translate (they're extracted into this
     // plugin's .po/.mo too). Without this, 'forge' loads nowhere → English-only.
-    $lf_forge_mo = LANGFORGE_PLUGIN_DIR . 'languages/langforge-' . determine_locale() . '.mo';
+    // Prefer the community language pack from translate.wordpress.org when one
+    // exists: WordPress installs it into WP_LANG_DIR/plugins/ and it already
+    // overrides our bundled catalog for the 'langforge' textdomain, so reading the
+    // bundled file here would alias 'forge' to an older, unreviewed translation.
+    $forge_locale = determine_locale();
+    $lf_forge_mo = WP_LANG_DIR . '/plugins/langforge-' . $forge_locale . '.mo';
+    if (!is_readable($lf_forge_mo)) {
+        $lf_forge_mo = LANGFORGE_PLUGIN_DIR . 'languages/langforge-' . $forge_locale . '.mo';
+    }
     if (is_readable($lf_forge_mo)) { load_textdomain('forge', $lf_forge_mo); }
 
     // Schema migrations — runs only when stored `lf_db_version` differs from

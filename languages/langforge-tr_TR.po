@@ -489,7 +489,7 @@ msgstr "Lisans başarıyla taşındı."
 
 #: includes/class-forge-dashboard.php:651
 msgid "Click Connect to finish activation on this site."
-msgstr "Bu sitedeki aktivasyonu tamamlamak için Bağlan'a tıklayın."
+msgstr "Bu sitedeki etkinleştirmeyi tamamlamak için Bağlan'a tıklayın."
 
 #: includes/class-forge-dashboard.php:656
 msgid "Connected to Avakode successfully!"
@@ -600,8 +600,8 @@ msgid ""
 "Check activation, credits, API reachability, and migration readiness before "
 "you start deeper plugin work."
 msgstr ""
-"Daha derin eklenti çalışmasına başlamadan önce aktivasyonu, kredileri, API "
-"erişilebilirliğini ve göç hazırını kontrol edin."
+"Daha derin eklenti çalışmasına başlamadan önce etkinleştirmeyi, kredileri, "
+"API erişilebilirliğini ve göç hazırını kontrol edin."
 
 #: includes/class-forge-dashboard-health.php:44
 #: includes/class-forge-dashboard-health.php:246
@@ -658,7 +658,7 @@ msgstr "Kredileri doğrula"
 
 #: includes/class-forge-dashboard-health.php:189
 msgid "Credits widget can read the connected license."
-msgstr "Krediler widget'ı bağlı lisansı okuyabilir."
+msgstr "Krediler gereci bağlı lisansı okuyabilir."
 
 #: includes/class-forge-dashboard-health.php:190
 msgid "Connect a license before checking AI credits."
@@ -808,7 +808,7 @@ msgstr "Krediler hazırlığı"
 #: includes/class-forge-dashboard-health.php:334
 msgid ""
 "Credits widget is loaded and a license is available for balance refresh."
-msgstr "Krediler widget'ı yüklendi ve bakiye yenileme için bir lisans mevcut."
+msgstr "Krediler gereci yüklendi ve bakiye yenileme için bir lisans mevcut."
 
 #: includes/class-forge-dashboard-health.php:335
 msgid ""
@@ -870,7 +870,7 @@ msgstr ""
 
 #: includes/class-forge-dashboard-health.php:513
 msgid "Credits widget is not loaded."
-msgstr "Krediler widget'ı yüklenmedi."
+msgstr "Krediler gereci yüklenmedi."
 
 #: includes/class-forge-dashboard-health.php:518
 msgid "Connect a license before refreshing credits."
@@ -1429,7 +1429,7 @@ msgstr "Tekrarlayıcı & Esnek İçerik"
 
 #: includes/class-forge-pro-tip.php:69
 msgid "Build unlimited repeating rows and flexible layout blocks."
-msgstr "Sınırsız tekrar eden satırlar ve esnek düzen blokları oluşturun."
+msgstr "Sınırsız tekrar eden satırlar ve esnek yerleşim blokları oluşturun."
 
 #: includes/class-forge-pro-tip.php:70
 msgid "Options Pages"
@@ -2350,7 +2350,7 @@ msgstr "Dil değiştirici"
 
 #: admin/class-admin.php:1186
 msgid "Widget, shortcode, menu item — pick a placement."
-msgstr "Widget, kısa kod, menü öğesi — bir yerleşim seçin."
+msgstr "Gereç, kısa kod, menü öğesi — bir yerleşim seçin."
 
 #: admin/class-admin.php:1190
 msgid ""

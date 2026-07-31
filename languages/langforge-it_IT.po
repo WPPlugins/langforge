@@ -48,7 +48,7 @@ msgstr "Non autorizzato"
 
 #: includes/class-forge-dashboard-activation.php:66
 msgid "Deactivation already in progress — please wait a moment and reload."
-msgstr "Disattivazione già in corso — attendere un momento e ricaricare."
+msgstr "Disattivazione già in corso — attendi un momento e ricarica."
 
 #. translators: 1: number of plugins whose license was deactivated, 2: number
 #. of those that were force-reset due to server-side cancellation.
@@ -73,7 +73,7 @@ msgstr "Nessuna licenza attiva trovata da disattivare."
 
 #: includes/class-forge-dashboard-activation.php:233
 msgid "Deactivation failed. Please try again."
-msgstr "Disattivazione non riuscita. Riprovare."
+msgstr "Disattivazione non riuscita. Riprova."
 
 #: includes/class-forge-email.php:104
 msgid "Avakode · AI-powered WordPress ecosystem"
@@ -107,8 +107,8 @@ msgid ""
 "No personal data: no emails, no post content, no site URL, no visitor "
 "identifiers."
 msgstr ""
-"Nessun dato personale: nessuna email, nessun contenuto del post, nessun URL "
-"del sito, nessun identificatore dei visitatori."
+"Nessun dato personale: nessuna email, nessun contenuto dell'articolo, nessun"
+" URL del sito, nessun identificatore dei visitatori."
 
 #: includes/class-forge-telemetry.php:385
 msgid ""
@@ -333,7 +333,7 @@ msgstr "Traduzione di massa"
 
 #: includes/class-forge-dashboard.php:513
 msgid "Translate strings in bulk"
-msgstr "Traduci le stringhe in blocco"
+msgstr "Traduci le stringhe di massa"
 
 #: includes/class-forge-dashboard.php:517 includes/class-forge-pro-tip.php:49
 #: includes/class-admin-tabs.php:67 admin/class-admin.php:306
@@ -380,7 +380,7 @@ msgstr "Gestisci campi"
 
 #: includes/class-forge-dashboard.php:560
 msgid "SEO Forge setup"
-msgstr "Impostazione di SEO Forge"
+msgstr "Configurazione di SEO Forge"
 
 #: includes/class-forge-dashboard.php:561
 msgid ""
@@ -403,7 +403,7 @@ msgstr "Esegui audit del sito"
 
 #: includes/class-forge-dashboard.php:571
 msgid "Lang Forge setup"
-msgstr "Impostazione di Lang Forge"
+msgstr "Configurazione di Lang Forge"
 
 #: includes/class-forge-dashboard.php:572
 msgid ""
@@ -426,7 +426,7 @@ msgstr "Traduci stringhe"
 
 #: includes/class-forge-dashboard.php:582
 msgid "Form Forge setup"
-msgstr "Impostazione di Form Forge"
+msgstr "Configurazione di Form Forge"
 
 #: includes/class-forge-dashboard.php:583
 msgid ""
@@ -449,7 +449,7 @@ msgstr "Collega integrazioni CRM e Google"
 
 #: includes/class-forge-dashboard.php:593
 msgid "Field Forge setup"
-msgstr "Impostazione di Field Forge"
+msgstr "Configurazione di Field Forge"
 
 #: includes/class-forge-dashboard.php:594
 msgid ""
@@ -472,7 +472,7 @@ msgstr "Rivedi i gruppi di campi"
 
 #: includes/class-forge-dashboard.php:606
 msgid "Guided setup"
-msgstr "Impostazione guidata"
+msgstr "Configurazione guidata"
 
 #: includes/class-forge-dashboard.php:613
 msgid "Active"
@@ -509,7 +509,7 @@ msgstr "Sposta la licenza su questo sito →"
 
 #: includes/class-forge-dashboard.php:692 admin/class-license-admin.php:266
 msgid "Opens your Avakode dashboard in a new tab."
-msgstr "Apre la dashboard di Avakode in una nuova scheda."
+msgstr "Apre la bacheca di Avakode in una nuova scheda."
 
 #. translators: %s: avakode dashboard URL
 #: includes/class-forge-dashboard.php:699
@@ -522,7 +522,7 @@ msgstr ""
 
 #: includes/class-forge-dashboard.php:700
 msgid "Avakode dashboard"
-msgstr "Dashboard di Avakode"
+msgstr "Bacheca di Avakode"
 
 #. translators: %s: error message
 #. translators: %s: the error message returned by the Connect/license
@@ -592,7 +592,7 @@ msgstr "Salva impostazioni menu"
 
 #: includes/class-forge-dashboard-health.php:37
 msgid "Setup & Health"
-msgstr "Impostazioni e Salute"
+msgstr "Configurazione e Salute"
 
 #: includes/class-forge-dashboard-health.php:39
 msgid ""
@@ -706,7 +706,7 @@ msgid ""
 "The dashboard works best when all installed Forge plugins are active and can"
 " share license state."
 msgstr ""
-"La dashboard funziona meglio quando tutti i plugin Forge installati sono "
+"La bacheca funziona meglio quando tutti i plugin Forge installati sono "
 "attivi e possono condividere lo stato della licenza."
 
 #: includes/class-forge-dashboard-health.php:231
@@ -944,7 +944,7 @@ msgstr "Visualizza gruppi di campi"
 
 #: includes/class-forge-dashboard-cards.php:255
 msgid "View Dashboard"
-msgstr "Visualizza dashboard"
+msgstr "Visualizza bacheca"
 
 #: includes/class-forge-dashboard-cards.php:278
 msgid "Activate"
@@ -1021,7 +1021,7 @@ msgstr "Articolo non trovato"
 
 #: includes/class-rest-api.php:162
 msgid "You are not allowed to view translations of this post."
-msgstr "Non hai il permesso di visualizzare le traduzioni di questo post."
+msgstr "Non hai il permesso di visualizzare le traduzioni di questo articolo."
 
 #: includes/class-rest-api.php:209
 msgid "You are not allowed to edit one of these posts."
@@ -1033,7 +1033,7 @@ msgstr "Traduzione collegata"
 
 #: includes/class-rest-api.php:233 includes/class-rest-api.php:343
 msgid "You are not allowed to edit this post."
-msgstr "Non hai il permesso di modificare questo post."
+msgstr "Non hai il permesso di modificare questo articolo."
 
 #: includes/class-rest-api.php:241
 msgid "You are not allowed to edit the linked translation."
@@ -1299,8 +1299,8 @@ msgid ""
 "AI daily translation limit reached. Please try again later or upgrade your "
 "plan."
 msgstr ""
-"Limite di traduzione giornaliero dell'AI raggiunto. Si prega di riprovare "
-"più tardi o di aggiornare il proprio piano."
+"Limite di traduzione giornaliero dell'AI raggiunto. Riprova più tardi o "
+"aggiorna il proprio piano."
 
 #. translators: %s: the underlying AI error message.
 #: includes/class-post-translation.php:1818
@@ -1330,7 +1330,8 @@ msgstr "Meta titoli e descrizioni AI"
 msgid ""
 "Generate optimized titles and meta descriptions for any post in one click."
 msgstr ""
-"Genera titoli e descrizioni meta ottimizzati per qualsiasi post con un clic."
+"Genera titoli e descrizioni meta ottimizzati per qualsiasi articolo con un "
+"clic."
 
 #: includes/class-forge-pro-tip.php:37
 msgid "Full Site Audit"
@@ -1349,8 +1350,8 @@ msgstr "Classifiche della Search Console"
 #: includes/class-forge-pro-tip.php:38
 msgid "Track real keyword positions and clicks right inside the dashboard."
 msgstr ""
-"Monitora le posizioni delle parole chiave reali e i clic direttamente nel "
-"dashboard."
+"Monitora le posizioni delle parole chiave reali e i clic direttamente nella "
+"bacheca."
 
 #: includes/class-forge-pro-tip.php:39
 msgid "Content Optimizer"
@@ -1710,8 +1711,9 @@ msgid ""
 "copies from its dictionary tables."
 msgstr ""
 "Esegui prima la migrazione su un sito di staging. Le migrazioni di WPML e "
-"Polylang importano i post tradotti esistenti; la migrazione di "
-"TranslatePress crea copie dei post tradotti dalle sue tabelle di dizionario."
+"Polylang importano gli articoli tradotti esistenti; la migrazione di "
+"TranslatePress crea copie degli articoli tradotti dalle sue tabelle di "
+"dizionario."
 
 #: includes/class-migration.php:1290
 msgid ""
@@ -1935,7 +1937,7 @@ msgstr ""
 
 #: admin/class-admin.php:747
 msgid "Enter the Post ID to link as translation:"
-msgstr "Inserisci l'ID del post da collegare come traduzione:"
+msgstr "Inserisci l'ID dell'articolo da collegare come traduzione:"
 
 #: admin/class-admin.php:748
 msgid "Link existing"
@@ -1956,8 +1958,8 @@ msgstr "Scollegare questa traduzione del termine?"
 msgid ""
 "AI translate this post to %s? This will overwrite the translation content."
 msgstr ""
-"Tradurre questo post in %s con AI? Questo sovrascriverà il contenuto della "
-"traduzione."
+"Tradurre questo articolo in %s con AI? Questo sovrascriverà il contenuto "
+"della traduzione."
 
 #: admin/class-admin.php:753
 msgid "Translation complete! Reloading..."
@@ -2360,7 +2362,7 @@ msgid ""
 "Credit balance and per-plugin breakdown live on your Avakode dashboard under"
 " Credits."
 msgstr ""
-"Il saldo crediti e il dettaglio per plugin si trovano nella dashboard di "
+"Il saldo crediti e il dettaglio per plugin si trovano nella bacheca di "
 "Avakode nella sezione Crediti."
 
 #: admin/class-admin.php:1186
@@ -2601,11 +2603,11 @@ msgstr "%d stringhe tradotte. Ricaricamento…"
 
 #: admin/class-admin.php:2282
 msgid "Network error. Please try again."
-msgstr "Errore di rete. Riprovare."
+msgstr "Errore di rete. Riprova."
 
 #: admin/class-admin.php:2289
 msgid "Please select a specific domain first."
-msgstr "Selezionare prima un dominio specifico."
+msgstr "Seleziona prima un dominio specifico."
 
 #: admin/class-admin.php:2291
 msgid "Connect to Avakode before using AI translation."
@@ -2836,9 +2838,9 @@ msgid ""
 "translation was last saved. Open each post to review the diff highlights and"
 " re-translate if needed."
 msgstr ""
-"Queste traduzioni sono state contrassegnate perché il post sorgente è "
-"cambiato dopo l'ultimo salvataggio della traduzione. Aprire ogni post per "
-"esaminare le differenze evidenziate e ritradurre se necessario."
+"Queste traduzioni sono state contrassegnate perché l'articolo sorgente è "
+"cambiato dopo l'ultimo salvataggio della traduzione. Aprire ogni articolo "
+"per esaminare le differenze evidenziate e ritradurre se necessario."
 
 #: admin/class-admin.php:3001
 msgid "Nothing flagged. Translations are current with their source."
@@ -2931,8 +2933,8 @@ msgid ""
 "Re-run AI translation for this post? This uses about %d AI credits and "
 "overwrites the current translation."
 msgstr ""
-"Eseguire nuovamente la traduzione AI per questo post? Questo utilizza circa "
-"%d crediti AI e sovrascrive la traduzione attuale."
+"Eseguire nuovamente la traduzione AI per questo articolo? Questo utilizza "
+"circa %d crediti AI e sovrascrive la traduzione attuale."
 
 #: admin/class-admin.php:3164
 msgid "Untranslated Content"
@@ -3282,8 +3284,8 @@ msgid ""
 " Connect again."
 msgstr ""
 "La tua licenza è attiva tramite Avakode — il plugin funziona normalmente. "
-"Per rimuovere eventuali banner di licenza rimasti, apri la dashboard di "
-"Forge Suite e fai clic su Disattiva → Riconnetti."
+"Per rimuovere eventuali banner di licenza rimasti, apri la bacheca di Forge "
+"Suite e fai clic su Disattiva → Riconnetti."
 
 #: admin/class-license-admin.php:293
 msgid "Install Lang Forge Pro to activate your license"
@@ -3305,7 +3307,7 @@ msgstr "Ottieni Lang Forge Pro"
 
 #: admin/class-license-admin.php:300
 msgid "Already purchased? Open dashboard"
-msgstr "Già acquistato? Apri il dashboard"
+msgstr "Già acquistato? Apri la bacheca"
 
 #: admin/class-license-admin.php:308
 msgid "Feature Comparison"

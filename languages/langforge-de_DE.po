@@ -32,7 +32,7 @@ msgstr "„%s\" sollte nicht übersetzt werden (unverändert lassen)."
 #: includes/class-glossary.php:337
 #, php-format
 msgid "\"%1$s\" should be translated as \"%2$s\" per glossary."
-msgstr "\"%1$s\" sollte gemäß Glossar als \"%2$s\" übersetzt werden."
+msgstr "„%1$s“ sollte gemäß Glossar als „%2$s“ übersetzt werden."
 
 #: includes/class-forge-dashboard-activation.php:52
 msgid "Unauthorized"
@@ -101,15 +101,15 @@ msgid ""
 "identifiers."
 msgstr ""
 "Keine persönlichen Daten: keine E-Mails, keine Beitragsinhalte, keine "
-"Seiten-URLs, keine Besucheridentifikatoren."
+"Website-URLs, keine Besucheridentifikatoren."
 
 #: includes/class-forge-telemetry.php:385
 msgid ""
 "A random install ID (not derived from your site) and bucketed WP/PHP "
 "versions only."
 msgstr ""
-"Nur eine zufällige Installations-ID (nicht von Ihrer Seite abgeleitet) und "
-"gruppierte WP/PHP-Versionen."
+"Nur eine zufällige Installations-ID (nicht von Ihrer Website abgeleitet) und"
+" gruppierte WP/PHP-Versionen."
 
 #: includes/class-forge-telemetry.php:386
 msgid ""
@@ -169,7 +169,7 @@ msgid ""
 msgstr ""
 "Optional, standardmäßig deaktiviert. Sendet eine anonyme zufällige "
 "Installations-ID, gruppierte WP/PHP-Versionen und Ereigniszähler – niemals "
-"Ihre Seiten-URL, E-Mails, Inhalte oder Lizenz. Hilft uns, die richtigen "
+"Ihre Website-URL, E-Mails, Inhalte oder Lizenz. Hilft uns, die richtigen "
 "Funktionen zu priorisieren."
 
 #: includes/class-forge-telemetry.php:461
@@ -206,15 +206,15 @@ msgstr "Ab $99/Jahr für alle 4 Plugins"
 
 #: includes/class-forge-dashboard-bundle-cta.php:80
 msgid "Get Bundle"
-msgstr "Bundle erhalten"
+msgstr "Paket erhalten"
 
 #: includes/class-forge-dashboard.php:113
 msgid ""
 "Disconnect this site from Avakode? All Forge plugins return to Free until "
 "you reconnect."
 msgstr ""
-"Diese Seite von Avakode trennen? Alle Forge-Plugins kehren zu Free zurück, "
-"bis Sie sich wieder verbinden."
+"Diese Website von Avakode trennen? Alle Forge-Plugins kehren zu Free zurück,"
+" bis Sie sich wieder verbinden."
 
 #: includes/class-forge-dashboard.php:114
 msgid "Disconnecting..."
@@ -326,7 +326,7 @@ msgstr "Massenübersetzung"
 
 #: includes/class-forge-dashboard.php:513
 msgid "Translate strings in bulk"
-msgstr "Strings in großen Mengen übersetzen"
+msgstr "Zeichenfolgen in großen Mengen übersetzen"
 
 #: includes/class-forge-dashboard.php:517 includes/class-forge-pro-tip.php:49
 #: includes/class-admin-tabs.php:67 admin/class-admin.php:306
@@ -415,7 +415,7 @@ msgstr "Glossar erstellen"
 
 #: includes/class-forge-dashboard.php:576
 msgid "Translate strings"
-msgstr "Strings übersetzen"
+msgstr "Zeichenfolgen übersetzen"
 
 #: includes/class-forge-dashboard.php:582
 msgid "Form Forge setup"
@@ -483,7 +483,7 @@ msgstr "Lizenz erfolgreich verschoben."
 #: includes/class-forge-dashboard.php:651
 msgid "Click Connect to finish activation on this site."
 msgstr ""
-"Klicken Sie auf Verbinden, um die Aktivierung auf dieser Seite "
+"Klicken Sie auf Verbinden, um die Aktivierung auf dieser Website "
 "abzuschließen."
 
 #: includes/class-forge-dashboard.php:656
@@ -496,7 +496,7 @@ msgstr "Ihre Lizenz ist aktiv."
 
 #: includes/class-forge-dashboard.php:682
 msgid "This license is already active on another site."
-msgstr "Diese Lizenz ist bereits auf einer anderen Seite aktiv."
+msgstr "Diese Lizenz ist bereits auf einer anderen Website aktiv."
 
 #: includes/class-forge-dashboard.php:690 admin/class-license-admin.php:264
 msgid "Move license to this site →"
@@ -512,8 +512,8 @@ msgstr "Öffnet Ihr Avakode-Dashboard in einem neuen Tab."
 msgid ""
 "Open your %s to move the license to this site, then click Connect again."
 msgstr ""
-"Öffnen Sie Ihr %s, um die Lizenz auf diese Seite zu übertragen, und klicken "
-"Sie dann erneut auf Verbinden."
+"Öffnen Sie Ihr %s, um die Lizenz auf diese Website zu übertragen, und "
+"klicken Sie dann erneut auf Verbinden."
 
 #: includes/class-forge-dashboard.php:700
 msgid "Avakode dashboard"
@@ -688,7 +688,7 @@ msgid ""
 "against the right site."
 msgstr ""
 "Zuerst verbinden, damit Lizenzen, Guthaben und kostenpflichtige "
-"Integrationen mit der richtigen Seite überprüft werden können."
+"Integrationen mit der richtigen Website überprüft werden können."
 
 #: includes/class-forge-dashboard-health.php:220
 #: includes/class-forge-dashboard-health.php:323
@@ -723,8 +723,8 @@ msgid ""
 "Detected %s. Run the matching Forge migration tool before disabling the "
 "source plugin."
 msgstr ""
-"Erkannt %s. Führen Sie das passende Forge-Migrationstool aus, bevor Sie das "
-"Quell-Plugin deaktivieren."
+"Erkannt %s. Führen Sie das passende Forge-Migrationswerkzeug aus, bevor Sie "
+"das Quell-Plugin deaktivieren."
 
 #: includes/class-forge-dashboard-health.php:254
 msgid "Next best action: run a final health check"
@@ -839,7 +839,7 @@ msgstr "Erkannte Migrations-/Integrationsquellen: %s."
 #: includes/class-forge-dashboard-health.php:354
 msgid "No known migration source plugins are active on this site."
 msgstr ""
-"Keine bekannten Migrationsquellen-Plugins sind auf dieser Seite aktiv."
+"Keine bekannten Migrationsquellen-Plugins sind auf dieser Website aktiv."
 
 #: includes/class-forge-dashboard-health.php:375
 #: includes/class-forge-dashboard-health.php:389
@@ -1351,8 +1351,8 @@ msgstr "Vollständige Seitenprüfung"
 #: includes/class-forge-pro-tip.php:37
 msgid "Crawl your whole site for SEO issues and get a prioritized fix list."
 msgstr ""
-"Durchsuchen Sie Ihre gesamte Seite nach SEO-Problemen und erhalten Sie eine "
-"priorisierte Liste von Lösungen."
+"Durchsuchen Sie Ihre gesamte Website nach SEO-Problemen und erhalten Sie "
+"eine priorisierte Liste von Lösungen."
 
 #: includes/class-forge-pro-tip.php:38
 msgid "Search Console rankings"
@@ -1381,8 +1381,8 @@ msgstr "KI-Übersetzung"
 #: includes/class-forge-pro-tip.php:47
 msgid "Translate posts, pages and strings automatically with a single click."
 msgstr ""
-"Übersetzen Sie Beiträge, Seiten und Strings automatisch mit einem einzigen "
-"Klick."
+"Übersetzen Sie Beiträge, Seiten und Zeichenfolgen automatisch mit einem "
+"einzigen Klick."
 
 #: includes/class-forge-pro-tip.php:48 includes/class-admin-tabs.php:44
 #: admin/class-admin.php:303
@@ -1465,7 +1465,7 @@ msgstr "Optionsseiten"
 #: includes/class-forge-pro-tip.php:70
 msgid "Add global fields for headers, footers and site-wide settings."
 msgstr ""
-"Fügen Sie globale Felder für Kopfzeilen, Fußzeilen und siteweite "
+"Fügen Sie globale Felder für Kopfzeilen, Fußzeilen und websiteweite "
 "Einstellungen hinzu."
 
 #: includes/class-forge-pro-tip.php:71
@@ -1549,7 +1549,7 @@ msgstr ""
 
 #: includes/class-forge-dashboard-license-activation.php:95
 msgid "Bundle License"
-msgstr "Bundle-Lizenz"
+msgstr "Paketlizenz"
 
 #. translators: %d: number of Forge Suite plugins (out of 4) that have PRO
 #. active.
@@ -1587,7 +1587,7 @@ msgid ""
 "Connect this site to your Avakode account to activate PRO on every Forge "
 "plugin you own — bundle or single. One approve covers everything."
 msgstr ""
-"Verbinden Sie diese Seite mit Ihrem Avakode-Konto, um PRO für jedes Forge-"
+"Verbinden Sie diese Website mit Ihrem Avakode-Konto, um PRO für jedes Forge-"
 "Plugin, das Sie besitzen – Bundle oder Einzel – zu aktivieren. Eine "
 "Genehmigung deckt alles ab."
 
@@ -1610,7 +1610,7 @@ msgstr "Nicht aktiv"
 #: includes/class-admin-tabs.php:42 admin/class-admin.php:301
 #: admin/class-admin.php:1840
 msgid "String Translation"
-msgstr "Zeichenkettenübersetzung"
+msgstr "Zeichenfolgenübersetzung"
 
 #: includes/class-admin-tabs.php:49 admin/class-admin.php:296
 msgid "Reports"
@@ -1735,7 +1735,7 @@ msgid ""
 "existing translated posts; TranslatePress migration creates translated post "
 "copies from its dictionary tables."
 msgstr ""
-"Führen Sie die Migration zuerst auf einer Testseite durch. WPML- und "
+"Führen Sie die Migration zuerst auf einer Test-Website durch. WPML- und "
 "Polylang-Migrationen importieren vorhandene übersetzte Beiträge; die "
 "Migration von TranslatePress erstellt übersetzte Beitragskopien aus seinen "
 "Wörterbuchtabellen."
@@ -1850,7 +1850,7 @@ msgstr "Domain ist erforderlich."
 
 #: admin/class-admin.php:122
 msgid "No strings found in this domain."
-msgstr "Keine Zeichenketten in dieser Domain gefunden."
+msgstr "Keine Zeichenfolgen in dieser Domain gefunden."
 
 #: admin/class-admin.php:192
 msgid "Multilingual WordPress without the friction."
@@ -2219,8 +2219,8 @@ msgid ""
 " test locally, map each domain in /etc/hosts and add a matching virtual "
 "host; otherwise use Directory or Parameter mode."
 msgstr ""
-"Diese Seite läuft auf %s, daher kann der Sprachumschalter hier die Sprache "
-"nicht nach Host ändern. Um lokal zu testen, mappen Sie jede Domain in "
+"Diese Website läuft auf %s, daher kann der Sprachumschalter hier die Sprache"
+" nicht nach Host ändern. Um lokal zu testen, mappen Sie jede Domain in "
 "/etc/hosts und fügen Sie einen passenden virtuellen Host hinzu; andernfalls "
 "verwenden Sie den Verzeichnis- oder Parameter-Modus."
 
@@ -2261,12 +2261,12 @@ msgstr "Übersetzbarer Inhalt"
 #: admin/class-admin.php:1005
 msgid "Choose which post types are translatable and set fallback rules."
 msgstr ""
-"Wählen Sie aus, welche Beitragstypen übersetzbar sind, und legen Sie "
+"Wählen Sie aus, welche Inhaltstypen übersetzbar sind, und legen Sie "
 "Fallback-Regeln fest."
 
 #: admin/class-admin.php:1008
 msgid "Translatable Post Types"
-msgstr "Übersetzbare Beitragstypen"
+msgstr "Übersetzbare Inhaltstypen"
 
 #: admin/class-admin.php:1038
 msgid "Language Fallback Chain"
@@ -2334,19 +2334,19 @@ msgstr "Kommentare übersetzen"
 #: admin/class-admin.php:1114
 msgid "Auto-translate visitor comments into the current site language"
 msgstr ""
-"Besucherkommentare automatisch in die aktuelle Seitensprache übersetzen"
+"Besucherkommentare automatisch in die aktuelle Website-Sprache übersetzen"
 
 #: admin/class-admin.php:1121
 msgid "String Auto-Registration Domains"
-msgstr "Domains zur automatischen Zeichenkettenregistrierung"
+msgstr "Domains zur automatischen Zeichenfolgenregistrierung"
 
 #: admin/class-admin.php:1124
 msgid ""
 "Strings from these text domains will be auto-registered in String "
 "Translation when displayed on the frontend. One domain per line."
 msgstr ""
-"Zeichenketten aus diesen Text-Domains werden automatisch in der "
-"Zeichenkettenübersetzung registriert, wenn sie im Frontend angezeigt werden."
+"Zeichenfolgen aus diesen Text-Domains werden automatisch in der "
+"Zeichenfolgenübersetzung registriert, wenn sie im Frontend angezeigt werden."
 " Eine Domain pro Zeile."
 
 #. translators: %s: the current theme's text domain, wrapped in a code tag.
@@ -2456,11 +2456,11 @@ msgstr "Domain gelöscht."
 
 #: admin/class-admin.php:1824
 msgid "String added."
-msgstr "Zeichenkette hinzugefügt."
+msgstr "Zeichenfolge hinzugefügt."
 
 #: admin/class-admin.php:1840
 msgid "String translation"
-msgstr "Zeichenkettenübersetzung"
+msgstr "Zeichenfolgenübersetzung"
 
 #: admin/class-admin.php:1840
 msgid "Translate theme & plugin text strings scanned from your code."
@@ -2486,7 +2486,7 @@ msgstr "Anwenden"
 
 #: admin/class-admin.php:1874
 msgid "Delete all strings in this domain?"
-msgstr "Alle Zeichenketten in dieser Domain löschen?"
+msgstr "Alle Zeichenfolgen in dieser Domain löschen?"
 
 #: admin/class-admin.php:1875
 msgid "Delete Domain"
@@ -2494,11 +2494,11 @@ msgstr "Domain löschen"
 
 #: admin/class-admin.php:1881
 msgid "Translate Strings"
-msgstr "Zeichenketten übersetzen"
+msgstr "Zeichenfolgen übersetzen"
 
 #: admin/class-admin.php:1908
 msgid "No strings match your filter."
-msgstr "Keine Zeichenketten entsprechen Ihrem Filter."
+msgstr "Keine Zeichenfolgen entsprechen Ihrem Filter."
 
 #. translators: %s: the domain name being filtered on.
 #: admin/class-admin.php:1912
@@ -2527,7 +2527,7 @@ msgid ""
 "No strings found. Add strings using the form above or register them in your "
 "theme/plugin code."
 msgstr ""
-"Keine Zeichenketten gefunden. Fügen Sie Zeichenketten mit dem obigen "
+"Keine Zeichenfolgen gefunden. Fügen Sie Zeichenfolgen mit dem obigen "
 "Formular hinzu oder registrieren Sie sie im Theme-/Plugin-Code."
 
 #. translators: 1: first row number shown, 2: last row number shown, 3: total
@@ -2535,7 +2535,7 @@ msgstr ""
 #: admin/class-admin.php:1936
 #, php-format
 msgid "Showing %1$d – %2$d of %3$d strings"
-msgstr "Anzeige %1$d – %2$d von %3$d Zeichenketten"
+msgstr "Anzeige %1$d – %2$d von %3$d Zeichenfolgen"
 
 #: admin/class-admin.php:1952
 msgid "Per page:"
@@ -2629,7 +2629,7 @@ msgstr "Die gesamte Domain wird übersetzt… Das kann eine Minute dauern."
 #: admin/class-admin.php:2273
 #, php-format
 msgid "Translated %d strings. Reloading…"
-msgstr "%d Zeichenketten übersetzt. Wird neu geladen…"
+msgstr "%d Zeichenfolgen übersetzt. Wird neu geladen…"
 
 #: admin/class-admin.php:2282
 msgid "Network error. Please try again."
@@ -2654,7 +2654,7 @@ msgstr ""
 
 #: admin/class-admin.php:2307
 msgid "Translate missing strings?"
-msgstr "Fehlende Strings übersetzen?"
+msgstr "Fehlende Zeichenfolgen übersetzen?"
 
 #. translators: 1: number of untranslated strings, 2: number of languages, 3:
 #. credit cost, 4: the word "credit"/"credits".
@@ -2664,7 +2664,7 @@ msgid ""
 "%1$s string(s) across %2$s language(s) have no translation yet. Translating "
 "them costs %3$s %4$s, and the result is saved automatically."
 msgstr ""
-"%1$s String(s) in %2$s Sprache(n) haben noch keine Übersetzung. Ihre "
+"%1$s Zeichenfolge(n) in %2$s Sprache(n) haben noch keine Übersetzung. Ihre "
 "Übersetzung kostet %3$s %4$s und das Ergebnis wird automatisch gespeichert."
 
 #: admin/class-admin.php:2310
@@ -2689,11 +2689,11 @@ msgid ""
 "translation from scratch with the latest glossary: this overwrites the "
 "existing values, ignores Translation Memory, and costs %1$s %2$s."
 msgstr ""
-"Alle Strings in diesem Bereich haben bereits eine Übersetzung, daher gibt es"
-" nichts Neues zu übersetzen — deshalb zeigt die Kosten 0 an. Sie können jede"
-" Übersetzung von Grund auf mit dem neuesten Glossar neu generieren: dies "
-"überschreibt die vorhandenen Werte, ignoriert das Übersetzungsgedächtnis und"
-" kostet %1$s %2$s."
+"Alle Zeichenfolgen in diesem Bereich haben bereits eine Übersetzung, daher "
+"gibt es nichts Neues zu übersetzen — deshalb zeigt die Kosten 0 an. Sie "
+"können jede Übersetzung von Grund auf mit dem neuesten Glossar neu "
+"generieren: dies überschreibt die vorhandenen Werte, ignoriert das "
+"Übersetzungsgedächtnis und kostet %1$s %2$s."
 
 #: admin/class-admin.php:2320
 msgid "Nothing to translate"
@@ -2704,8 +2704,8 @@ msgid ""
 "There are no translatable strings in this domain yet — add some source text "
 "first."
 msgstr ""
-"Es gibt noch keine übersetzbaren Strings in diesem Bereich — fügen Sie "
-"zuerst etwas Quelltext hinzu."
+"Es gibt noch keine übersetzbaren Zeichenfolgen in diesem Bereich — fügen Sie"
+" zuerst etwas Quelltext hinzu."
 
 #: admin/class-admin.php:2339 admin/class-admin.php:3457
 msgid "Cancel"
@@ -2713,11 +2713,11 @@ msgstr "Abbrechen"
 
 #: admin/class-admin.php:2356
 msgid "Add New String"
-msgstr "Neue Zeichenkette hinzufügen"
+msgstr "Neue Zeichenfolge hinzufügen"
 
 #: admin/class-admin.php:2361
 msgid "String Name (ID)"
-msgstr "Zeichenkettenname (ID)"
+msgstr "Zeichenfolgenname (ID)"
 
 #: admin/class-admin.php:2365
 msgid "Default Value"
@@ -2725,7 +2725,7 @@ msgstr "Standardwert"
 
 #: admin/class-admin.php:2374
 msgid "Add String"
-msgstr "Zeichenkette hinzufügen"
+msgstr "Zeichenfolge hinzufügen"
 
 #: admin/class-admin.php:2380
 msgid "Usage in Theme"
@@ -2737,7 +2737,7 @@ msgid ""
 "translation functions. Just use <code>__()</code> and <code>_e()</code> — "
 "Lang Forge picks them up."
 msgstr ""
-"Zeichenketten aus Ihrem Theme werden automatisch über Standard-WordPress-"
+"Zeichenfolgen aus Ihrem Theme werden automatisch über Standard-WordPress-"
 "Übersetzungsfunktionen registriert. Verwenden Sie einfach <code>__()</code> "
 "und <code>_e()</code> — Lang Forge erkennt sie."
 
@@ -2748,11 +2748,11 @@ msgid ""
 msgstr ""
 "Konfigurieren Sie, welche Text-Domains automatisch registriert werden "
 "sollen, unter Einstellungen → Domains zur automatischen "
-"Zeichenkettenregistrierung."
+"Zeichenfolgenregistrierung."
 
 #: admin/class-admin.php:2569
 msgid "No translatable post types configured."
-msgstr "Keine übersetzbaren Beitragstypen konfiguriert."
+msgstr "Keine übersetzbaren Inhaltstypen konfiguriert."
 
 #: admin/class-admin.php:2588
 msgid ""
@@ -2779,7 +2779,7 @@ msgstr ""
 
 #: admin/class-admin.php:2727
 msgid "Post Type:"
-msgstr "Beitragstyp:"
+msgstr "Inhaltstyp:"
 
 #: admin/class-admin.php:2729
 msgid "All"
@@ -3101,7 +3101,7 @@ msgid ""
 "Most brand terms benefit from case-sensitive matching."
 msgstr ""
 "Wenn aktiviert, wird nur die genaue Schreibweise abgeglichen (z. B. passt "
-"„iPhone\", aber nicht „iphone\"). Wenn deaktiviert, wird der Begriff "
+"„iPhone„, aber nicht „iphone“). Wenn deaktiviert, wird der Begriff "
 "unabhängig von der Schreibweise abgeglichen. Die meisten Markenbegriffe "
 "profitieren von der Beachtung der Groß-/Kleinschreibung."
 
@@ -3245,7 +3245,7 @@ msgid ""
 msgstr ""
 "Um nur Lang Forge auszuführen, deaktivieren Sie WPML auf der %1$s. Um WPML-"
 "Daten zu übernehmen, führen Sie %2$s aus — es importiert aktive Sprachen, "
-"Übersetzungen und Zeichenkettenübersetzungen sicher."
+"Übersetzungen und Zeichenfolgenübersetzungen sicher."
 
 #: admin/class-admin.php:3927
 msgid "Plugins page"
@@ -3324,7 +3324,7 @@ msgid ""
 "activates automatically."
 msgstr ""
 "Pro-Funktionen und die Lizenzaktivierung befinden sich im Lang Forge Pro-"
-"Add-On. Installieren Sie Pro und verbinden Sie diese Seite mit Ihrem "
+"Add-On. Installieren Sie Pro und verbinden Sie diese Website mit Ihrem "
 "Avakode-Konto — Ihre Lizenz wird automatisch aktiviert."
 
 #: admin/class-license-admin.php:297

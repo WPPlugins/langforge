@@ -19,15 +19,15 @@ msgstr ""
 
 #: includes/class-forge-net.php:79
 msgid "Refused to fetch a non-public URL."
-msgstr "非公開のURLを取得することは拒否されました。"
+msgstr "非公開の URL を取得することは拒否されました。"
 
 #: includes/class-forge-net.php:89
 msgid "Refused to POST to a non-public URL."
-msgstr "非公開のURLにPOSTすることは拒否されました。"
+msgstr "非公開の URL に POST することは拒否されました。"
 
 #: includes/class-forge-net.php:99
 msgid "Refused to HEAD a non-public URL."
-msgstr "非公開のURLにHEADリクエストを送信することは拒否されました。"
+msgstr "非公開の URL に HEAD リクエストを送信することは拒否されました。"
 
 #. translators: %s: the glossary source term that should be kept untranslated.
 #: includes/class-glossary.php:328
@@ -76,13 +76,13 @@ msgstr "無効化に失敗しました。もう一度お試しください。"
 
 #: includes/class-forge-email.php:104
 msgid "Avakode · AI-powered WordPress ecosystem"
-msgstr "Avakode · AI搭載の WordPress エコシステム"
+msgstr "Avakode · AI 搭載の WordPress エコシステム"
 
 #: includes/class-woocommerce.php:309
 msgid ""
 "Price, SKU, and stock are automatically synced across all product "
 "translations."
-msgstr "価格・SKU・在庫はすべての商品翻訳間で自動的に同期されます。"
+msgstr "価格・ SKU ・在庫はすべての商品翻訳間で自動的に同期されます。"
 
 #: includes/class-forge-telemetry.php:378
 msgid "Help shape the roadmap"
@@ -94,19 +94,20 @@ msgid ""
 " actually rely on and catch regressions before they reach everyone. "
 "Participation is optional, off by default, and fully private."
 msgstr ""
-"Forgeは匿名の使用信号を送信できるため、実際に依存している機能を優先し、全員に届く前に回帰をキャッチできます。参加は任意で、デフォルトではオフになっており、完全にプライベートです。"
+"Forge "
+"は匿名の使用信号を送信できるため、実際に依存している機能を優先し、全員に届く前に回帰をキャッチできます。参加は任意で、デフォルトではオフになっており、完全にプライベートです。"
 
 #: includes/class-forge-telemetry.php:384
 msgid ""
 "No personal data: no emails, no post content, no site URL, no visitor "
 "identifiers."
-msgstr "個人データはありません：メール、投稿内容、サイトURL、訪問者識別子はありません。"
+msgstr "個人データはありません：メール、投稿内容、サイト URL、訪問者識別子はありません。"
 
 #: includes/class-forge-telemetry.php:385
 msgid ""
 "A random install ID (not derived from your site) and bucketed WP/PHP "
 "versions only."
-msgstr "ランダムなインストールID（あなたのサイトから派生していない）とバケット化されたWP/PHPバージョンのみ。"
+msgstr "ランダムなインストール ID（あなたのサイトから派生していない）とバケット化された WP/PHP バージョンのみ。"
 
 #: includes/class-forge-telemetry.php:386
 msgid ""
@@ -134,7 +135,8 @@ msgid ""
 " large numeric IDs stripped) so we can fix recurring issues on your install "
 "sooner."
 msgstr ""
-"Forgeプラグインがエラーに遭遇した場合、サニタイズされたサンプル（メール、URL、大きな数値IDを除去）を送信してください。これにより、あなたのインストールでの再発問題を早期に修正できます。"
+"Forge プラグインがエラーに遭遇した場合、サニタイズされたサンプル（メール、URL、大きな数値 ID "
+"を除去）を送信してください。これにより、あなたのインストールでの再発問題を早期に修正できます。"
 
 #: includes/class-forge-telemetry.php:410
 msgid "Save choices"
@@ -158,8 +160,8 @@ msgid ""
 "WP/PHP versions, and event counters — never your site URL, emails, content, "
 "or license. Helps us prioritise the right features."
 msgstr ""
-"オプションで、デフォルトではオフです。匿名のランダムインストールID、バケット化されたWP/PHPバージョン、イベントカウンターを送信します — "
-"あなたのサイトURL、メール、コンテンツ、ライセンスは決して送信されません。これにより、適切な機能を優先するのに役立ちます。"
+"オプションで、デフォルトではオフです。匿名のランダムインストール ID、バケット化された WP/PHP バージョン、イベントカウンターを送信します — "
+"あなたのサイト URL、メール、コンテンツ、ライセンスは決して送信されません。これにより、適切な機能を優先するのに役立ちます。"
 
 #: includes/class-forge-telemetry.php:461
 msgid "Share anonymous usage signals"
@@ -190,7 +192,7 @@ msgstr ""
 
 #: includes/class-forge-dashboard-bundle-cta.php:75
 msgid "Starting at $99/year for all 4 plugins"
-msgstr "4 つのプラグイン全て込み、年額 $99 から"
+msgstr "4 つのプラグインすべて込み、年額 $99 から"
 
 #: includes/class-forge-dashboard-bundle-cta.php:80
 msgid "Get Bundle"
@@ -200,7 +202,7 @@ msgstr "バンドルを購入"
 msgid ""
 "Disconnect this site from Avakode? All Forge plugins return to Free until "
 "you reconnect."
-msgstr "このサイトをAvakodeから切断しますか？すべてのForgeプラグインは再接続するまでFreeに戻ります。"
+msgstr "このサイトを Avakode から切断しますか?すべての Forge プラグインは再接続するまで Free に戻ります。"
 
 #: includes/class-forge-dashboard.php:114
 msgid "Disconnecting..."
@@ -462,7 +464,7 @@ msgstr "このサイトでのアクティベーションを完了するには、
 
 #: includes/class-forge-dashboard.php:656
 msgid "Connected to Avakode successfully!"
-msgstr "Avakodeに正常に接続されました！"
+msgstr "Avakode に正常に接続されました!"
 
 #: includes/class-forge-dashboard.php:657
 msgid "Your license is active."
@@ -489,7 +491,7 @@ msgstr "ライセンスをこのサイトに移動するには、%sを開いて�
 
 #: includes/class-forge-dashboard.php:700
 msgid "Avakode dashboard"
-msgstr "Avakodeダッシュボード"
+msgstr "Avakode ダッシュボード"
 
 #. translators: %s: error message
 #. translators: %s: the error message returned by the Connect/license
@@ -563,7 +565,7 @@ msgstr "セットアップと健康"
 msgid ""
 "Check activation, credits, API reachability, and migration readiness before "
 "you start deeper plugin work."
-msgstr "プラグインの詳細な作業を開始する前に、アクティベーション、クレジット、APIの到達可能性、および移行の準備状況を確認してください。"
+msgstr "プラグインの詳細な作業を開始する前に、アクティベーション、クレジット、API の到達可能性、および移行の準備状況を確認してください。"
 
 #: includes/class-forge-dashboard-health.php:44
 #: includes/class-forge-dashboard-health.php:246
@@ -598,7 +600,7 @@ msgstr "不明なヘルスアクションです。"
 
 #: includes/class-forge-dashboard-health.php:165
 msgid "Activate Forge plugins"
-msgstr "Forgeプラグインをアクティブにする"
+msgstr "Forge プラグインを有効化する"
 
 #: includes/class-forge-dashboard-health.php:175
 msgid "Connect to Avakode"
@@ -624,7 +626,7 @@ msgstr "クレジットウィジェットは接続されたライセンスを読
 
 #: includes/class-forge-dashboard-health.php:190
 msgid "Connect a license before checking AI credits."
-msgstr "AIクレジットを確認する前にライセンスを接続してください。"
+msgstr "AI クレジットを確認する前にライセンスを接続してください。"
 
 #: includes/class-forge-dashboard-health.php:195
 msgid "Review migrations and integrations"
@@ -642,7 +644,7 @@ msgstr "既知の移行ソースプラグインは検出されませんでした
 
 #: includes/class-forge-dashboard-health.php:218
 msgid "Next best action: connect your Avakode account"
-msgstr "次の最適なアクション：Avakodeアカウントを接続してください。"
+msgstr "次の最適なアクション：Avakode アカウントを接続してください。"
 
 #: includes/class-forge-dashboard-health.php:219
 msgid ""
@@ -657,13 +659,14 @@ msgstr "接続を開く"
 
 #: includes/class-forge-dashboard-health.php:229
 msgid "Next best action: activate the remaining Forge plugins"
-msgstr "次の最適なアクション：残りのForgeプラグインを有効にしてください。"
+msgstr "次の最適なアクション：残りの Forge プラグインを有効化してください。"
 
 #: includes/class-forge-dashboard-health.php:230
 msgid ""
 "The dashboard works best when all installed Forge plugins are active and can"
 " share license state."
-msgstr "ダッシュボードは、すべてのインストールされたForgeプラグインがアクティブで、ライセンス状態を共有できるときに最も効果的に機能します。"
+msgstr ""
+"ダッシュボードは、すべてのインストールされた Forge プラグインがアクティブで、ライセンス状態を共有できるときに最も効果的に機能します。"
 
 #: includes/class-forge-dashboard-health.php:231
 #: includes/class-forge-dashboard-health.php:304
@@ -680,7 +683,7 @@ msgstr "次の最適なアクション：移行元を確認してください。
 msgid ""
 "Detected %s. Run the matching Forge migration tool before disabling the "
 "source plugin."
-msgstr "%sが検出されました。ソースプラグインを無効にする前に、対応するForge移行ツールを実行してください。"
+msgstr "%sが検出されました。ソースプラグインを無効にする前に、対応する Forge 移行ツールを実行してください。"
 
 #: includes/class-forge-dashboard-health.php:254
 msgid "Next best action: run a final health check"
@@ -702,7 +705,7 @@ msgstr "サポートパッケージを生成する"
 
 #: includes/class-forge-dashboard-health.php:266
 msgid "WordPress runtime"
-msgstr "WordPressランタイム"
+msgstr "WordPress ランタイム"
 
 #. translators: 1: WordPress version, 2: PHP version
 #: includes/class-forge-dashboard-health.php:270
@@ -722,7 +725,7 @@ msgstr "きれいなパーマリンクが有効になっています。"
 msgid ""
 "Pretty permalinks are disabled; language and SEO routes may need plain-link "
 "fallbacks."
-msgstr "きれいなパーマリンクは無効になっています。言語とSEOのルートはプレーンリンクのフォールバックが必要になる場合があります。"
+msgstr "きれいなパーマリンクは無効になっています。言語と SEO のルートはプレーンリンクのフォールバックが必要になる場合があります。"
 
 #: includes/class-forge-dashboard-health.php:287
 msgid "Refresh permalink rules"
@@ -730,13 +733,13 @@ msgstr "パーマリンクルールを更新する"
 
 #: includes/class-forge-dashboard-health.php:294
 msgid "Forge plugins"
-msgstr "Forgeプラグイン"
+msgstr "Forge プラグイン"
 
 #. translators: %d: active plugin count
 #: includes/class-forge-dashboard-health.php:298
 #, php-format
 msgid "%d of 4 Forge plugins are active."
-msgstr "4つのForgeプラグインのうち%dがアクティブです。"
+msgstr "4つの Forge プラグインのうち%dがアクティブです。"
 
 #: includes/class-forge-dashboard-health.php:311
 msgid "License connection"
@@ -750,7 +753,7 @@ msgstr "%d 件のローカルライセンスレコードが見つかりました
 
 #: includes/class-forge-dashboard-health.php:319
 msgid "No local Avakode license records found. Use Connect to Avakode."
-msgstr "ローカルのAvakodeライセンスレコードは見つかりませんでした。Avakodeに接続してください。"
+msgstr "ローカルの Avakode ライセンスレコードは見つかりませんでした。Avakode に接続してください。"
 
 #: includes/class-forge-dashboard-health.php:331
 msgid "Credits readiness"
@@ -764,7 +767,7 @@ msgstr "クレジットウィジェットが読み込まれ、残高の更新に
 #: includes/class-forge-dashboard-health.php:335
 msgid ""
 "Credits need an active license before balance refresh or checkout can work."
-msgstr "クレジットは残高の更新またはチェックアウトが機能する前にアクティブなライセンスが必要です。"
+msgstr "クレジットは残高の更新または購入手続きが機能する前にアクティブなライセンスが必要です。"
 
 #: includes/class-forge-dashboard-health.php:339
 msgid "Refresh credits now"
@@ -825,7 +828,7 @@ msgstr "クレジットを更新する前にライセンスを接続してくだ
 
 #: includes/class-forge-dashboard-health.php:528
 msgid "Credits refresh requires a Pro plugin to be active."
-msgstr "クレジットの更新にはProプラグインがアクティブである必要があります。"
+msgstr "クレジットの更新には Pro プラグインがアクティブである必要があります。"
 
 #. translators: %d: refreshed product count
 #: includes/class-forge-dashboard-health.php:546
@@ -843,7 +846,7 @@ msgstr "翻訳可能"
 
 #: includes/class-acf-integration.php:128
 msgid "Should this field be translated?"
-msgstr "このフィールドを翻訳しますか？"
+msgstr "このフィールドを翻訳しますか?"
 
 #: includes/class-forge-feedback-widget.php:142
 msgid "Quick question — how are we doing?"
@@ -852,7 +855,7 @@ msgstr "ご意見をお聞かせください"
 #: includes/class-forge-feedback-widget.php:143
 msgid ""
 "On a scale of 0–10, how likely are you to recommend Forge to a colleague?"
-msgstr "0〜10 のスケールで、Forge を同僚に勧める可能性はどのくらいですか？"
+msgstr "0〜10 のスケールで、Forge を同僚に勧める可能性はどのくらいですか?"
 
 #: includes/class-forge-feedback-widget.php:145
 msgid "Not likely"
@@ -876,7 +879,7 @@ msgstr "フィードバックを送信"
 
 #: includes/class-forge-feedback-widget.php:160
 msgid "Thanks! We read every response."
-msgstr "ありがとうございます！すべてのご意見を拝読します。"
+msgstr "ありがとうございます!すべてのご意見を拝読します。"
 
 #: includes/class-forge-dashboard-cards.php:255
 msgid "View Field Groups"
@@ -1005,7 +1008,7 @@ msgstr "ブランド用語辞書を言語間で管理します。"
 
 #: includes/class-upgrade-prompt.php:61
 msgid "Translate WooCommerce products, categories, and checkout."
-msgstr "WooCommerce の商品、カテゴリー、チェックアウトを翻訳します。"
+msgstr "WooCommerce の商品、カテゴリー、購入手続きを翻訳します。"
 
 #: includes/class-upgrade-prompt.php:62
 msgid "Import and export translations in XLIFF and CSV formats."
@@ -1185,7 +1188,7 @@ msgstr "%s の翻訳を作成"
 
 #: includes/class-post-translation.php:943
 msgid "This language is not available on the current Lang Forge plan."
-msgstr "この言語は現在のLang Forgeプランでは利用できません。"
+msgstr "この言語は現在の Lang Forge プランでは利用できません。"
 
 #: includes/class-post-translation.php:1310
 msgid "Original post not found"
@@ -1205,7 +1208,7 @@ msgstr "翻訳のリンクを正常に解除しました"
 
 #: includes/class-post-translation.php:1640 admin/class-admin.php:97
 msgid "AI translation requires the Lang Forge Pro add-on."
-msgstr "AI翻訳にはLang Forge Proアドオンが必要です。"
+msgstr "AI 翻訳には Lang Forge Pro アドオンが必要です。"
 
 #: includes/class-post-translation.php:1644
 msgid "AI translation not configured. Go to Lang Forge → Settings."
@@ -1214,7 +1217,7 @@ msgstr "AI 翻訳が設定されていません。Lang Forge → 設定 に進�
 #: includes/class-post-translation.php:1651 admin/class-admin.php:93
 #: admin/class-admin.php:2290
 msgid "AI translation requires an active Lang Forge Pro license."
-msgstr "AI翻訳にはアクティブなLang Forge Proライセンスが必要です。"
+msgstr "AI 翻訳にはアクティブな Lang Forge Pro ライセンスが必要です。"
 
 #: includes/class-post-translation.php:1658
 msgid "Missing required parameters."
@@ -1228,19 +1231,19 @@ msgstr "投稿が見つかりません。"
 msgid ""
 "AI daily translation limit reached. Please try again later or upgrade your "
 "plan."
-msgstr "AIの1日翻訳制限に達しました。後で再試行するか、プランをアップグレードしてください。"
+msgstr "AI の1日翻訳制限に達しました。後で再試行するか、プランをアップグレードしてください。"
 
 #. translators: %s: the underlying AI error message.
 #: includes/class-post-translation.php:1818
 #, php-format
 msgid "AI translation failed: %s"
-msgstr "AI翻訳に失敗しました: %s"
+msgstr "AI 翻訳に失敗しました: %s"
 
 #: includes/class-post-translation.php:1820
 msgid ""
 "AI translation returned no content — nothing was changed. Check your AI "
 "credits/limits and try again."
-msgstr "AI翻訳はコンテンツを返しませんでした — 何も変更されませんでした。AIのクレジット/制限を確認して再試行してください。"
+msgstr "AI 翻訳はコンテンツを返しませんでした — 何も変更されませんでした。AI のクレジット/制限を確認して再試行してください。"
 
 #. translators: %d: number of fields that were translated.
 #: includes/class-post-translation.php:1827
@@ -1250,7 +1253,7 @@ msgstr "%d 個のフィールドを正常に翻訳しました。"
 
 #: includes/class-forge-pro-tip.php:36
 msgid "AI meta titles & descriptions"
-msgstr "AIメタタイトルと説明"
+msgstr "AI メタタイトルと説明"
 
 #: includes/class-forge-pro-tip.php:36
 msgid ""
@@ -1263,11 +1266,11 @@ msgstr "サイト全体の監査"
 
 #: includes/class-forge-pro-tip.php:37
 msgid "Crawl your whole site for SEO issues and get a prioritized fix list."
-msgstr "SEOの問題を見つけるためにサイト全体をクロールし、優先順位付けされた修正リストを取得します。"
+msgstr "SEO の問題を見つけるためにサイト全体をクロールし、優先順位付けされた修正リストを取得します。"
 
 #: includes/class-forge-pro-tip.php:38
 msgid "Search Console rankings"
-msgstr "Search Consoleのランキング"
+msgstr "Search Console のランキング"
 
 #: includes/class-forge-pro-tip.php:38
 msgid "Track real keyword positions and clicks right inside the dashboard."
@@ -1310,19 +1313,19 @@ msgstr "翻訳メモリー"
 
 #: includes/class-forge-pro-tip.php:50
 msgid "Reuse past translations to stay consistent and save on AI usage."
-msgstr "過去の翻訳を再利用して一貫性を保ち、AIの使用を節約します。"
+msgstr "過去の翻訳を再利用して一貫性を保ち、AI の使用を節約します。"
 
 #: includes/class-forge-pro-tip.php:58
 msgid "AI form generation"
-msgstr "AIフォーム生成"
+msgstr "AI フォーム生成"
 
 #: includes/class-forge-pro-tip.php:58
 msgid "Describe the form you want and let AI build the fields for you."
-msgstr "必要なフォームを説明し、AIにフィールドを作成させます。"
+msgstr "必要なフォームを説明し、AI にフィールドを作成させます。"
 
 #: includes/class-forge-pro-tip.php:59
 msgid "Stripe payments"
-msgstr "Stripe決済"
+msgstr "Stripe 決済"
 
 #: includes/class-forge-pro-tip.php:59
 msgid "Collect payments and donations directly through your forms."
@@ -1338,7 +1341,7 @@ msgstr "任意のフォームを親しみやすい一問ずつの体験に変え
 
 #: includes/class-forge-pro-tip.php:61
 msgid "AI submission analysis"
-msgstr "AI提出分析"
+msgstr "AI 提出分析"
 
 #: includes/class-forge-pro-tip.php:61
 msgid "Summarize and surface trends across your form submissions."
@@ -1362,11 +1365,11 @@ msgstr "ヘッダー、フッター、およびサイト全体の設定用のグ
 
 #: includes/class-forge-pro-tip.php:71
 msgid "GraphQL & REST exposure"
-msgstr "GraphQLおよびRESTの公開"
+msgstr "GraphQL および REST の公開"
 
 #: includes/class-forge-pro-tip.php:71
 msgid "Expose your custom fields to headless and REST/GraphQL clients."
-msgstr "カスタムフィールドをヘッドレスおよびREST/GraphQLクライアントに公開します。"
+msgstr "カスタムフィールドをヘッドレスおよび REST/GraphQL クライアントに公開します。"
 
 #: includes/class-forge-pro-tip.php:72
 msgid "Calculation fields"
@@ -1378,15 +1381,15 @@ msgstr "他のフィールドから合計を計算し、投稿全体の値を合
 
 #: includes/class-forge-pro-tip.php:105
 msgid "Pro features"
-msgstr "Pro機能"
+msgstr "Pro 機能"
 
 #: includes/class-forge-pro-tip.php:125
 msgid "Pro tip"
-msgstr "Proのヒント"
+msgstr "Pro のヒント"
 
 #: includes/class-forge-pro-tip.php:131
 msgid "See what’s in Pro"
-msgstr "Proの内容を確認する"
+msgstr "Pro の内容を確認する"
 
 #: includes/class-forge-pro-tip.php:135 admin/class-admin.php:785
 msgid "Dismiss"
@@ -1442,7 +1445,7 @@ msgstr "4 つ中 %d 個のプラグインで PRO が有効"
 
 #: includes/class-forge-dashboard-license-activation.php:109
 msgid "Connected to Avakode"
-msgstr "Avakodeに接続されました"
+msgstr "Avakode に接続されました"
 
 #: includes/class-forge-dashboard-license-activation.php:111
 msgid "All premium features unlocked."
@@ -1450,7 +1453,7 @@ msgstr "すべてのプレミアム機能がロック解除されました。"
 
 #: includes/class-forge-dashboard-license-activation.php:112
 msgid "Connected to your Avakode account."
-msgstr "あなたのAvakodeアカウントに接続されました。"
+msgstr "あなたの Avakode アカウントに接続されました。"
 
 #: includes/class-forge-dashboard-license-activation.php:117
 msgid "Disconnect"
@@ -1460,20 +1463,21 @@ msgstr "接続解除"
 msgid ""
 "Reconnect to re-pull licenses and credits from your Avakode account after a "
 "purchase or plan change."
-msgstr "購入またはプラン変更後に、Avakodeアカウントからライセンスとクレジットを再取得するために再接続します。"
+msgstr "購入またはプラン変更後に、Avakode アカウントからライセンスとクレジットを再取得するために再接続します。"
 
 #: includes/class-forge-dashboard-license-activation.php:125
 msgid ""
 "Connect this site to your Avakode account to activate PRO on every Forge "
 "plugin you own — bundle or single. One approve covers everything."
 msgstr ""
-"このサイトをあなたのAvakodeアカウントに接続して、所有するすべてのForgeプラグイン（バンドルまたは単体）でPROを有効化します。1つの承認ですべてがカバーされます。"
+"このサイトをあなたの Avakode アカウントに接続して、所有するすべての Forge プラグイン（バンドルまたは単体）で PRO "
+"を有効化します。1つの承認ですべてがカバーされます。"
 
 #: includes/class-forge-dashboard-license-activation.php:156
 msgid ""
 "Connected to Avakode successfully. Your licenses and credits are now in "
 "sync."
-msgstr "Avakodeに正常に接続されました。あなたのライセンスとクレジットは現在同期されています。"
+msgstr "Avakode に正常に接続されました。あなたのライセンスとクレジットは現在同期されています。"
 
 #: includes/class-forge-dashboard-license-activation.php:227
 msgid "Not connected"
@@ -1628,7 +1632,7 @@ msgstr "マイグレーションを開始"
 msgid ""
 "This will import language assignments and translation groups into LangForge."
 " Continue?"
-msgstr "言語の割り当てと翻訳グループを LangForge にインポートします。続行しますか？"
+msgstr "言語の割り当てと翻訳グループを LangForge にインポートします。続行しますか?"
 
 #: includes/class-migration.php:1319
 msgid "Migrating…"
@@ -1742,7 +1746,7 @@ msgstr "リライトルールをフラッシュしました。"
 #: admin/class-admin.php:354 admin/class-admin.php:1471
 #, php-format
 msgid "Migration complete! Imported %d translation groups."
-msgstr "マイグレーション完了！%d 個の翻訳グループをインポートしました。"
+msgstr "マイグレーション完了!%d 個の翻訳グループをインポートしました。"
 
 #: admin/class-admin.php:356 admin/class-admin.php:1473
 msgid "Migration failed: "
@@ -1762,7 +1766,7 @@ msgstr "翻訳メモリーに入力"
 
 #: admin/class-admin.php:408
 msgid "Import all WPML translation relationships?"
-msgstr "すべての WPML 翻訳関係をインポートしますか？"
+msgstr "すべての WPML 翻訳関係をインポートしますか?"
 
 #: admin/class-admin.php:410
 msgid "Import WPML Data"
@@ -1790,7 +1794,7 @@ msgstr "処理中..."
 
 #: admin/class-admin.php:740
 msgid "Are you sure you want to delete this?"
-msgstr "本当に削除しますか？"
+msgstr "本当に削除しますか?"
 
 #: admin/class-admin.php:741
 msgid "Saving..."
@@ -1798,7 +1802,7 @@ msgstr "保存中..."
 
 #: admin/class-admin.php:742 admin/class-admin.php:765
 msgid "Saved!"
-msgstr "保存しました！"
+msgstr "保存しました!"
 
 #: admin/class-admin.php:743
 msgid "Error occurred"
@@ -1824,7 +1828,7 @@ msgstr ""
 
 #: admin/class-admin.php:747
 msgid "Enter the Post ID to link as translation:"
-msgstr "翻訳としてリンクする投稿IDを入力してください:"
+msgstr "翻訳としてリンクする投稿 ID を入力してください:"
 
 #: admin/class-admin.php:748
 msgid "Link existing"
@@ -1832,11 +1836,11 @@ msgstr "既存のリンク"
 
 #: admin/class-admin.php:749
 msgid "Unlink this translation?"
-msgstr "この翻訳のリンクを解除しますか？"
+msgstr "この翻訳のリンクを解除しますか?"
 
 #: admin/class-admin.php:750
 msgid "Unlink this term translation?"
-msgstr "この用語の翻訳のリンクを解除しますか？"
+msgstr "この用語の翻訳のリンクを解除しますか?"
 
 #. translators: %s: the uppercase language code that the post will be AI-
 #. translated into.
@@ -1844,11 +1848,11 @@ msgstr "この用語の翻訳のリンクを解除しますか？"
 #, php-format
 msgid ""
 "AI translate this post to %s? This will overwrite the translation content."
-msgstr "この投稿を %s にAI翻訳しますか？これにより翻訳内容が上書きされます。"
+msgstr "この投稿を %s に AI 翻訳しますか?これにより翻訳内容が上書きされます。"
 
 #: admin/class-admin.php:753
 msgid "Translation complete! Reloading..."
-msgstr "翻訳が完了しました！再読み込み中..."
+msgstr "翻訳が完了しました!再読み込み中..."
 
 #: admin/class-admin.php:754
 msgid "Translation failed."
@@ -1860,7 +1864,7 @@ msgstr "AI 翻訳リクエストが失敗しました。"
 
 #: admin/class-admin.php:756
 msgid "Created + AI translated! Redirecting..."
-msgstr "作成され、AI翻訳されました！リダイレクト中..."
+msgstr "作成され、AI 翻訳されました!リダイレクト中..."
 
 #: admin/class-admin.php:757
 msgid "Created but translation failed:"
@@ -1868,15 +1872,15 @@ msgstr "作成されましたが、翻訳に失敗しました:"
 
 #: admin/class-admin.php:758
 msgid "Created but AI translation failed."
-msgstr "作成されましたが、AI翻訳に失敗しました。"
+msgstr "作成されましたが、AI 翻訳に失敗しました。"
 
 #: admin/class-admin.php:759
 msgid "Create + AI Translate"
-msgstr "作成 + AI翻訳"
+msgstr "作成 + AI 翻訳"
 
 #: admin/class-admin.php:760
 msgid "QA check failed."
-msgstr "QAチェックに失敗しました。"
+msgstr "QA チェックに失敗しました。"
 
 #: admin/class-admin.php:761
 msgid "QA check request failed."
@@ -1884,7 +1888,7 @@ msgstr "QA チェックリクエストが失敗しました。"
 
 #: admin/class-admin.php:762
 msgid "No issues found!"
-msgstr "問題は見つかりませんでした！"
+msgstr "問題は見つかりませんでした!"
 
 #: admin/class-admin.php:763
 msgid "Applying..."
@@ -1892,7 +1896,7 @@ msgstr "適用中..."
 
 #: admin/class-admin.php:764
 msgid "Applied!"
-msgstr "適用されました！"
+msgstr "適用されました!"
 
 #: admin/class-admin.php:766
 msgid "Fix failed."
@@ -2262,7 +2266,7 @@ msgstr "リセット"
 
 #: admin/class-admin.php:1253
 msgid "You have unsaved settings changes. Leave this page?"
-msgstr "保存されていない設定の変更があります。このページを離れますか？"
+msgstr "保存されていない設定の変更があります。このページを離れますか?"
 
 #: admin/class-admin.php:1799
 msgid "Translations saved."
@@ -2302,7 +2306,7 @@ msgstr "適用"
 
 #: admin/class-admin.php:1874
 msgid "Delete all strings in this domain?"
-msgstr "このドメインのすべての文字列を削除しますか？"
+msgstr "このドメインのすべての文字列を削除しますか?"
 
 #: admin/class-admin.php:1875
 msgid "Delete Domain"
@@ -2406,15 +2410,15 @@ msgstr "翻訳を保存"
 
 #: admin/class-admin.php:2194
 msgid "Pick a domain in the filter to enable bulk AI translate."
-msgstr "一括 AI 翻訳を有効にするには、フィルターでドメインを選択してください。"
+msgstr "一括 AI 翻訳を有効化するには、フィルターでドメインを選択してください。"
 
 #: admin/class-admin.php:2199
 msgid "Activate Lang Forge Pro to enable AI translation for this domain."
-msgstr "このドメインのAI翻訳を有効にするにはLang Forge Proをアクティブにしてください。"
+msgstr "このドメインの AI 翻訳を有効化するには Lang Forge Pro をアクティブにしてください。"
 
 #: admin/class-admin.php:2204
 msgid "Connect to Avakode to enable AI translation for this domain."
-msgstr "このドメインのAI翻訳を有効にするにはAvakodeに接続してください。"
+msgstr "このドメインの AI 翻訳を有効化するには Avakode に接続してください。"
 
 #: admin/class-admin.php:2209
 msgid "You have unsaved changes."
@@ -2448,17 +2452,17 @@ msgstr "最初に特定のドメインを選択してください。"
 
 #: admin/class-admin.php:2291
 msgid "Connect to Avakode before using AI translation."
-msgstr "AI翻訳を使用する前にAvakodeに接続してください。"
+msgstr "AI 翻訳を使用する前に Avakode に接続してください。"
 
 #: admin/class-admin.php:2294
 msgid ""
 "You have unsaved edits on this page. They will be lost when the page reloads"
 " after AI translation. Save them first?"
-msgstr "このページに未保存の編集があります。AI 翻訳後のページリロード時に失われます。先に保存しますか？"
+msgstr "このページに未保存の編集があります。AI 翻訳後のページリロード時に失われます。先に保存しますか?"
 
 #: admin/class-admin.php:2307
 msgid "Translate missing strings?"
-msgstr "欠落している文字列を翻訳しますか？"
+msgstr "欠落している文字列を翻訳しますか?"
 
 #. translators: 1: number of untranslated strings, 2: number of languages, 3:
 #. credit cost, 4: the word "credit"/"credits".
@@ -2718,7 +2722,7 @@ msgstr "フラグ（%s）"
 msgid ""
 "Re-run AI translation against the latest source content — uses about %d AI "
 "credits"
-msgstr "最新のソースコンテンツに対してAI翻訳を再実行します — 約 %d AIクレジットを使用します。"
+msgstr "最新のソースコンテンツに対して AI 翻訳を再実行します — 約 %d AI クレジットを使用します。"
 
 #: admin/class-admin.php:3088 admin/class-admin.php:3111
 msgid "Re-translate"
@@ -2747,7 +2751,7 @@ msgstr "再翻訳中にネットワークエラーが発生しました。"
 msgid ""
 "Re-run AI translation for this post? This uses about %d AI credits and "
 "overwrites the current translation."
-msgstr "この投稿のAI翻訳を再実行しますか？これには約 %d AIクレジットが必要で、現在の翻訳が上書きされます。"
+msgstr "この投稿の AI 翻訳を再実行しますか?これには約 %d AI クレジットが必要で、現在の翻訳が上書きされます。"
 
 #: admin/class-admin.php:3164
 msgid "Untranslated Content"
@@ -2755,7 +2759,7 @@ msgstr "未翻訳のコンテンツ"
 
 #: admin/class-admin.php:3215
 msgid "All content is translated!"
-msgstr "すべてのコンテンツが翻訳済みです！"
+msgstr "すべてのコンテンツが翻訳済みです!"
 
 #: admin/class-admin.php:3223
 msgid "Date"
@@ -2813,7 +2817,7 @@ msgstr "翻訳先："
 
 #: admin/class-admin.php:3382 admin/class-admin.php:3506
 msgid "Source Term"
-msgstr "ソースタームn"
+msgstr "ソースターム n"
 
 #: admin/class-admin.php:3383 admin/class-admin.php:3510
 msgid "Translation"
@@ -2853,7 +2857,7 @@ msgstr "削除"
 
 #: admin/class-admin.php:3419
 msgid "Delete this glossary term?"
-msgstr "この用語集の用語を削除しますか？"
+msgstr "この用語集の用語を削除しますか?"
 
 #: admin/class-admin.php:3456
 msgid "Save"
@@ -2915,7 +2919,7 @@ msgstr "孤立した翻訳"
 msgid ""
 "You removed languages from the active list, but the following translations "
 "are still published. What should happen to them?"
-msgstr "アクティブリストから言語を削除しましたが、次の翻訳はまだ公開されています。それらの投稿をどうしますか？"
+msgstr "アクティブリストから言語を削除しましたが、次の翻訳はまだ公開されています。それらの投稿をどうしますか?"
 
 #. translators: %d: number of published posts in this language.
 #: admin/class-admin.php:3795
@@ -2938,7 +2942,7 @@ msgstr "完全に削除する"
 
 #: admin/class-admin.php:3814
 msgid "Permanently delete all posts in this language? This cannot be undone."
-msgstr "この言語のすべての投稿を完全に削除しますか？元に戻すことはできません。"
+msgstr "この言語のすべての投稿を完全に削除しますか?元に戻すことはできません。"
 
 #: admin/class-admin.php:3881
 msgid "WPML and Lang Forge are both active"
@@ -2973,7 +2977,7 @@ msgstr "このサイトで WPML が有効です — 言語ルーティングが�
 msgid ""
 "Both plugins resolve the current language, register the same query var, and "
 "write language meta to the same posts. Concretely:"
-msgstr "両方のプラグインが現在の言語を解決し、同じクエリ変数を登録し、同じ投稿に言語メタを書き込みます。具体的には:"
+msgstr "両方のプラグインが現在の言語を解決し、同じクエリー変数を登録し、同じ投稿に言語メタを書き込みます。具体的には:"
 
 #: admin/class-admin.php:3918
 msgid ""
@@ -3049,11 +3053,11 @@ msgstr ""
 
 #: admin/class-license-admin.php:248
 msgid "License activated successfully! Pro features are now available."
-msgstr "ライセンスを有効化しました！Pro 機能が利用可能になりました。"
+msgstr "ライセンスを有効化しました!Pro 機能が利用可能になりました。"
 
 #: admin/class-license-admin.php:252
 msgid "Connected to Avakode successfully! Your license is active."
-msgstr "Avakode への接続に成功しました！ライセンスは有効です。"
+msgstr "Avakode への接続に成功しました!ライセンスは有効です。"
 
 #: admin/class-license-admin.php:278
 msgid "License sync failed"
@@ -3065,12 +3069,12 @@ msgid ""
 " leftover license banners, open Forge Suite dashboard and click Deactivate →"
 " Connect again."
 msgstr ""
-"あなたのライセンスはAvakodeを通じてアクティブです — プラグインは正常に動作します。残っているライセンスバナーをクリアするには、Forge "
-"Suiteダッシュボードを開き、[無効化] → [再接続]をクリックしてください。"
+"あなたのライセンスは Avakode を通じてアクティブです — プラグインは正常に動作します。残っているライセンスバナーをクリアするには、Forge "
+"Suite ダッシュボードを開き、[無効化] → [再接続]をクリックしてください。"
 
 #: admin/class-license-admin.php:293
 msgid "Install Lang Forge Pro to activate your license"
-msgstr "ライセンスを有効にするにはLang Forge Proをインストールしてください。"
+msgstr "ライセンスを有効化するには Lang Forge Pro をインストールしてください。"
 
 #: admin/class-license-admin.php:294
 msgid ""
@@ -3078,16 +3082,16 @@ msgid ""
 "Install Pro, then connect this site to your Avakode account — your license "
 "activates automatically."
 msgstr ""
-"Pro機能とライセンスの有効化はLang Forge "
-"Proアドオンにあります。Proをインストールし、このサイトをAvakodeアカウントに接続すると、ライセンスが自動的に有効になります。"
+"Pro 機能とライセンスの有効化は Lang Forge Pro アドオンにあります。Pro をインストールし、このサイトを Avakode "
+"アカウントに接続すると、ライセンスが自動的に有効になります。"
 
 #: admin/class-license-admin.php:297
 msgid "Get Lang Forge Pro"
-msgstr "Lang Forge Proを取得する"
+msgstr "Lang Forge Pro を取得する"
 
 #: admin/class-license-admin.php:300
 msgid "Already purchased? Open dashboard"
-msgstr "すでに購入しましたか？ダッシュボードを開く"
+msgstr "すでに購入しましたか?ダッシュボードを開く"
 
 #: admin/class-license-admin.php:308
 msgid "Feature Comparison"

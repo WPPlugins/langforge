@@ -279,7 +279,7 @@ msgstr "快速操作"
 
 #: includes/class-forge-dashboard.php:499
 msgid "Site Audit"
-msgstr "网站审核"
+msgstr "网站审计"
 
 #: includes/class-forge-dashboard.php:500
 msgid "Full SEO analysis"
@@ -351,7 +351,7 @@ msgstr "SEO Forge 设置"
 #: includes/class-forge-dashboard.php:561
 msgid ""
 "Start with crawl basics, then connect Google data and run a full audit."
-msgstr "从爬虫基础开始，然后连接 Google 数据并进行全面审核。"
+msgstr "从爬虫基础开始，然后连接 Google 数据并进行全面审计。"
 
 #: includes/class-forge-dashboard.php:563
 msgid "Review SEO settings"
@@ -363,7 +363,7 @@ msgstr "连接 Google 搜索控制台"
 
 #: includes/class-forge-dashboard.php:565
 msgid "Run Site Audit"
-msgstr "运行网站审核"
+msgstr "运行网站审计"
 
 #: includes/class-forge-dashboard.php:571
 msgid "Lang Forge setup"
@@ -467,7 +467,7 @@ msgstr "将许可证迁移至此站点 →"
 
 #: includes/class-forge-dashboard.php:692 admin/class-license-admin.php:266
 msgid "Opens your Avakode dashboard in a new tab."
-msgstr "在新标签页中打开您的 Avakode 控制台。"
+msgstr "在新标签页中打开您的 Avakode 仪表盘。"
 
 #. translators: %s: avakode dashboard URL
 #: includes/class-forge-dashboard.php:699
@@ -478,7 +478,7 @@ msgstr "打开您的 %s 将许可证转移到此站点，然后再次点击连�
 
 #: includes/class-forge-dashboard.php:700
 msgid "Avakode dashboard"
-msgstr "Avakode 仪表板"
+msgstr "Avakode 仪表盘"
 
 #. translators: %s: error message
 #. translators: %s: the error message returned by the Connect/license
@@ -571,7 +571,7 @@ msgstr "禁止访问"
 
 #: includes/class-forge-dashboard-health.php:118
 msgid "Permalink rewrite rules refreshed."
-msgstr "永久链接重写规则已刷新。"
+msgstr "固定链接重写规则已刷新。"
 
 #: includes/class-forge-dashboard-health.php:138
 msgid "Support package generated. Copy it into your Avakode support message."
@@ -609,7 +609,7 @@ msgstr "验证积分"
 
 #: includes/class-forge-dashboard-health.php:189
 msgid "Credits widget can read the connected license."
-msgstr "积分小部件可以读取连接的许可证。"
+msgstr "积分小工具可以读取连接的许可证。"
 
 #: includes/class-forge-dashboard-health.php:190
 msgid "Connect a license before checking AI credits."
@@ -652,7 +652,7 @@ msgstr "下一步操作：激活剩余的 Forge 插件"
 msgid ""
 "The dashboard works best when all installed Forge plugins are active and can"
 " share license state."
-msgstr "当所有安装的 Forge 插件都处于激活状态并能够共享许可证状态时，仪表板的效果最佳。"
+msgstr "当所有安装的 Forge 插件都处于激活状态并能够共享许可证状态时，仪表盘的效果最佳。"
 
 #: includes/class-forge-dashboard-health.php:231
 #: includes/class-forge-dashboard-health.php:304
@@ -715,7 +715,7 @@ msgstr "美化永久链接已禁用；语言和 SEO 路径可能需要普通链�
 
 #: includes/class-forge-dashboard-health.php:287
 msgid "Refresh permalink rules"
-msgstr "刷新永久链接规则"
+msgstr "刷新固定链接规则"
 
 #: includes/class-forge-dashboard-health.php:294
 msgid "Forge plugins"
@@ -748,7 +748,7 @@ msgstr "积分准备情况"
 #: includes/class-forge-dashboard-health.php:334
 msgid ""
 "Credits widget is loaded and a license is available for balance refresh."
-msgstr "积分小部件已加载，并且有许可证可用于余额刷新。"
+msgstr "积分小工具已加载，并且有许可证可用于余额刷新。"
 
 #: includes/class-forge-dashboard-health.php:335
 msgid ""
@@ -806,7 +806,7 @@ msgstr "如果您想要当前环境快照的副本，请生成支持包。"
 
 #: includes/class-forge-dashboard-health.php:513
 msgid "Credits widget is not loaded."
-msgstr "积分小部件未加载。"
+msgstr "积分小工具未加载。"
 
 #: includes/class-forge-dashboard-health.php:518
 msgid "Connect a license before refreshing credits."
@@ -1260,7 +1260,7 @@ msgstr "搜索控制台排名"
 
 #: includes/class-forge-pro-tip.php:38
 msgid "Track real keyword positions and clicks right inside the dashboard."
-msgstr "在仪表板中实时跟踪真实关键词位置和点击量。"
+msgstr "在仪表盘中实时跟踪真实关键词位置和点击量。"
 
 #: includes/class-forge-pro-tip.php:39
 msgid "Content Optimizer"
@@ -2195,7 +2195,7 @@ msgstr "对更多翻译引擎的支持已在规划中。上线后，您可以根
 msgid ""
 "Credit balance and per-plugin breakdown live on your Avakode dashboard under"
 " Credits."
-msgstr "积分余额及各插件明细可在 Avakode 控制台的\"积分\"页面查看。"
+msgstr "积分余额及各插件明细可在 Avakode 仪表盘的\"积分\"页面查看。"
 
 #: admin/class-admin.php:1186
 msgid "Language switcher"
@@ -2203,7 +2203,7 @@ msgstr "语言切换器"
 
 #: admin/class-admin.php:1186
 msgid "Widget, shortcode, menu item — pick a placement."
-msgstr "挂件、短代码、菜单项——选择放置位置。"
+msgstr "小工具、短代码、菜单项——选择放置位置。"
 
 #: admin/class-admin.php:1190
 msgid ""
@@ -3034,7 +3034,7 @@ msgid ""
 " leftover license banners, open Forge Suite dashboard and click Deactivate →"
 " Connect again."
 msgstr ""
-"您的许可证通过 Avakode 激活——插件正常工作。要清除任何剩余的许可证横幅，请打开 Forge Suite 仪表板并单击停用 → 重新连接。"
+"您的许可证通过 Avakode 激活——插件正常工作。要清除任何剩余的许可证横幅，请打开 Forge Suite 仪表盘并单击停用 → 重新连接。"
 
 #: admin/class-license-admin.php:293
 msgid "Install Lang Forge Pro to activate your license"
@@ -3054,7 +3054,7 @@ msgstr "获取 Lang Forge Pro"
 
 #: admin/class-license-admin.php:300
 msgid "Already purchased? Open dashboard"
-msgstr "已经购买？打开仪表板"
+msgstr "已经购买？打开仪表盘"
 
 #: admin/class-license-admin.php:308
 msgid "Feature Comparison"
