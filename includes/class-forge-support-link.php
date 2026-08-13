@@ -43,7 +43,7 @@ class Forge_Support_Link {
  * is the external URL, so WordPress renders it as a plain link (no
  * callback fires); the new-tab behaviour is added by enqueue's script.
  *
- * @param string $parent_slug Top-level menu slug, e.g. 'seoforge' or 'langforge-settings'.
+ * @param string $parent_slug Top-level menu slug, e.g. 'rankforge' or 'langforge-settings'.
  * @param int $position Submenu position. Defaults after a plugin's own pages.
  * @return void
  */

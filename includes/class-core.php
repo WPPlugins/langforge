@@ -285,7 +285,7 @@ class LANGFORGE_Core {
         if (!get_option('langforge_fallbacks_enabled', true)) {
             return;
         }
-        // LF audit 2026-04-28 (cross-plugin flag from SEOForge F2):
+        // LF audit 2026-04-28 (cross-plugin flag from RankForge F2):
         // exclude virtual system paths like robots.txt, sitemap*.xml,
         // feed/, wp-json/, favicon.ico from the 404→homepage redirect.
         // Subdir installs (WordPress in a subdirectory) make WP 404
@@ -293,7 +293,7 @@ class LANGFORGE_Core {
         // for root installs (see wp-includes/class-wp-rewrite.php). When
         // a language was explicitly set on the request we used to bounce
         // them to the homepage — bots got 302→/ instead of robots.txt,
-        // SEOForge's 404 log accumulated 18 false hits. Filter out the
+        // RankForge's 404 log accumulated 18 false hits. Filter out the
         // canonical system paths so SEO/feed crawlers see the real
         // resource (or a 404 from WP, which is correct for missing).
         $request_uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';

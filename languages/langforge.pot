@@ -178,7 +178,7 @@ msgstr ""
 
 #: includes/class-forge-dashboard-bundle-cta.php:72
 msgid ""
-"SEO Forge + Lang Forge + Form Forge + Field Forge. One license, all "
+"Rank Forge + Lang Forge + Form Forge + Field Forge. One license, all "
 "features, priority support."
 msgstr ""
 
@@ -344,7 +344,7 @@ msgid "Manage fields"
 msgstr ""
 
 #: includes/class-forge-dashboard.php:560
-msgid "SEO Forge setup"
+msgid "Rank Forge setup"
 msgstr ""
 
 #: includes/class-forge-dashboard.php:561

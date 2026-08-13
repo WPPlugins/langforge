@@ -416,7 +416,7 @@ class LANGFORGE_String_Translation {
         }
 
         // Skip WP Core and Forge Suite domains — too many strings, not useful
-        $skip_domains = ['default', '', 'langforge', 'seoforge', 'formforge', 'fieldforge'];
+        $skip_domains = ['default', '', 'langforge', 'rankforge', 'formforge', 'fieldforge'];
         if (in_array($domain, $skip_domains, true)) {
             return;
         }

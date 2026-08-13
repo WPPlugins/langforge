@@ -5,7 +5,7 @@
  * Plugin updates from Freemius / wp.org do NOT re-fire the activation hook,
  * so any new column / index / table added across versions has to be applied
  * in a separate code path that runs on every page load (cheaply gated by an
- * option flag). Pattern mirrors `SEOFORGE_Redirects::maybe_create_table`.
+ * option flag). Pattern mirrors `RANKFORGE_Redirects::maybe_create_table`.
  *
  * Bump LANGFORGE_DB_VERSION in `langforge.php` when:
  * - any of the 5 lf_* tables gains/loses a column or index

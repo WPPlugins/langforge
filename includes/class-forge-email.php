@@ -22,7 +22,7 @@ class Forge_Email_Template {
             'support'    => ['label' => 'Forge Support', 'accent' => '#7C5CFC', 'subtle' => '#F5F3FF', 'on_accent' => '#FFFFFF'],
             'alerts'     => ['label' => 'Forge Alerts',  'accent' => '#EF4444', 'subtle' => '#FEF2F2', 'on_accent' => '#FFFFFF'],
             'langforge'  => ['label' => 'Lang Forge',    'accent' => '#0EC49E', 'subtle' => '#F0FDF9', 'on_accent' => '#0C1A3A'],
-            'seoforge'   => ['label' => 'SEO Forge',     'accent' => '#FF6B35', 'subtle' => '#FFF7ED', 'on_accent' => '#FFFFFF'],
+            'rankforge'   => ['label' => 'Rank Forge',     'accent' => '#FF6B35', 'subtle' => '#FFF7ED', 'on_accent' => '#FFFFFF'],
             'formforge'  => ['label' => 'Form Forge',    'accent' => '#3B82F6', 'subtle' => '#EFF6FF', 'on_accent' => '#FFFFFF'],
             'fieldforge' => ['label' => 'Field Forge',   'accent' => '#F43F5E', 'subtle' => '#FFF1F2', 'on_accent' => '#FFFFFF'],
         ];

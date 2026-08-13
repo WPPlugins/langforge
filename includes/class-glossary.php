@@ -22,10 +22,6 @@ class LANGFORGE_Glossary {
     }
 
     private function __construct() {
-        if (!LANGFORGE_License::instance()->can('glossary')) {
-            return;
-        }
-
         global $wpdb;
         $this->table_name = $wpdb->prefix . 'langforge_glossary';
         $this->init_hooks();
@@ -49,7 +45,7 @@ class LANGFORGE_Glossary {
             translated_term varchar(255) NOT NULL DEFAULT '',
             source_lang varchar(10) NOT NULL,
             target_lang varchar(10) NOT NULL,
-            description text DEFAULT '',
+            description text,
             do_not_translate tinyint(1) NOT NULL DEFAULT 0,
             case_sensitive tinyint(1) NOT NULL DEFAULT 0,
             created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -240,7 +236,6 @@ class LANGFORGE_Glossary {
  * a 200-term glossary used to translate one sentence).
  *
  * Returns when:
- * - LANGFORGE_License::can('glossary') is false (no PRO),
  * - lang pair has no terms,
  * - $text is supplied and contains none of the terms.
  *
@@ -252,13 +247,6 @@ class LANGFORGE_Glossary {
  * @return array<int, array{source: string, target: string}>
  */
     public function get_payload_for_translate($source_lang, $target_lang, $text = '') {
-        // PRO gate. Free sites don't have access to the glossary table
-        // at all (constructor early-returns when can('glossary') is
-        // false), so attempting to query would error.
-        if (!LANGFORGE_License::instance()->can('glossary')) {
-            return [];
-        }
-
         if (empty($source_lang) || empty($target_lang) || $source_lang === $target_lang) {
             return [];
         }

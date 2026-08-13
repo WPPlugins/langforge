@@ -125,7 +125,7 @@ class LANGFORGE_License {
         // this product is Pro only if it has its OWN local license
         // record (lf_license_data). `forge_license_last_pro_at` (used by the
         // override + grace paths below) is GLOBAL across all Forge plugins, so
-        // a still-Pro sibling (FormForge/SEOForge/FieldForge) re-arms it; and
+        // a still-Pro sibling (FormForge/RankForge/FieldForge) re-arms it; and
         // the Pro add-on's plan probe can stay stale under WP_FS__DEV_MODE. Without
         // this guard a disconnected LangForge keeps reporting Pro ("Current
         // Plan" stuck on Pro) because the shared grace marker is still warm.

@@ -17,12 +17,12 @@
  * broadcast, AWS-style 169.254.169.254 metadata)
  *
  * Independent security review 2026-05-26 (HIGH-Sec #5): SSRF surface in
- * plugins via wp_remote_* with user-controlled URL. SEOForge already
- * has a DNS-pinned variant (`SEOFORGE_Core::fetch_safe_remote_head`)
+ * plugins via wp_remote_* with user-controlled URL. RankForge already
+ * has a DNS-pinned variant (`RANKFORGE_Core::fetch_safe_remote_head`)
  * that's stricter; this helper is the floor for everyone else.
  *
  * This file is a SHARED file (copy-on-edit). When editing, copy the
- * updated version into seoforge/, formforge/, fieldforge/ as well.
+ * updated version into rankforge/, formforge/, fieldforge/ as well.
  */
 
 defined('ABSPATH') || exit;

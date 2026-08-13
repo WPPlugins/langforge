@@ -28,9 +28,9 @@ class Forge_Pro_Tip {
     /** plugin slug => [main dashboard page slug, License class, accent, features] */
     private static function registry(): array {
         return [
-            'seoforge' => [
-                'page'   => 'seoforge',
-                'license'=> 'SEOFORGE_License',
+            'rankforge' => [
+                'page'   => 'rankforge',
+                'license'=> 'RANKFORGE_License',
                 'accent' => '#FF6B35',
                 'features' => [
                     ['key' => 'ai_meta',      'title' => __('AI meta titles & descriptions', 'langforge'), 'body' => __('Generate optimized titles and meta descriptions for any post in one click.', 'langforge')],
@@ -84,6 +84,7 @@ class Forge_Pro_Tip {
     /** Which plugin's dashboard are we on (if any, and only when Free)? */
     private static function current(): ?array {
         if (!is_admin() || !current_user_can('manage_options')) return null;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which admin screen is being rendered; no form data is processed and nothing is mutated.
         $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
         if ($page === '') return null;
         foreach (self::registry() as $slug => $cfg) {

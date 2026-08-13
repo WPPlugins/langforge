@@ -93,7 +93,7 @@ class LANGFORGE_License_Admin {
         // consistent regardless of plugin accent. Was previously
         // LANGFORGE_Upgrade_Prompt::pro_badge (bright teal) — that style stays
         // for in-page banners / hub headers, but the sidebar uses this
-        // subtle chip to match FieldForge / FormForge / SEOForge.
+        // subtle chip to match FieldForge / FormForge / RankForge.
         $badge = ' <span style="display:inline-block;background:#fff4e5;color:#b45309;border:1px solid #fcd9a8;border-radius:3px;font-size:10px;font-weight:700;padding:1px 5px;letter-spacing:.4px;text-transform:uppercase;line-height:1;vertical-align:middle;margin-left:4px;">PRO</span>';
 
         foreach ($submenu['langforge-settings'] as &$item) {

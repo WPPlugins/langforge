@@ -175,7 +175,7 @@ class LANGFORGE_Admin {
 
     /**
  * Branded header (logo + brand gradient) on every Lang Forge admin
- * screen. Mirrors the SEO Forge implementation; CSS is shared via the
+ * screen. Mirrors the Rank Forge implementation; CSS is shared via the
  * .lf-admin scope and pulls colors from --accent / --accent-active.
  */
     public function render_branded_header() {
@@ -604,7 +604,6 @@ CSS);
         if (empty($_POST['lf_glossary_export'])) return;
         if (!isset($_POST['lf_glossary_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['lf_glossary_nonce'])), 'langforge_add_glossary')) return;
         if (!current_user_can('manage_options')) return;
-        if (!class_exists('LANGFORGE_License') || !LANGFORGE_License::instance()->can('glossary')) return;
 
         $from = isset($_POST['from']) ? sanitize_text_field(wp_unslash($_POST['from'])) : '';
         $to   = isset($_POST['to']) ? sanitize_text_field(wp_unslash($_POST['to'])) : '';

@@ -3,9 +3,9 @@ Contributors: avakodeforge
 Donate link: https://avakode.com/?utm_source=wporg&utm_medium=readme&utm_campaign=langforge&utm_content=donate
 Tags: multilingual, translation, language switcher, hreflang, woocommerce
 Requires at least: 6.5
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.29
+Stable tag: 1.0.30
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -47,7 +47,7 @@ If you are coming from WPML, you can also keep your existing theme and plugin co
 * Import / export PO + XLIFF
 * Bulk AI translation, translator roles, media/comment translation, live preview
 
-Part of the **Forge Suite** — bundle includes SEO Forge, Form Forge, Field Forge.
+Part of the **Forge Suite** — bundle includes Rank Forge, Form Forge, Field Forge.
 
 == Third-Party Services ==
 
@@ -157,6 +157,10 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 6. Migration — Lang Forge detects an existing WPML, Polylang or TranslatePress install and imports it without touching the original data.
 
 == Changelog ==
+
+= 1.0.30 =
+* Declares support for WordPress 7.1. Checked against 7.1-RC3, where the post editor canvas moves into an iframe for good: the language panel, the admin-bar switcher and the editor scripts all still work, because they read the post through the editor's own data store rather than reaching into the canvas.
+* The sibling plugin formerly called SEO Forge is now Rank Forge, so the shared Forge screens and the cross-links name it correctly.
 
 = 1.0.29 =
 * Fixed: the shared Forge interface (dashboard, Connect, credits) could display in a stale translation, or fall back to English, on sites using a community language pack. It was reading the plugin's own bundled catalogue instead of the pack WordPress installs.

@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) exit;
 // explicit literals (not a loop over a variable) so Plugin Check can verify
 // each constant name carries the Forge prefix.
 if (!defined('FORGE_DOCS_URL_LANGFORGE'))  define('FORGE_DOCS_URL_LANGFORGE', 'https://langforgewp.com');
-if (!defined('FORGE_DOCS_URL_SEOFORGE'))   define('FORGE_DOCS_URL_SEOFORGE', 'https://seoforgewp.com');
+if (!defined('FORGE_DOCS_URL_RANKFORGE'))   define('FORGE_DOCS_URL_RANKFORGE', 'https://rankforgewp.com');
 if (!defined('FORGE_DOCS_URL_FORMFORGE'))  define('FORGE_DOCS_URL_FORMFORGE', 'https://formforgewp.com');
 if (!defined('FORGE_DOCS_URL_FIELDFORGE')) define('FORGE_DOCS_URL_FIELDFORGE', 'https://fieldforgewp.com');
 if (!defined('FORGE_DOCS_URL_AVAKODE'))    define('FORGE_DOCS_URL_AVAKODE', 'https://avakode.com');
@@ -36,7 +36,7 @@ class Forge_Docs_Link {
     /**
  * Full URL to a docs page on the product landing.
  *
- * @param string $plugin One of langforge|seoforge|formforge|fieldforge|avakode
+ * @param string $plugin One of langforge|rankforge|formforge|fieldforge|avakode
  * @param string $page Optional docs section slug. Empty = /docs/ index.
  * By default slugs resolve under /docs/user-guide/.
  * Known developer-only slugs resolve under /docs/developer-guide/.
@@ -45,7 +45,7 @@ class Forge_Docs_Link {
     public static function url($plugin, $page = '', $args = []) {
         $map = [
             'langforge'  => defined('FORGE_DOCS_URL_LANGFORGE')  ? FORGE_DOCS_URL_LANGFORGE  : '',
-            'seoforge'   => defined('FORGE_DOCS_URL_SEOFORGE')   ? FORGE_DOCS_URL_SEOFORGE   : '',
+            'rankforge'   => defined('FORGE_DOCS_URL_RANKFORGE')   ? FORGE_DOCS_URL_RANKFORGE   : '',
             'formforge'  => defined('FORGE_DOCS_URL_FORMFORGE')  ? FORGE_DOCS_URL_FORMFORGE  : '',
             'fieldforge' => defined('FORGE_DOCS_URL_FIELDFORGE') ? FORGE_DOCS_URL_FIELDFORGE : '',
             'avakode'    => defined('FORGE_DOCS_URL_AVAKODE')    ? FORGE_DOCS_URL_AVAKODE    : '',
@@ -78,7 +78,7 @@ class Forge_Docs_Link {
                 '20-glossary-api' => true,
                 '21-translation-hooks' => true,
             ],
-            'seoforge' => [
+            'rankforge' => [
                 '46-migration-from-yoast' => true,
                 '47-migration-from-rank-math' => true,
                 '48-migration-from-aioseo' => true,
@@ -105,7 +105,7 @@ class Forge_Docs_Link {
  * Inline tooltip pill: question-mark icon with hover description + click
  * through to the docs page on the product landing.
  *
- * @param string $plugin langforge|seoforge|formforge|fieldforge|avakode
+ * @param string $plugin langforge|rankforge|formforge|fieldforge|avakode
  * @param string $page docs slug
  * @param string $title feature title (shown in tooltip heading)
  * @param string $summary one-line description
@@ -258,7 +258,7 @@ class Forge_Docs_Link {
                 top: -10px;
             }
             /* High-specificity selectors so metabox-scoped rules like
- * `.seoforge-metabox .sf-field-header strong { color:#1e293b!important }`
+ * `.rankforge-metabox .sf-field-header strong { color:#1e293b!important }`
  * don't leak into the panel. */
             .forge-tip .forge-tip__panel .forge-tip__title,
             strong.forge-tip__title {
@@ -371,7 +371,7 @@ class Forge_Docs_Link {
         <?php
         $js = trim(ob_get_clean());
 
-        wp_register_style('forge-tip', false);
+        wp_register_style('forge-tip', false, [], '1.0');
         wp_enqueue_style('forge-tip');
         wp_add_inline_style('forge-tip', $css);
 

@@ -119,7 +119,7 @@ class LANGFORGE_Post_Translation {
  * - real front-end page views only — never admin / REST / AJAX / cron, and
  * never the bulk per-post enumerations that legitimately need each post's
  * own URL: feeds and sitemaps (WordPress core's `sitemap` query var and
- * SEO Forge's `seoforge_sitemap`),
+ * Rank Forge's `rankforge_sitemap`),
  * - never while LangForge is itself building a URL (the switcher), so its
  * per-language links keep pointing at their own language.
  * Applies in every language, including the default one: a link to a page in
@@ -137,7 +137,7 @@ class LANGFORGE_Post_Translation {
             || (defined('REST_REQUEST') && REST_REQUEST)
             || (defined('DOING_CRON') && DOING_CRON)
             || !did_action('wp') || is_feed()
-            || get_query_var('sitemap') || get_query_var('seoforge_sitemap')
+            || get_query_var('sitemap') || get_query_var('rankforge_sitemap')
             || get_query_var('lf_hreflang_sitemap')) {
             return null;
         }
@@ -1711,8 +1711,8 @@ CSS
         // Translate ALL text postmeta in ONE batch API call
         $source_meta = get_post_meta($source_id);
         $skip_meta = ['_edit_lock', '_edit_last', '_wp_page_template', '_langforge_language', '_langforge_source_snapshot',
-                       '_langforge_needs_update', '_pingme', '_encloseme', '_seoforge_focus_keyword',
-                       '_seoforge_meta_title', '_seoforge_meta_description', '_seoforge_schema_type',
+                       '_langforge_needs_update', '_pingme', '_encloseme', '_rankforge_focus_keyword',
+                       '_rankforge_meta_title', '_rankforge_meta_description', '_rankforge_schema_type',
                        '_wpml_word_count', '_wpml_media_featured', '_wpml_media_duplicate',
                        '_thumbnail_id', '_wp_attached_file', '_wp_attachment_metadata',
                        '_wp_old_date', '_wp_old_slug'];
@@ -1777,16 +1777,16 @@ CSS
             );
         }
 
-        // Translate SEO meta if SEO Forge is active
-        $seo_title = get_post_meta($source_id, '_seoforge_meta_title', true);
+        // Translate SEO meta if Rank Forge is active
+        $seo_title = get_post_meta($source_id, '_rankforge_meta_title', true);
         if ($seo_title) {
             $seo_title_t = $ai->translate($seo_title, $source_lang, $target_lang, 'SEO meta title');
-            if (!is_wp_error($seo_title_t)) update_post_meta($target_id, '_seoforge_meta_title', $seo_title_t);
+            if (!is_wp_error($seo_title_t)) update_post_meta($target_id, '_rankforge_meta_title', $seo_title_t);
         }
-        $seo_desc = get_post_meta($source_id, '_seoforge_meta_description', true);
+        $seo_desc = get_post_meta($source_id, '_rankforge_meta_description', true);
         if ($seo_desc) {
             $seo_desc_t = $ai->translate($seo_desc, $source_lang, $target_lang, 'SEO meta description');
-            if (!is_wp_error($seo_desc_t)) update_post_meta($target_id, '_seoforge_meta_description', $seo_desc_t);
+            if (!is_wp_error($seo_desc_t)) update_post_meta($target_id, '_rankforge_meta_description', $seo_desc_t);
         }
 
         // a successful re-translate brings the translation back in

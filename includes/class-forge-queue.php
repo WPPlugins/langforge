@@ -2,7 +2,7 @@
 /**
  * Forge Queue — Shared Job Queue for Forge Suite
  *
- * Lightweight background job processor. Shared across LangForge, SEO Forge,
+ * Lightweight background job processor. Shared across LangForge, Rank Forge,
  * Form Forge, and Field Forge. First plugin to load wins (class_exists guard).
  *
  * Features:
@@ -91,7 +91,7 @@ class Forge_Queue {
  *
  * @param string $job_type Job type (must be registered).
  * @param array $payload Job data (stored as JSON).
- * @param string $plugin Plugin slug (langforge, seoforge, formforge, fieldforge).
+ * @param string $plugin Plugin slug (langforge, rankforge, formforge, fieldforge).
  * @param array $opts Optional: delay (seconds), priority (lower = first), max_attempts.
  * @return int|false Job ID or false on failure.
  */
@@ -388,12 +388,12 @@ class Forge_Queue {
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             plugin varchar(20) NOT NULL,
             job_type varchar(50) NOT NULL,
-            payload longtext DEFAULT '',
+            payload longtext NOT NULL,
             status varchar(20) NOT NULL DEFAULT 'pending',
             priority int NOT NULL DEFAULT 10,
             attempts int NOT NULL DEFAULT 0,
             max_attempts int NOT NULL DEFAULT 3,
-            result text DEFAULT '',
+            result text,
             scheduled_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
             started_at datetime DEFAULT NULL,
             completed_at datetime DEFAULT NULL,

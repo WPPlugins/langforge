@@ -12,7 +12,7 @@
  *
  * Design (keystone): entitlement (free|pro|trial) is NOT recomputed here.
  * Each plugin already centralises that in {PREFIX}_License::effective_plan,
- * and those four ladders differ (SEOForge sandbox path, FormForge /
+ * and those four ladders differ (RankForge sandbox path, FormForge /
  * FieldForge local_license_data_plan + {product}_license_status, the LF
  * grace window). Re-implementing them would risk flipping a Pro gate. So the
  * resolver DELEGATES entitlement to {PREFIX}_License::get_plan and layers
@@ -40,7 +40,7 @@ if (!class_exists('Forge_License_Resolver')) {
 class Forge_License_Resolver {
 
     /** The 4 Forge products the resolver knows about. */
-    const PRODUCTS = ['langforge', 'seoforge', 'formforge', 'fieldforge'];
+    const PRODUCTS = ['langforge', 'rankforge', 'formforge', 'fieldforge'];
 
     /** Site-level option holding the single Avakode account binding (FC-63 §2). */
     const BINDING_OPTION = 'forge_account_binding';
@@ -240,8 +240,8 @@ class Forge_License_Resolver {
         switch ($product) {
             case 'langforge':
                 return class_exists('LANGFORGE_License') ? LANGFORGE_License::get_plan() : 'free';
-            case 'seoforge':
-                return class_exists('SEOFORGE_License') ? SEOFORGE_License::get_plan() : 'free';
+            case 'rankforge':
+                return class_exists('RANKFORGE_License') ? RANKFORGE_License::get_plan() : 'free';
             case 'formforge':
                 return class_exists('FORMFORGE_License') ? FORMFORGE_License::instance()->get_plan() : 'free';
             case 'fieldforge':
