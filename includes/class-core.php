@@ -264,6 +264,11 @@ class LANGFORGE_Core {
  * When a visitor clicks a language switcher link but the translation
  * doesn't exist, WordPress shows a 404. WPML redirects to the homepage
  * in that language instead — we replicate this behaviour.
+ *
+ * Fires ONLY when the request explicitly carries a language (URL prefix,
+ * ?lang= query, language host, or the lf_language switch cookie): a dead
+ * bare URL with no language signal must stay a real 404 for visitors and
+ * crawlers alike.
  */
     public function redirect_404_to_home() {
         if (!is_404() || is_admin()) {
@@ -272,8 +277,13 @@ class LANGFORGE_Core {
         if ($this->should_defer_frontend_to_wpml()) {
             return;
         }
-        // Only redirect when a language was explicitly requested
-        if (empty($this->current_language)) {
+        // Only redirect when the REQUEST explicitly carries a language.
+        // detect_language falls back to the site default for signal-less
+        // frontend URLs, so current_language alone can't distinguish
+        // "visitor asked for a language" from "visitor asked for nothing":
+        // gating on it turned every plain 404 into a 302→home soft-404 that
+        // buried the theme's 404 page and polluted crawl results.
+        if (empty($this->current_language) || !$this->request_carries_language()) {
             return;
         }
         // honour the master `Use fallback languages` switch (same
@@ -367,6 +377,39 @@ class LANGFORGE_Core {
 
         wp_safe_redirect($redirect_url, 302);
         exit;
+    }
+
+    /**
+ * Whether the current request explicitly names a language — a URL
+ * prefix, a ?lang= query, a language subdomain / mapped domain, or the
+ * lf_language switch cookie. Gate for the 404→language-home fallback;
+ * the pure predicate lives in LANGFORGE_Url_Helper so it stays
+ * unit-testable.
+ */
+    private function request_carries_language() {
+        $request_uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+        $host        = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
+        $lang_param  = isset($_GET['lang']) ? sanitize_key(wp_unslash($_GET['lang'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only language routing from URL param, no data mutation.
+        $cookie_lang = isset($_COOKIE['lf_language']) ? sanitize_key(wp_unslash($_COOKIE['lf_language'])) : '';
+        $domain_map  = get_option('langforge_domain_map', []);
+
+        // Raw `home` option, NOT home_url: our own filter_home_url
+        // localizes home_url once a language is detected, so on /es/…
+        // requests it returns …/es/ and the prefix strip below would eat the
+        // very language segment this gate is looking for.
+        $raw_home = (string) get_option('home');
+
+        return LANGFORGE_Url_Helper::request_names_language(
+            $this->get_active_languages(),
+            get_option('langforge_url_format', 'directory'),
+            is_array($domain_map) ? $domain_map : [],
+            $host,
+            (string) wp_parse_url($raw_home, PHP_URL_HOST),
+            (string) wp_parse_url($request_uri, PHP_URL_PATH),
+            trim((string) wp_parse_url($raw_home, PHP_URL_PATH), '/'),
+            $lang_param,
+            $cookie_lang
+        );
     }
 
     /**
