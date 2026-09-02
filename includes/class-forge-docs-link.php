@@ -155,10 +155,11 @@ class Forge_Docs_Link {
         self::$styles_printed = true;
 
         // CSS + JS registered through the enqueue API (WordPress.org: no raw
-        // <style>/<script> tags). ob_start captures the existing rules/logic
-        // byte-for-byte so behaviour is unchanged.
-        ob_start();
-        ?>
+        // <style>/<script> tags). Nowdoc rather than an output buffer: the rules
+        // and the logic are literal, so there is no buffer left open for another
+        // component's hook to interleave with. Nowdoc and not heredoc — the JS
+        // below uses $ as an identifier and must not be interpolated.
+        $css = <<<'CSS'
             .forge-tip {
                 position: relative;
                 display: inline-flex;
@@ -282,11 +283,9 @@ class Forge_Docs_Link {
                 font-size: 14px !important;
                 letter-spacing: .02em !important;
             }
-        <?php
-        $css = trim(ob_get_clean());
+CSS;
 
-        ob_start();
-        ?>
+        $js = <<<'JS'
         (function(){
             if (window.__forgeTipsBound) return;
             window.__forgeTipsBound = true;
@@ -368,8 +367,7 @@ class Forge_Docs_Link {
                 if (activeTip) position(activeTip);
             });
         })();
-        <?php
-        $js = trim(ob_get_clean());
+JS;
 
         wp_register_style('forge-tip', false, [], '1.0');
         wp_enqueue_style('forge-tip');

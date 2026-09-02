@@ -76,7 +76,7 @@ class Forge_Support_Link {
         if ($done) return;
         $done = true;
 
-        $url = wp_json_encode(self::url());
+        $url = wp_json_encode(self::url(), JSON_HEX_TAG | JSON_HEX_AMP);
         // Normalise trailing slashes on both sides: WordPress renders the
         // external menu URL without a trailing slash, while self::url keeps
         // one — a strict === would miss and the link would open same-tab.

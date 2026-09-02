@@ -161,7 +161,7 @@ class Forge_Pro_Tip {
   });
 })(jQuery);
 JS;
-        wp_add_inline_script($handle, 'window.ajaxurl=window.ajaxurl||' . wp_json_encode(admin_url('admin-ajax.php')) . ';', 'before');
+        wp_add_inline_script($handle, 'window.ajaxurl=window.ajaxurl||' . wp_json_encode(admin_url('admin-ajax.php'), JSON_HEX_TAG | JSON_HEX_AMP) . ';', 'before');
         wp_add_inline_script($handle, $js);
     }
 

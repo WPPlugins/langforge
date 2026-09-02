@@ -1,0 +1,256 @@
+<?php
+/**
+ * Forge Suite registry — GENERATED, do not edit by hand.
+ * Source: forge-meta products/registry.json (updated 2026-09-02),
+ * generator: forge-meta scripts/gen-plugin-suite-registry.py.
+ * Shared Free-side file (forge-check-shared) — identical in all four plugins.
+ *
+ * The seven tools the hub builder wall and forge-api price from, the
+ * set-discount ladder and the hub URLs. Feeds the shared Forge Suite
+ * admin dashboard: cards, the "N of M tools active" header, the cross-sell.
+ */
+if (!defined('ABSPATH')) exit;
+
+if (!class_exists('Forge_Suite_Registry')) {
+class Forge_Suite_Registry {
+    const UPDATED = '2026-09-02';
+    const HUB_URL = 'https://avakode.com';
+    const LADDER = [2 => 15, 3 => 25, 4 => 35, 5 => 45];
+
+    /** slug => tool. Order = the wall order on avakode.com. */
+    const TOOLS = [
+        'langforge' => [
+            'name'       => 'Lang Forge',
+            'tagline'    => 'AI translation & multilingual sites',
+            'accent'     => '#0EC49E',
+            'site'       => 'https://langforgewp.com',
+            'family'     => 'forge-wp',
+            'status'     => 'live',
+            'file'       => 'langforge/langforge.php',
+            'core_class' => 'LANGFORGE_Core',
+            'admin_page' => 'langforge-settings',
+            'wporg'      => true,
+            'draft'      => false,
+            'plans'      => [
+                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 54],
+                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 114],
+                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 174],
+            ],
+        ],
+        'rankforge' => [
+            'name'       => 'Rank Forge',
+            'tagline'    => 'AI SEO & content optimization',
+            'accent'     => '#FF6B35',
+            'site'       => 'https://rankforgewp.com',
+            'family'     => 'forge-wp',
+            'status'     => 'live',
+            'file'       => 'rankforge/rankforge.php',
+            'core_class' => 'RANKFORGE_Core',
+            'admin_page' => 'rankforge',
+            'wporg'      => true,
+            'draft'      => false,
+            'plans'      => [
+                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 44],
+                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 84],
+                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 184],
+            ],
+        ],
+        'formforge' => [
+            'name'       => 'Form Forge',
+            'tagline'    => 'AI forms, flows & submissions',
+            'accent'     => '#3B82F6',
+            'site'       => 'https://formforgewp.com',
+            'family'     => 'forge-wp',
+            'status'     => 'live',
+            'file'       => 'formforge/formforge.php',
+            'core_class' => 'FORMFORGE_Core',
+            'admin_page' => 'formforge',
+            'wporg'      => true,
+            'draft'      => false,
+            'plans'      => [
+                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 54],
+                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 154],
+                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 224],
+            ],
+        ],
+        'fieldforge' => [
+            'name'       => 'Field Forge',
+            'tagline'    => 'Custom fields + GraphQL',
+            'accent'     => '#F43F5E',
+            'site'       => 'https://fieldforgewp.com',
+            'family'     => 'forge-wp',
+            'status'     => 'live',
+            'file'       => 'fieldforge/fieldforge.php',
+            'core_class' => 'FIELDFORGE_Core',
+            'admin_page' => 'fieldforge',
+            'wporg'      => true,
+            'draft'      => false,
+            'plans'      => [
+                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 40],
+                ['key' => 'professional', 'label' => 'Professional · 10 sites', 'price' => 104],
+                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 174],
+            ],
+        ],
+        'clearwayforge' => [
+            'name'       => 'Clearway Forge',
+            'tagline'    => 'See, sell to & control AI shoppers in WooCommerce',
+            'accent'     => '#06B6D4',
+            'site'       => 'https://clearwayforge.com',
+            'family'     => 'forge-woo',
+            'status'     => 'prelaunch',
+            'file'       => 'clearwayforge/clearwayforge.php',
+            'core_class' => '',
+            'admin_page' => 'ai-channel-settings',
+            'wporg'      => false,
+            'draft'      => false,
+            'plans'      => [
+                ['key' => 'pro', 'label' => 'Pro · 1 store', 'price' => 79],
+                ['key' => 'growth', 'label' => 'Growth · 3 stores', 'price' => 149],
+                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 229],
+            ],
+        ],
+        'profitforge' => [
+            'name'       => 'Profit Forge',
+            'tagline'    => 'Monthly money audit for WooCommerce',
+            'accent'     => '#C98A4B',
+            'site'       => 'https://profit-forge.com',
+            'family'     => 'forge-woo',
+            'status'     => 'prelaunch',
+            'file'       => 'profitforge/profitforge.php',
+            'core_class' => '',
+            'admin_page' => 'profitforge',
+            'wporg'      => false,
+            'draft'      => false,
+            'plans'      => [
+                ['key' => 'pro', 'label' => 'Pro · 1 store', 'price' => 69],
+                ['key' => 'growth', 'label' => 'Growth · 3 stores', 'price' => 129],
+                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 199],
+            ],
+        ],
+        'inclusiveforge' => [
+            'name'       => 'Inclusive Forge',
+            'tagline'    => 'EAA accessibility compliance for EU stores',
+            'accent'     => '#2456D6',
+            'site'       => 'https://inclusiveforge.com',
+            'family'     => 'forge-woo',
+            'status'     => 'prelaunch',
+            'file'       => 'inclusiveforge/inclusiveforge.php',
+            'core_class' => '',
+            'admin_page' => 'inclusiveforge',
+            'wporg'      => false,
+            'draft'      => false,
+            'plans'      => [
+                ['key' => 'companion', 'label' => 'Companion · 1 store', 'price' => 59],
+                ['key' => 'growth', 'label' => 'Companion · 3 stores', 'price' => 109],
+                ['key' => 'agency', 'label' => 'Companion · unlimited', 'price' => 169],
+            ],
+        ],
+    ];
+
+    public static function tools() {
+        return self::TOOLS;
+    }
+
+    public static function slugs() {
+        return array_keys(self::TOOLS);
+    }
+
+    public static function tool($slug) {
+        return isset(self::TOOLS[$slug]) ? self::TOOLS[$slug] + ['slug' => $slug] : null;
+    }
+
+    public static function total() {
+        return count(self::TOOLS);
+    }
+
+    /** Main plugin file exists on disk (installed, active or not). */
+    public static function is_installed($slug) {
+        $tool = self::tool($slug);
+        if (!$tool) return false;
+        $dir = defined('WP_PLUGIN_DIR') ? WP_PLUGIN_DIR : (defined('ABSPATH') ? ABSPATH . 'wp-content/plugins' : '');
+        return $dir !== '' && file_exists(rtrim($dir, '/') . '/' . $tool['file']);
+    }
+
+    /** Legacy cores announce themselves with a *_Core class; the others via active_plugins. */
+    public static function is_active($slug) {
+        $tool = self::tool($slug);
+        if (!$tool) return false;
+        if ($tool['core_class'] !== '') {
+            return class_exists($tool['core_class']);
+        }
+        $active = function_exists('get_option') ? (array) get_option('active_plugins', []) : [];
+        if (function_exists('get_site_option') && function_exists('is_multisite') && is_multisite()) {
+            $active = array_merge($active, array_keys((array) get_site_option('active_sitewide_plugins', [])));
+        }
+        return in_array($tool['file'], $active, true);
+    }
+
+    public static function active_count() {
+        $n = 0;
+        foreach (self::slugs() as $slug) {
+            if (self::is_active($slug)) $n++;
+        }
+        return $n;
+    }
+
+    /** Tools with no plugin on this site — what the builder can still sell here. */
+    public static function missing_slugs() {
+        return array_values(array_filter(self::slugs(), function ($slug) {
+            return !self::is_installed($slug);
+        }));
+    }
+
+    /** Set-discount percent for N tools in one checkout (0 for a single tool). */
+    public static function ladder_percent($count) {
+        $count = (int) $count;
+        $pct = 0;
+        foreach (self::LADDER as $n => $p) {
+            if ($count >= $n) $pct = $p;
+        }
+        return $count >= 2 ? $pct : 0;
+    }
+
+    public static function ladder_max_percent() {
+        return self::LADDER ? max(self::LADDER) : 0;
+    }
+
+    /** The hub base URL; FORGE_AVAKODE_URL (wp-config) overrides for staging/dev. */
+    public static function hub_url($path = '') {
+        $base = defined('FORGE_AVAKODE_URL') && FORGE_AVAKODE_URL ? rtrim((string) FORGE_AVAKODE_URL, '/') : self::HUB_URL;
+        return $base . ($path !== '' ? '/' . ltrim($path, '/') : '');
+    }
+
+    /** Cheapest plan of a tool — the builder preselection for "add this tool". */
+    public static function starter_plan($slug) {
+        $tool = self::tool($slug);
+        if (!$tool || empty($tool['plans'])) return null;
+        $plans = $tool['plans'];
+        usort($plans, function ($a, $b) { return $a['price'] <=> $b['price']; });
+        return $plans[0]['key'];
+    }
+
+    /**
+ * Checkout link on the hub. $set = [slug => plan]; an empty set opens the
+ * builder wall itself. Same ?set= grammar the wall's JS produces.
+ */
+    public static function builder_url(array $set = []) {
+        $pairs = [];
+        foreach ($set as $slug => $plan) {
+            if (!isset(self::TOOLS[$slug]) || $plan === null || $plan === '') continue;
+            $pairs[] = $slug . ':' . $plan;
+        }
+        if (!$pairs) return self::hub_url('/#builder');
+        return self::hub_url('/pricing/?set=' . implode(',', $pairs));
+    }
+
+    /** Builder link preselecting every tool missing on this site at its starter plan. */
+    public static function builder_url_for_missing() {
+        $set = [];
+        foreach (self::missing_slugs() as $slug) {
+            $plan = self::starter_plan($slug);
+            if ($plan) $set[$slug] = $plan;
+        }
+        return self::builder_url($set);
+    }
+}
+}
