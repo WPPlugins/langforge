@@ -39,8 +39,15 @@ if (!class_exists('Forge_License_Resolver')) {
 
 class Forge_License_Resolver {
 
-    /** The 4 Forge products the resolver knows about. */
-    const PRODUCTS = ['langforge', 'rankforge', 'formforge', 'fieldforge'];
+    /**
+ * The Forge products the resolver knows about — all eight WordPress
+ * plugins. Until 2026-09-06 this held only the legacy four, so resolve
+ * rewrote 'guardforge'/'flowforge'/'velocityforge'/'draftforge' to
+ * 'langforge' and answered with LangForge's plan: on a licensed Guard
+ * Forge site credits_visible came back false and the shared credits
+ * widget offered "Start free trial" to a paying customer.
+ */
+    const PRODUCTS = ['langforge', 'rankforge', 'formforge', 'fieldforge', 'guardforge', 'flowforge', 'velocityforge', 'draftforge'];
 
     /** Site-level option holding the single Avakode account binding (FC-63 §2). */
     const BINDING_OPTION = 'forge_account_binding';
@@ -246,6 +253,14 @@ class Forge_License_Resolver {
                 return class_exists('FORMFORGE_License') ? FORMFORGE_License::instance()->get_plan() : 'free';
             case 'fieldforge':
                 return class_exists('FIELDFORGE_License') ? FIELDFORGE_License::instance()->get_plan() : 'free';
+            case 'guardforge':
+                return class_exists('GUARDFORGE_License') ? GUARDFORGE_License::instance()->get_plan() : 'free';
+            case 'flowforge':
+                return class_exists('FLOWFORGE_License') ? FLOWFORGE_License::instance()->get_plan() : 'free';
+            case 'velocityforge':
+                return class_exists('VELOCITYFORGE_License') ? VELOCITYFORGE_License::instance()->get_plan() : 'free';
+            case 'draftforge':
+                return class_exists('DRAFTFORGE_License') ? DRAFTFORGE_License::instance()->get_plan() : 'free';
         }
         return 'free';
     }

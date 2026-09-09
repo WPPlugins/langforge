@@ -191,8 +191,10 @@ class LANGFORGE_License {
     }
 
     private function allows_local_license_expiration_override() {
-        return (defined('FORGE_SKIP_LICENSE_REVALIDATION') && FORGE_SKIP_LICENSE_REVALIDATION)
-            || (defined('WP_FS__DEV_MODE') && WP_FS__DEV_MODE);
+        // WP_FS__DEV_MODE used to count here too — it was the Freemius SDK's
+        // own dev switch, and the SDK is gone. Our constant is the only one
+        // that grants a local expiry override now.
+        return defined('FORGE_SKIP_LICENSE_REVALIDATION') && FORGE_SKIP_LICENSE_REVALIDATION;
     }
 
     private function has_worker_trial() {

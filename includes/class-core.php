@@ -2417,7 +2417,7 @@ class LANGFORGE_Core {
         
         // Translations table
         $table_translations = $wpdb->prefix . 'langforge_translations';
-        $sql_translations = "CREATE TABLE IF NOT EXISTS $table_translations (
+        $sql_translations = "CREATE TABLE $table_translations (
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             element_id bigint(20) unsigned NOT NULL,
             element_type varchar(60) NOT NULL DEFAULT 'post',
@@ -2432,7 +2432,7 @@ class LANGFORGE_Core {
         
         // Strings table
         $table_strings = $wpdb->prefix . 'langforge_strings';
-        $sql_strings = "CREATE TABLE IF NOT EXISTS $table_strings (
+        $sql_strings = "CREATE TABLE $table_strings (
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             string_domain varchar(160) NOT NULL DEFAULT 'default',
             string_name varchar(160) NOT NULL,

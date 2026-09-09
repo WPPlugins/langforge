@@ -39,7 +39,7 @@ class LANGFORGE_Glossary {
         $table = $wpdb->prefix . 'langforge_glossary';
         $charset_collate = $wpdb->get_charset_collate();
 
-        $sql = "CREATE TABLE IF NOT EXISTS $table (
+        $sql = "CREATE TABLE $table (
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             source_term varchar(255) NOT NULL,
             translated_term varchar(255) NOT NULL DEFAULT '',

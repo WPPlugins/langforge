@@ -17,6 +17,14 @@ if (false) {
 
 class LANGFORGE_Post_Translation {
 
+    /**
+ * Seconds to wait before the first queued machine translation fires, and
+ * the gap between consecutive ones in the same run. Ten languages must not
+ * all hit the translation API in the same second.
+ */
+    const MT_QUEUE_DELAY   = 30;
+    const MT_QUEUE_STAGGER = 15;
+
     private static $instance = null;
     // Reentrancy guard for the permalink-to-current-language remap: set while we
     // call get_permalink on a sibling translation, so that nested call falls
@@ -67,6 +75,18 @@ class LANGFORGE_Post_Translation {
         
         // Clean up translation records when post is deleted
         add_action('before_delete_post', [$this, 'delete_translation_record']);
+
+
+
+        // Entry point sibling Forge plugins call to hand a post over for
+        // translation: do_action('langforge/translate_post', (int) $post_id,
+        // array $context). ContentForge fires it after it publishes a draft.
+        add_action('langforge/translate_post', [$this, 'handle_translate_post'], 10, 2);
+
+        // Emitter for langforge/translation_published. One hook covers the
+        // manual editor, the AI path, the bulk path and the frontend editor,
+        // because every one of them ends in a post moving into 'publish'.
+        add_action('transition_post_status', [$this, 'maybe_emit_translation_published'], 10, 3);
     }
     
     /**
@@ -1291,26 +1311,38 @@ CSS
         $this->invalidate_all_cache();
     }
     
-    // AJAX: Create translation
-    public function ajax_create_translation() {
-        check_ajax_referer('langforge_admin_nonce', 'nonce');
-
-        $post_id = intval($_POST['post_id'] ?? 0);
-        if (!$post_id || !current_user_can('edit_post', $post_id)) {
-            wp_send_json_error(['message' => __('Forbidden', 'langforge')], 403);
+    /**
+ * Create a translation draft of $post_id in $target_lang.
+ *
+ * The whole creation routine that used to live inline in
+ * ajax_create_translation: insert the draft, set its language, link it
+ * into the source's translation group, run the LearnDash relationship
+ * mapper, copy meta / Elementor data / featured image / taxonomies, take
+ * the Content Diff snapshot and fire `langforge_translation_created`.
+ *
+ * Authentication is deliberately NOT part of this method — every caller
+ * owns its own capability check. The AJAX handler keeps the nonce +
+ * `edit_post` + require_language_available gate; cron / queue / sibling
+ * plugin callers reach this method after their own gate.
+ *
+ * @since 2.0.0
+ * @param int $post_id Source post to translate from.
+ * @param string $target_lang Target language code (already validated).
+ * @param int $author_id Post author for the new draft. 0 (default)
+ * keeps the historical behaviour and uses
+ * get_current_user_id, so a cron or queue
+ * caller with no current user can pass an
+ * explicit author instead.
+ * @return int|WP_Error New post ID, or WP_Error on failure.
+ */
+    public function create_translation( int $post_id, string $target_lang, int $author_id = 0 ) {
+        if ($author_id <= 0) {
+            $author_id = get_current_user_id();
         }
-
-        $target_lang = sanitize_text_field(wp_unslash($_POST['language'] ?? ''));
-        if ($err = $this->require_language_available($target_lang)) {
-            wp_send_json_error(['message' => $err->get_error_message()], 403);
-        }
-        
         $original_post = get_post($post_id);
         if (!$original_post) {
-            wp_send_json_error(['message' => __('Original post not found', 'langforge')]);
+            return new WP_Error('post_not_found', __('Original post not found', 'langforge'));
         }
-        
-        $url_format = get_option('langforge_url_format', 'directory');
         
         // Create new post
         $new_post_data = [
@@ -1319,7 +1351,7 @@ CSS
             'post_excerpt' => $original_post->post_excerpt,
             'post_status' => 'draft',
             'post_type' => $original_post->post_type,
-            'post_author' => get_current_user_id(),
+            'post_author' => $author_id,
         ];
         
         // For both formats, use same slug - WP will auto-suffix if conflict exists
@@ -1330,7 +1362,7 @@ CSS
         $new_post_id = wp_insert_post($new_post_data);
         
         if (is_wp_error($new_post_id)) {
-            wp_send_json_error(['message' => $new_post_id->get_error_message()]);
+            return $new_post_id;
         }
         
         // Set language and link translations
@@ -1423,6 +1455,27 @@ CSS
 
         // Fire action for integrations (WooCommerce, Elementor, etc.)
         do_action('langforge_translation_created', $post_id, $new_post_id, $target_lang); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- intentional ACF/WPML/core compatibility
+        return $new_post_id;
+    }
+
+    // AJAX: Create translation
+    public function ajax_create_translation() {
+        check_ajax_referer('langforge_admin_nonce', 'nonce');
+
+        $post_id = intval($_POST['post_id'] ?? 0);
+        if (!$post_id || !current_user_can('edit_post', $post_id)) {
+            wp_send_json_error(['message' => __('Forbidden', 'langforge')], 403);
+        }
+
+        $target_lang = sanitize_text_field(wp_unslash($_POST['language'] ?? ''));
+        if ($err = $this->require_language_available($target_lang)) {
+            wp_send_json_error(['message' => $err->get_error_message()], 403);
+        }
+
+        $new_post_id = $this->create_translation($post_id, $target_lang);
+        if (is_wp_error($new_post_id)) {
+            wp_send_json_error(['message' => $new_post_id->get_error_message()]);
+        }
 
         wp_send_json_success([
             'post_id' => $new_post_id,
@@ -1431,6 +1484,269 @@ CSS
         ]);
     }
     
+    /**
+ * The source post of $post_id inside its translation group, or 0 when
+ * $post_id is not a translation.
+ *
+ * "Source" is the post in the group that carries the site's default
+ * language. A post that IS that post gets 0 back — it is the original, not
+ * a translation of anything. Used by the langforge/translate_post entry
+ * point (never translate a translation) and by the
+ * langforge/translation_published emitter.
+ *
+ * @since 2.0.0
+ * @param int $post_id
+ * @return int Source post ID, or 0.
+ */
+    public function get_source_post_id($post_id) {
+        $post_id = (int) $post_id;
+        if ($post_id <= 0) {
+            return 0;
+        }
+
+        $translations = $this->get_translations($post_id);
+        if (empty($translations) || !is_array($translations)) {
+            return 0;
+        }
+
+        $default_lang = LANGFORGE_Core::instance()->get_default_language();
+        $source_id = isset($translations[$default_lang]) ? (int) $translations[$default_lang] : 0;
+
+        return ($source_id > 0 && $source_id !== $post_id) ? $source_id : 0;
+    }
+
+    /**
+ * PUBLIC API — listener for do_action('langforge/translate_post', int $post_id, array $context).
+ *
+ * The entry point sibling Forge plugins (ContentForge today) call to hand
+ * a post over to LangForge. For every active language other than the
+ * post's own it creates a linked draft — unless a translation already
+ * exists, which is left untouched — and queues the machine translation of
+ * each draft it created.
+ *
+ * Free-only sites: nothing hooks langforge_cron_translate_post, so the
+ * scheduled events fire into an empty hook. The linked drafts are created
+ * and stay untranslated. No fatal, no warning, no credits.
+ *
+ * Idempotent: existing translations are never duplicated, and a draft is
+ * queued at most once (see queue_machine_translation).
+ *
+ * $context is caller-supplied and NOT trusted — it is carried for logging
+ * and future routing only, never used to pick a language or a post.
+ *
+ * @since 2.0.0
+ * @param int $post_id
+ * @param array $context Free-form caller context, e.g. ['source' => 'contentforge'].
+ * @return void
+ */
+    public function handle_translate_post($post_id, $context = []) {
+        $post_id = (int) $post_id;
+        if ($post_id <= 0) {
+            return;
+        }
+        if (!is_array($context)) {
+            $context = [];
+        }
+
+        // Never on autosaves or revisions.
+        if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+            return;
+        }
+        if (wp_is_post_revision($post_id) || wp_is_post_autosave($post_id)) {
+            return;
+        }
+
+        $post = get_post($post_id);
+        if (!$post || empty($post->ID)) {
+            return;
+        }
+        if (in_array($post->post_status, ['trash', 'auto-draft'], true)) {
+            return;
+        }
+        if ($post->post_type === 'revision') {
+            return;
+        }
+
+        // A post type LangForge does not translate is a no-op, not an error.
+        $translatable = (array) LANGFORGE_Core::get_translatable_post_types();
+        if (!in_array($post->post_type, $translatable, true)) {
+            return;
+        }
+
+        // Do not translate a translation.
+        if ($this->get_source_post_id($post_id) > 0) {
+            return;
+        }
+
+        $core = LANGFORGE_Core::instance();
+
+        $source_lang = (string) get_post_meta($post_id, '_langforge_language', true);
+        if ($source_lang === '') {
+            $source_lang = (string) $core->get_default_language();
+        }
+
+        $queued = 0;
+        foreach (array_keys((array) $core->get_active_languages()) as $target_lang) {
+            $target_lang = (string) $target_lang;
+            if ($target_lang === '' || $target_lang === $source_lang) {
+                continue;
+            }
+
+            // Already translated → leave it alone.
+            if ($this->get_translation($post_id, $target_lang)) {
+                continue;
+            }
+
+            $target_id = $this->create_translation($post_id, $target_lang);
+            if (is_wp_error($target_id) || !$target_id) {
+                continue;
+            }
+
+            $this->queue_machine_translation($post_id, (int) $target_id, $source_lang, $target_lang, $queued);
+            $queued++;
+        }
+    }
+
+    /**
+ * Queue the machine translation of one freshly created draft.
+ *
+ * Schedules langforge_cron_translate_post with exactly the four arguments
+ * LANGFORGE_Bulk_Actions::cron_translate_single_post is hooked for:
+ * ($source_id, $target_id, $source_lang, $target_lang). Free-only sites
+ * have no listener on that hook — the event fires into nothing.
+ *
+ * Events are staggered so ten languages do not all fire in the same
+ * second and stampede the translation API.
+ *
+ * @since 2.0.0
+ * @param int $source_id
+ * @param int $target_id
+ * @param string $source_lang
+ * @param string $target_lang
+ * @param int $index Position in this run, used for the stagger.
+ * @return bool Whether an event was scheduled.
+ */
+    protected function queue_machine_translation($source_id, $target_id, $source_lang, $target_lang, $index = 0) {
+        $source_id   = (int) $source_id;
+        $target_id   = (int) $target_id;
+        $source_lang = (string) $source_lang;
+        $target_lang = (string) $target_lang;
+
+        if ($source_id <= 0 || $target_id <= 0 || $source_lang === '' || $target_lang === '') {
+            return false;
+        }
+
+        // One queue attempt per draft. wp_schedule_single_event already
+        // refuses a duplicate hook+args pair inside its ten-minute window; the
+        // meta keeps the guarantee outside it too, so a second
+        // langforge/translate_post for the same post can never spend credits
+        // on work that is already queued.
+        if (get_post_meta($target_id, '_langforge_mt_queued', true)) {
+            return false;
+        }
+
+        $timestamp = time() + self::MT_QUEUE_DELAY + ($index * self::MT_QUEUE_STAGGER);
+
+        $scheduled = wp_schedule_single_event(
+            $timestamp,
+            'langforge_cron_translate_post',
+            [$source_id, $target_id, $source_lang, $target_lang]
+        );
+
+        if ($scheduled === false) {
+            return false;
+        }
+
+        update_post_meta($target_id, '_langforge_mt_queued', time());
+
+        return true;
+    }
+
+    /**
+ * PUBLIC API emitter — do_action('langforge/translation_published',
+ * (int) $post_id, (string) $lang, (int) $source_post_id, (string) $source).
+ *
+ * Hooked on transition_post_status rather than instrumented into every
+ * path that can publish a translation. The manual editor, the AI path, the
+ * bulk path and the frontend editor all finish by moving a post into
+ * 'publish', so one hook catches all four and none of them can drift.
+ *
+ * Fires only when the post moves INTO 'publish' from something else, has a
+ * _langforge_language meta, and has a source post in its translation group
+ * that is not itself. Publishing the source fires nothing; re-saving an
+ * already-published translation fires nothing.
+ *
+ * @since 2.0.0
+ * @param string $new_status
+ * @param string $old_status
+ * @param WP_Post $post
+ * @return void
+ */
+    public function maybe_emit_translation_published($new_status, $old_status, $post) {
+        if ($new_status !== 'publish' || $old_status === 'publish') {
+            return;
+        }
+        if (!is_object($post) || empty($post->ID)) {
+            return;
+        }
+
+        // Revisions, autosaves and auto-drafts never count as a publication.
+        if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+            return;
+        }
+        if (!empty($post->post_type) && in_array($post->post_type, ['revision', 'nav_menu_item'], true)) {
+            return;
+        }
+
+        $post_id = (int) $post->ID;
+        if (wp_is_post_revision($post_id) || wp_is_post_autosave($post_id)) {
+            return;
+        }
+
+        // No language meta → not a LangForge-managed post.
+        $lang = (string) get_post_meta($post_id, '_langforge_language', true);
+        if ($lang === '') {
+            return;
+        }
+
+        // No source in the group (or the source IS this post) → this is an
+        // original, not a translation.
+        $source_post_id = $this->get_source_post_id($post_id);
+        if ($source_post_id <= 0) {
+            return;
+        }
+
+        do_action(
+            'langforge/translation_published',
+            $post_id,
+            $lang,
+            $source_post_id,
+            $this->detect_publish_source($post_id)
+        );
+    }
+
+    /**
+ * What produced the translation being published: 'manual', 'ai', 'bulk',
+ * or 'unknown'.
+ *
+ * The only signal the plugin records today is the LANGFORGE_BULK_TRANSLATING
+ * constant the bulk path defines for the duration of its request. Anything
+ * else reports 'unknown' — a guess would be worse than an honest gap,
+ * because the consumer (FlowForge) routes on this value. Enriching it is a
+ * one-line change here once the AI / manual paths stamp a marker.
+ *
+ * @since 2.0.0
+ * @param int $post_id
+ * @return string
+ */
+    protected function detect_publish_source($post_id) {
+        if (defined('LANGFORGE_BULK_TRANSLATING') && LANGFORGE_BULK_TRANSLATING) {
+            return 'bulk';
+        }
+
+        return 'unknown';
+    }
+
     // AJAX: Link existing translation
     public function ajax_link_translation() {
         check_ajax_referer('langforge_admin_nonce', 'nonce');

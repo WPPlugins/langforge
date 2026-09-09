@@ -25,6 +25,13 @@ class Forge_Email_Template {
             'rankforge'   => ['label' => 'Rank Forge',     'accent' => '#FF6B35', 'subtle' => '#FFF7ED', 'on_accent' => '#FFFFFF'],
             'formforge'  => ['label' => 'Form Forge',    'accent' => '#3B82F6', 'subtle' => '#EFF6FF', 'on_accent' => '#FFFFFF'],
             'fieldforge' => ['label' => 'Field Forge',   'accent' => '#F43F5E', 'subtle' => '#FFF1F2', 'on_accent' => '#FFFFFF'],
+            // The four unpaused products, 2026-09-03. Without an entry here a
+            // product's mail silently falls back to the Avakode palette, which
+            // is how it reads as someone else's e-mail.
+            'guardforge'   => ['label' => 'Guard Forge',   'accent' => '#2ABE55', 'subtle' => '#EBFCED', 'on_accent' => '#1A1A2E'],
+            'velocityforge'   => ['label' => 'Velocity Forge',   'accent' => '#A2C700', 'subtle' => '#F3FAE5', 'on_accent' => '#1A1A2E'],
+            'draftforge' => ['label' => 'Draft Forge', 'accent' => '#0D9296', 'subtle' => '#EDFAFA', 'on_accent' => '#FFFFFF'],
+            'flowforge'    => ['label' => 'Flow Forge',    'accent' => '#DA76BB', 'subtle' => '#FFF3FA', 'on_accent' => '#1A1A2E'],
         ];
     }
 

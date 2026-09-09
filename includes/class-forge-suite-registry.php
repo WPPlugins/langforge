@@ -1,7 +1,7 @@
 <?php
 /**
  * Forge Suite registry — GENERATED, do not edit by hand.
- * Source: forge-meta products/registry.json (updated 2026-09-02),
+ * Source: forge-meta products/registry.json (updated 2026-09-04),
  * generator: forge-meta scripts/gen-plugin-suite-registry.py.
  * Shared Free-side file (forge-check-shared) — identical in all four plugins.
  *
@@ -13,9 +13,9 @@ if (!defined('ABSPATH')) exit;
 
 if (!class_exists('Forge_Suite_Registry')) {
 class Forge_Suite_Registry {
-    const UPDATED = '2026-09-02';
+    const UPDATED = '2026-09-04';
     const HUB_URL = 'https://avakode.com';
-    const LADDER = [2 => 15, 3 => 25, 4 => 35, 5 => 45];
+    const LADDER = [2 => 15, 3 => 25, 4 => 35];
 
     /** slug => tool. Order = the wall order on avakode.com. */
     const TOOLS = [
@@ -91,16 +91,88 @@ class Forge_Suite_Registry {
                 ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 174],
             ],
         ],
+        'guardforge' => [
+            'name'       => 'Guard Forge',
+            'tagline'    => 'WordPress security & threat defence',
+            'accent'     => '#2ABE55',
+            'site'       => 'https://guardforgewp.com',
+            'family'     => 'forge-wp',
+            'status'     => 'live',
+            'file'       => 'guardforge/guardforge.php',
+            'core_class' => 'GUARDFORGE_Core',
+            'admin_page' => 'guardforge',
+            'wporg'      => true,
+            'draft'      => false,
+            'plans'      => [
+                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 59],
+                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 129],
+                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 219],
+            ],
+        ],
+        'velocityforge' => [
+            'name'       => 'Velocity Forge',
+            'tagline'    => 'Core Web Vitals, safely',
+            'accent'     => '#A2C700',
+            'site'       => 'https://velocityforgewp.com',
+            'family'     => 'forge-wp',
+            'status'     => 'live',
+            'file'       => 'velocityforge/velocityforge.php',
+            'core_class' => 'VELOCITYFORGE_Core',
+            'admin_page' => 'velocityforge',
+            'wporg'      => true,
+            'draft'      => false,
+            'plans'      => [
+                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 49],
+                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 109],
+                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 189],
+            ],
+        ],
+        'draftforge' => [
+            'name'       => 'Draft Forge',
+            'tagline'    => 'AI drafts, on your schedule',
+            'accent'     => '#0D9296',
+            'site'       => 'https://draftforgewp.com',
+            'family'     => 'forge-wp',
+            'status'     => 'live',
+            'file'       => 'draftforge/draftforge.php',
+            'core_class' => 'DRAFTFORGE_Core',
+            'admin_page' => 'draftforge',
+            'wporg'      => true,
+            'draft'      => false,
+            'plans'      => [
+                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 39],
+                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 89],
+                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 159],
+            ],
+        ],
+        'flowforge' => [
+            'name'       => 'Flow Forge',
+            'tagline'    => 'Automation that runs in your site',
+            'accent'     => '#DA76BB',
+            'site'       => 'https://flowforgewp.com',
+            'family'     => 'forge-wp',
+            'status'     => 'live',
+            'file'       => 'flowforge/flowforge.php',
+            'core_class' => 'FLOWFORGE_Core',
+            'admin_page' => 'flowforge',
+            'wporg'      => true,
+            'draft'      => false,
+            'plans'      => [
+                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 49],
+                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 119],
+                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 199],
+            ],
+        ],
         'clearwayforge' => [
             'name'       => 'Clearway Forge',
             'tagline'    => 'See, sell to & control AI shoppers in WooCommerce',
             'accent'     => '#06B6D4',
             'site'       => 'https://clearwayforge.com',
             'family'     => 'forge-woo',
-            'status'     => 'prelaunch',
+            'status'     => 'live',
             'file'       => 'clearwayforge/clearwayforge.php',
             'core_class' => '',
-            'admin_page' => 'ai-channel-settings',
+            'admin_page' => 'ai-channel',
             'wporg'      => false,
             'draft'      => false,
             'plans'      => [
@@ -115,10 +187,10 @@ class Forge_Suite_Registry {
             'accent'     => '#C98A4B',
             'site'       => 'https://profit-forge.com',
             'family'     => 'forge-woo',
-            'status'     => 'prelaunch',
+            'status'     => 'live',
             'file'       => 'profitforge/profitforge.php',
             'core_class' => '',
-            'admin_page' => 'profitforge',
+            'admin_page' => 'pforge-report',
             'wporg'      => false,
             'draft'      => false,
             'plans'      => [
@@ -133,7 +205,7 @@ class Forge_Suite_Registry {
             'accent'     => '#2456D6',
             'site'       => 'https://inclusiveforge.com',
             'family'     => 'forge-woo',
-            'status'     => 'prelaunch',
+            'status'     => 'live',
             'file'       => 'inclusiveforge/inclusiveforge.php',
             'core_class' => '',
             'admin_page' => 'inclusiveforge',

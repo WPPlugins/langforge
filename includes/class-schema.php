@@ -41,7 +41,7 @@ class LANGFORGE_Schema {
     }
 
     /**
- * Idempotent migration runner. Each step is `CREATE TABLE IF NOT EXISTS`
+ * Idempotent migration runner. Each step is `CREATE TABLE`
  * + `dbDelta`, so repeated runs are safe — a cold install on activation
  * and a warm bump-from-update both end up with the same schema.
  *

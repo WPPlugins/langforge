@@ -48,6 +48,12 @@ class Forge_Docs_Link {
             'rankforge'   => defined('FORGE_DOCS_URL_RANKFORGE')   ? FORGE_DOCS_URL_RANKFORGE   : '',
             'formforge'  => defined('FORGE_DOCS_URL_FORMFORGE')  ? FORGE_DOCS_URL_FORMFORGE  : '',
             'fieldforge' => defined('FORGE_DOCS_URL_FIELDFORGE') ? FORGE_DOCS_URL_FIELDFORGE : '',
+            // The four newer products define FORGE_DOCS_<PRODUCT> (a /docs/ URL,
+            // not a site root) in their main plugin file.
+            'guardforge' => defined('FORGE_DOCS_GUARDFORGE') ? FORGE_DOCS_GUARDFORGE : '',
+            'flowforge'  => defined('FORGE_DOCS_FLOWFORGE')  ? FORGE_DOCS_FLOWFORGE  : '',
+            'velocityforge' => defined('FORGE_DOCS_VELOCITYFORGE') ? FORGE_DOCS_VELOCITYFORGE : '',
+            'draftforge' => defined('FORGE_DOCS_DRAFTFORGE') ? FORGE_DOCS_DRAFTFORGE : '',
             'avakode'    => defined('FORGE_DOCS_URL_AVAKODE')    ? FORGE_DOCS_URL_AVAKODE    : '',
         ];
         $base = rtrim($map[$plugin] ?? '', '/');

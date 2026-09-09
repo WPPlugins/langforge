@@ -384,15 +384,15 @@ class Forge_Queue {
         global $wpdb;
         $charset = $wpdb->get_charset_collate();
 
-        $sql = "CREATE TABLE IF NOT EXISTS {$this->table} (
+        $sql = "CREATE TABLE {$this->table} (
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             plugin varchar(20) NOT NULL,
             job_type varchar(50) NOT NULL,
             payload longtext NOT NULL,
             status varchar(20) NOT NULL DEFAULT 'pending',
-            priority int NOT NULL DEFAULT 10,
-            attempts int NOT NULL DEFAULT 0,
-            max_attempts int NOT NULL DEFAULT 3,
+            priority int(11) NOT NULL DEFAULT 10,
+            attempts int(11) NOT NULL DEFAULT 0,
+            max_attempts int(11) NOT NULL DEFAULT 3,
             result text,
             scheduled_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
             started_at datetime DEFAULT NULL,

@@ -288,7 +288,7 @@ class LANGFORGE_License_Admin {
             <?php if (class_exists('Forge_Wporg_Disabled_Connect')) { Forge_Wporg_Disabled_Connect::render_button('langforge', '#0EC49E', 'license'); } ?>
 
             <!-- Get Pro (shown only when the Pro add-on isn't installed yet) -->
-            <?php if ($is_free && !(function_exists('langforge_freemius') && langforge_freemius())) : ?>
+            <?php if ($is_free && !class_exists('LANGFORGE_Pro_Loader')) : ?>
                 <div class="lf-card" style="border-left:4px solid #0EC49E;background:#f0fdf9;">
                     <h2><?php esc_html_e('Install Lang Forge Pro to activate your license', 'langforge'); ?></h2>
                     <p style="color:#475569;font-size:14px;margin-bottom:16px;"><?php esc_html_e('Pro features and license activation live in the Lang Forge Pro add-on. Install Pro, then connect this site to your Avakode account — your license activates automatically.', 'langforge'); ?></p>
