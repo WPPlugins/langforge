@@ -16,7 +16,8 @@
  * - delete user_meta keys with the langforge_ / _langforge_ prefix (+ the one
  * known legacy lf_ key by exact match).
  *
- * Skip everything if:
+ * Skip everything EXCEPT the credential options (langforge_license_data and its
+ * legacy lf_license_data twin, deleted first and unconditionally) if:
  * - LANGFORGE_KEEP_DATA_ON_UNINSTALL constant is defined (set in wp-config.php
  * by ops folks who want to preserve translation data across reinstall).
  * - lf_keep_data_on_uninstall option is truthy (set via a future toggle in
@@ -29,6 +30,39 @@
 // missing we're being included by something else — refuse to drop anything.
 if (!defined('WP_UNINSTALL_PLUGIN')) {
     exit;
+}
+
+
+// 0. ALWAYS: credential material, whatever the operator's data preference.
+
+// langforge_license_data holds the licence key and the encrypted per-site
+// Worker token (Forge_Wporg_Disabled_Connect::save_license). Keep-data is meant to preserve
+// translations across a reinstall, not secrets: a token the removed plugin can
+// no longer use still travels with every backup, export and staging clone.
+// Same rule guard-forge/plugin/uninstall.php states for its TOTP table.
+
+foreach (['langforge_license_data', 'lf_license_data'] as $langforge_credential) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- LANGFORGE_ established prefix
+    delete_option($langforge_credential);
+    delete_site_option($langforge_credential); // multisite: drop any network-stored copy
+}
+
+// Above the opt-in gate on purpose: that preference is about keeping THIS
+// product's content, and the helper only acts when no Forge product is left
+// to own the rows — below the gate, a site that kept its data would keep two
+// recurring cron events with no code behind them for good.
+
+// Shared Forge queue — removed only when this was the last Forge product here
+
+// The queue is the whole suite's, so the shared helper that owns it decides:
+// it counts the Forge products still on this site and leaves everything —
+// table, cron hooks, DB version — standing for the first neighbour it finds.
+// A sibling may already have loaded an older copy of the class that predates
+// the helper, and that is itself a neighbour still here.
+if ( ! class_exists( 'Forge_Queue' ) ) {
+    require_once __DIR__ . '/includes/class-forge-queue.php';
+}
+if ( method_exists( 'Forge_Queue', 'uninstall_shared_queue' ) ) {
+    Forge_Queue::uninstall_shared_queue( 'langforge' );
 }
 
 // Honor opt-out: constant takes precedence (ops-friendly), then option.

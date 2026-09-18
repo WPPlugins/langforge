@@ -326,11 +326,12 @@ class LANGFORGE_License {
         );
 
         printf(
-            '<div class="forge-upgrade-notice" id="lf-upgrade-notice" style="border-left:4px solid #0EC49E;background:#ECFDF5;border-radius:0 12px 12px 0;padding:14px 18px;margin:5px 0 15px;display:flex;align-items:center;justify-content:space-between;gap:12px;"><p style="margin:0;font-size:14px;color:#1e293b;flex:1;">%s <a href="%s" target="_blank" style="color:#0EC49E;font-weight:600;">%s</a></p><button type="button" class="lf-dismiss-upgrade" data-nonce="%s" style="display:inline-flex;align-items:center;justify-content:center;background:#f8fafc;border:1px solid #e2e8f0;color:#94a3b8;cursor:pointer;padding:0;width:28px;height:28px;border-radius:8px;flex-shrink:0;transition:all 0.15s;" title="Dismiss"><span class="dashicons dashicons-no-alt" style="font-size:18px;width:18px;height:18px;"></span></button></div>',
+            '<div class="forge-upgrade-notice" id="lf-upgrade-notice" style="border-left:4px solid #0EC49E;background:#ECFDF5;border-radius:0 12px 12px 0;padding:14px 18px;margin:5px 0 15px;display:flex;align-items:center;justify-content:space-between;gap:12px;"><p style="margin:0;font-size:14px;color:#1e293b;flex:1;">%s <a href="%s" target="_blank" style="color:#0EC49E;font-weight:600;">%s</a></p><button type="button" class="lf-dismiss-upgrade" data-nonce="%s" style="display:inline-flex;align-items:center;justify-content:center;background:#f8fafc;border:1px solid #e2e8f0;color:#94a3b8;cursor:pointer;padding:0;width:28px;height:28px;border-radius:8px;flex-shrink:0;transition:all 0.15s;" title="%s"><span class="dashicons dashicons-no-alt" style="font-size:18px;width:18px;height:18px;"></span></button></div>',
             esc_html__("You're using LangForge Free. Upgrade to Pro for AI translation, Visual Editor, and more.", 'langforge'),
             esc_url($upgrade_url),
             esc_html__('Upgrade Now', 'langforge'),
-            esc_attr($nonce)
+            esc_attr($nonce),
+            esc_attr__('Dismiss', 'langforge')
         );
     }
 

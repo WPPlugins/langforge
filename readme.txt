@@ -5,7 +5,7 @@ Tags: multilingual, translation, language switcher, hreflang, woocommerce
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.36
+Stable tag: 1.0.37
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,7 @@ Lang Forge imports your existing setup instead of making you start over. The mig
 
 The migration is non-destructive. Your current plugin stays installed and untouched until you confirm the result, so you can compare both side by side and roll back if anything looks wrong.
 
-If you are coming from WPML, you can also keep your existing theme and plugin code working unchanged. Lang Forge ships a WPML compatibility layer that implements the functions third-party code expects — `icl_object_id()`, `icl_get_languages()`, `icl_translate()` and others — so integrations built against WPML keep working without edits.
+If you are coming from WPML, you can also keep your existing theme and plugin code working unchanged. Lang Forge ships a WPML compatibility layer that implements the functions third-party code expects — `icl_object_id()`, `icl_get_languages()`, `icl_get_current_language()` and `icl_get_default_language()` — so integrations built against WPML keep working without edits.
 
 = Free =
 * Unlimited languages
@@ -44,7 +44,7 @@ If you are coming from WPML, you can also keep your existing theme and plugin co
 * Elementor + ACF integration
 * Content diff + Translation QA
 * Analytics dashboard
-* Import / export PO + XLIFF
+* Import / export XLIFF + CSV
 * Bulk AI translation, translator roles, media/comment translation, live preview
 
 Part of the **Forge Suite** — bundle includes Rank Forge, Form Forge, Field Forge.
@@ -56,7 +56,6 @@ Lang Forge connects to the following third-party services. Basic translation, th
 * **Avakode API** (https://avakode.com) — powers AI translation and AI quality checks, and validates your license. When you run an AI translation or QA check, the source post content, the target language, your site URL, and your license key are sent. The Avakode API routes AI requests to OpenAI and/or DeepL on your behalf. Terms: https://avakode.com/terms — Privacy: https://avakode.com/privacy
 * **OpenAI** (used by the Avakode API to perform AI translation) — Terms: https://openai.com/policies/terms-of-use — Privacy: https://openai.com/policies/privacy-policy
 * **DeepL** (used by the Avakode API to perform AI translation) — Terms: https://www.deepl.com/en/pro-license — Privacy: https://www.deepl.com/en/privacy
-* **Anonymous usage analytics (opt-in, OFF by default)** — Only if you explicitly opt in from the Lang Forge settings, the plugin sends anonymous product-usage telemetry to the Avakode API (https://avakode.com/telemetry): a random install ID (UUID, not tied to your site URL or any account), your bucketed WordPress and PHP version ranges, the plugin version, and aggregate feature-usage event counters. It is sent ONLY after you opt in and can be disabled at any time. It never sends your site URL, email address, post or form content, or license key. Privacy: https://avakode.com/privacy
 
 == Installation ==
 
@@ -111,9 +110,9 @@ Any string passed through WordPress translation functions is registered automati
 
 Yes. Lang Forge ships WP-CLI commands for listing languages, linking and unlinking translations, importing and exporting translation data, and running bulk operations — useful for staging deployments and scripted workflows.
 
-= Is there a way to export translations to XLIFF or PO? =
+= Is there a way to export translations to XLIFF or CSV? =
 
-Import and export of PO and XLIFF files is available in Lang Forge Pro, for sending content to external translators or translation agencies.
+Import and export of XLIFF and CSV files is available in Lang Forge Pro, for sending content to external translators or translation agencies.
 
 = How many languages can I use on the free version? =
 
@@ -157,6 +156,12 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 6. Migration — Lang Forge detects an existing WPML, Polylang or TranslatePress install and imports it without touching the original data.
 
 == Changelog ==
+
+= 1.0.37 =
+* **This release needs Lang Forge Pro 1.1.0 or newer.** An older add-on is switched off whole rather than left running, because beside this core it would be present and wrong rather than absent. Until you update it AI translation, bulk AI translation, translation memory, translation QA and the frontend editor are unavailable. Translations already saved are untouched, an admin notice names both versions and what stopped, and installing the current add-on brings all of it back.
+* Deleting the last Forge product on a site now clears the job queue the Forge plugins share — its table, its two scheduled events and its version marker. While any other Forge product is still installed, deleting this one leaves the queue exactly as it is, because the pending jobs in those rows are that product's too.
+* Fixed: Lang Forge → Tools stopped with a fatal error on a site whose licence includes bulk duplication while the Pro add-on is not loaded. The card shows the Pro teaser instead.
+* The Forge Suite dashboard links Guard Forge, Velocity Forge and Flow Forge to their sites: guardforge.app, velocityforge.app and flowforgewp.app.
 
 = 1.0.36 =
 * Suite banner: the eleven products and the three-step set discount are up to date.
@@ -236,6 +241,10 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 * Initial release.
 
 == Upgrade Notice ==
+
+
+= 1.0.37 =
+Needs Lang Forge Pro 1.1.0 or newer — an older add-on is switched off whole, so AI translation, translation memory, QA and the frontend editor stop until you update it. Translations already saved are untouched.
 
 = 1.0.29 =
 Fixes shared interface strings showing in a stale language or English on sites with a community language pack. Substantial translation improvements in all 13 languages.

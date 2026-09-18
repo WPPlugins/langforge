@@ -20,7 +20,16 @@
  * type (bundle vs single), product scope, entitlement source, the Avakode
  * account binding, credits visibility, and the manage URL. Because the
  * resolver reads the same get_plan the gates use, the resolver object and
- * is_pro/can can never disagree (AC16/AC25).
+ * is_pro can never disagree (AC16/AC25).
+ *
+ * can is the one thing that may, and since the version floor landed it does:
+ * an add-on older than {PREFIX}_MIN_PRO is reported absent, so can refuses
+ * every Pro feature while the plan still reads Pro. That is deliberate, not
+ * drift. Entitlement says what the customer bought and capability says what
+ * this core can run beside the add-on installed, and a stale add-on is exactly
+ * the state where those two facts differ. Collapsing the plan to Free to keep
+ * them in step would put "Plan: Free" in front of someone who paid; the admin
+ * notice naming both versions is what tells them what to do instead.
  *
  * Shared Free-side class (loaded by every Forge plugin; first one wins via
  * the class_exists wrap, like Forge_Crypto / Forge_Suite_Dashboard). Lives in

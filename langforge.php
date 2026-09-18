@@ -3,7 +3,7 @@
  * Plugin Name: Lang Forge – Multilingual, Translation & hreflang SEO
  * Plugin URI: https://langforgewp.com
  * Description: Multilingual plugin for WordPress — language routing (4 URL formats), manual translation, language switcher, string translation, hreflang SEO, Glossary, WooCommerce, unlimited languages, REST/WP-CLI, WPML compatibility, and one-click migration. AI translation available via the Lang Forge Pro add-on.
- * Version: 1.0.36
+ * Version: 1.0.37
  * Author: Avakode
  * Author URI: https://avakode.com
  * Text Domain: langforge
@@ -18,15 +18,39 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LANGFORGE_VERSION', '1.0.36');
+define('LANGFORGE_VERSION', '1.0.37');
 // Schema version is independent from plugin version. Bump only when one of
 // the langforge_* tables changes shape; LANGFORGE_Schema::maybe_upgrade compares
 // this against the `langforge_db_version` option on every plugins_loaded.
 // 1.0.2 = lf_ -> langforge_ prefix rename (tables, options, meta migrated).
-define('LANGFORGE_DB_VERSION', '1.0.2');
+// 1.0.3 = the migrations reach existing tables again: CREATE TABLE IF NOT EXISTS
+// dropped (dbDelta read the table name as `IF` and compared no column)
+// and DEFAULT '' dropped from the TEXT columns. Both landed after 1.0.2
+// shipped, so without this bump the pin matches and neither is applied.
+define('LANGFORGE_DB_VERSION', '1.0.3');
 define('LANGFORGE_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('LANGFORGE_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('LANGFORGE_PLUGIN_BASENAME', plugin_basename(__FILE__));
+
+// Oldest Lang Forge Pro this core can work with. The mirror of LANGFORGE_PRO_MIN_CORE,
+// which guards the other direction.
+
+// 1.1.0 is the floor because it is the first add-on whose entitlement verdict
+// this package can read at all: the free plugin stopped bundling a licensing
+// SDK, and a Pro feature is now switched on only by the add-on calling
+// LANGFORGE_Pro_Bridge::enable_feature off the Forge licence API. A
+// pre-1.1.0 add-on answers that question from a Freemius SDK that no longer
+// ships here and that nothing on the site can reach, so its verdict can be
+// neither refreshed nor revoked.
+
+// Warning and carrying on is the wrong answer to that, because it leaves a
+// feature that is present and lies. The gate is
+// LANGFORGE_Pro_Bridge::pro_addon_is_too_old, whose docblock argues the choice;
+// the operator is told by LANGFORGE_Admin::pro_addon_outdated_notice.
+
+// The two packages update on different rails (wp.org for Free, forge-api for
+// Pro), so that skew arrives without anybody doing anything wrong.
+define('LANGFORGE_MIN_PRO', '1.1.0');
 // Shared ed25519 public key for verifying signed auto-update packages (#8/M6).
 // Same value across all Forge plugins → guard against double-define when several
 // are active. Verification stays inert until a release manifest carries a signature.

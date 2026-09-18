@@ -37,6 +37,81 @@ class LANGFORGE_Pro_Bridge {
     private function __construct() {}
 
     /**
+ * Is a given Pro add-on version new enough for this core?
+ *
+ * Pure on purpose — the two versions come in as strings, so the rule can
+ * be tested without a site and the caller decides where they came from.
+ *
+ * @param string $pro_version Installed add-on version, '' when no add-on.
+ * @param string $min_pro Oldest add-on this core works with, '' to skip.
+ * @return string 'absent' | 'outdated' | 'ok'
+ */
+    public static function pro_version_status(string $pro_version, string $min_pro): string {
+        if ($pro_version === '') {
+            return 'absent';
+        }
+        if ($min_pro === '') {
+            return 'ok';
+        }
+        return version_compare($pro_version, $min_pro, '<') ? 'outdated' : 'ok';
+    }
+
+    /**
+ * The same question about the site this is running on.
+ *
+ * LANGFORGE_Pro_Loader is declared only by the add-on, so its absence is the
+ * authoritative "no Pro here" — a stale LANGFORGE_PRO_VERSION left behind in a
+ * half-deleted file cannot fake an install.
+ */
+    public static function installed_pro_status(): string {
+        if (!class_exists('LANGFORGE_Pro_Loader')) {
+            return 'absent';
+        }
+        return self::pro_version_status(
+            defined('LANGFORGE_PRO_VERSION') ? (string) LANGFORGE_PRO_VERSION : '0',
+            defined('LANGFORGE_MIN_PRO') ? (string) LANGFORGE_MIN_PRO : ''
+        );
+    }
+
+    /**
+ * Is the add-on on this site too old to be believed?
+ *
+ * True for exactly one of the three states. 'absent' is not something to
+ * act on — there is nothing installed to disbelieve, and class_exists
+ * already answers it everywhere else — and 'ok' is the normal case.
+ *
+ * WHAT THE FREE SIDE DOES WITH A STALE ADD-ON, and why: it reports its
+ * features as ABSENT, not as present-but-warned-about.
+ *
+ * "Warn and carry on" leaves a feature that is present and lies. An add-on
+ * that predates the contract it is being asked to honour is not working
+ * code for that contract; it is code that answers the wrong question
+ * confidently. Here that matters most where the feature
+ * acts on its own: bulk AI translation walks the whole library, spends
+ * credits per string and writes translations, without being asked again
+ * between one post and the next.
+ *
+ * Carrying on also inverts the product's own arithmetic: a CURRENT add-on
+ * whose licence lapsed is switched off, and a STALE one is left running,
+ * because the stale one is precisely the one that cannot be asked. The
+ * more out of date it is, the more of the product it gets.
+ *
+ * Absent is the right shape because it is a state every screen and every
+ * caller here already renders correctly (Guideline 5 — availability means
+ * working code is on disk), and one the operator leaves by pressing
+ * Update. Nothing already stored is touched and the settings the add-on
+ * wrote are kept.
+ *
+ * The whole add-on is taken, not a subset of its features: nothing in this
+ * repository maps a feature slug to the add-on release that introduced its
+ * half of the contract, so there is no honest way to say which of them an
+ * older add-on still holds.
+ */
+    public static function pro_addon_is_too_old(): bool {
+        return self::installed_pro_status() === 'outdated';
+    }
+
+    /**
  * Register that a Pro feature exists in this site's Pro add-on.
  * Idempotent — calling twice with the same slug overwrites metadata.
  */
@@ -65,6 +140,13 @@ class LANGFORGE_Pro_Bridge {
  * sites because Pro never registers anything.
  */
     public function is_enabled(string $slug): bool {
+        // …and false on a site whose add-on is too old for this core, whatever
+        // that add-on registered and enabled: this is the one chokepoint every
+        // free callsite reaches through LANGFORGE_License::can, so a stale add-on
+        // is reported absent here rather than at each caller.
+        if (self::pro_addon_is_too_old()) {
+            return false;
+        }
         return !empty($this->enabled[$slug]);
     }
 

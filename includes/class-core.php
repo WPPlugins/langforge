@@ -2310,7 +2310,8 @@ class LANGFORGE_Core {
                     }
                 }
             }
-            return $saved;
+            /** This filter is the documented extension point; see KB_LANG_FORGE.md. */
+            return apply_filters('langforge_translatable_post_types', $saved);
         }
         // Fallback: post + page + all public custom post types (excluding 'attachment')
         $types = get_post_types(['public' => true, '_builtin' => false], 'names');
@@ -2327,7 +2328,7 @@ class LANGFORGE_Core {
         if ($is_woocommerce_active && !in_array('product', $merged, true)) {
             $merged[] = 'product';
         }
-        return $merged;
+        return apply_filters('langforge_translatable_post_types', $merged);
     }
     
     public static function get_available_languages() {

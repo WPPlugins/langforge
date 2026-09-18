@@ -43,7 +43,12 @@ if (!class_exists('Forge_Queue')) {
 class Forge_Queue {
 
     const VERSION = '1.0.0';
-    const DB_VERSION = '1.0.0';
+    // 1.0.1 — the DDL below was corrected twice (the table name came out from
+    // behind the conditional-create clause dbDelta cannot parse, and the three
+    // int columns took their display width). maybe_create_table returns on a
+    // version match, so an install stamped 1.0.0 by the release that shipped
+    // the broken DDL would never have run the fixed one.
+    const DB_VERSION = '1.0.1';
     const TABLE = 'forge_queue';
     const CRON_HOOK = 'forge_queue_process';
     const CLEANUP_HOOK = 'forge_queue_cleanup';
@@ -374,6 +379,70 @@ class Forge_Queue {
             "DELETE FROM {$this->table} WHERE status IN ('completed', 'failed') AND completed_at < %s",
             gmdate('Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS)
         ));
+    }
+
+    // ─── Uninstall ──────────────────────────────────────────
+
+    /**
+ * Last one out drops the shared queue.
+ *
+ * The table, its two cron hooks and its DB-version option belong to the
+ * whole suite — that is what the `plugin` column is for — so a product
+ * removes them only when no other Forge product is left on this site,
+ * because a neighbour's pending jobs live in the same rows. An install
+ * counter kept in an option was the rejected alternative: it drifts the
+ * first time a plugin is deleted over FTP, an uninstall is interrupted or
+ * a site is restored from a dump, and a drifted counter either drops a
+ * live queue or never drops at all — the line-up of neighbours is a fact
+ * that can be re-read at the moment of deletion, a counter is only a
+ * memory of one.
+ *
+ * @param string $slug Registry slug of the product being uninstalled; it
+ * is left out of the count because WordPress still
+ * lists a plugin while its uninstall.php runs.
+ * @return bool Whether the shared queue was removed.
+ */
+    public static function uninstall_shared_queue($slug) {
+        // Only WordPress deleting a plugin may reach this; anything else that
+        // called it would take the whole suite's queue down with it.
+        if (!defined('WP_UNINSTALL_PLUGIN')) return false;
+
+        if (!class_exists('Forge_Suite_Registry') && file_exists(__DIR__ . '/class-forge-suite-registry.php')) {
+            require_once __DIR__ . '/class-forge-suite-registry.php';
+        }
+        // No registry is no way to know who else is on this site, and leaving
+        // the queue standing is the harmless answer.
+        if (!class_exists('Forge_Suite_Registry')) return false;
+
+        if (!function_exists('get_plugins') || !function_exists('is_plugin_active')) {
+            $forge_plugin_api = defined('ABSPATH') ? ABSPATH . 'wp-admin/includes/plugin.php' : '';
+            if ($forge_plugin_api !== '' && file_exists($forge_plugin_api)) {
+                require_once $forge_plugin_api;
+            }
+        }
+        // Without the plugin API there is no way to look at who else is here,
+        // and leaving the queue standing is again the harmless answer.
+        if (!function_exists('get_plugins') || !function_exists('is_plugin_active')) return false;
+
+        $on_disk = get_plugins();
+        foreach (Forge_Suite_Registry::tools() as $neighbour => $tool) {
+            if ($neighbour === $slug || empty($tool['file'])) continue;
+            // On disk counts as well as active: a deactivated neighbour still
+            // has rows waiting here for the day it is switched back on.
+            if (isset($on_disk[$tool['file']]) || is_plugin_active($tool['file'])) return false;
+        }
+
+        wp_clear_scheduled_hook(self::CRON_HOOK);
+        wp_clear_scheduled_hook(self::CLEANUP_HOOK);
+        delete_option('forge_queue_db_version');
+
+        global $wpdb;
+        $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- own table from $wpdb->prefix; uninstall-only
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange -- own table from $wpdb->prefix and a class constant; a table name cannot be a placeholder, and no user input reaches this string
+            "DROP TABLE IF EXISTS `" . $wpdb->prefix . self::TABLE . "`"
+        );
+
+        return true;
     }
 
     // ─── Database ───────────────────────────────────────────

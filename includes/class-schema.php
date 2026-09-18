@@ -83,6 +83,8 @@ class LANGFORGE_Schema {
     public static function migrate_lf_prefix() {
         global $wpdb;
 
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter -- one-time move of the plugin's own pre-rename lf_ tables, options and meta; table names are $wpdb->prefix plus literals.
+
         // 1) Rename the custom tables. Guard against a racing dbDelta (free +
         // pro each run a schema check on plugins_loaded) having already
         // created an empty new-named table.
@@ -150,6 +152,8 @@ class LANGFORGE_Schema {
         $wpdb->query("UPDATE {$wpdb->postmeta} SET meta_key = CONCAT('_langforge_', SUBSTRING(meta_key, 5)) WHERE meta_key LIKE '\\_lf\\_%'"); // phpcs:ignore WordPress.DB
         $wpdb->query("UPDATE {$wpdb->usermeta} SET meta_key = CONCAT('_langforge_', SUBSTRING(meta_key, 5)) WHERE meta_key LIKE '\\_lf\\_%'"); // phpcs:ignore WordPress.DB
         $wpdb->query("UPDATE {$wpdb->usermeta} SET meta_key = CONCAT('langforge_', SUBSTRING(meta_key, 4)) WHERE meta_key LIKE 'lf\\_%'"); // phpcs:ignore WordPress.DB
+
+        // phpcs:enable
 
         // Renamed option_name / meta_key rows were written under the cache via
         // direct SQL, so drop the stale object cache to force a fresh read.

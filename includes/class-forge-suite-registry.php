@@ -3,9 +3,9 @@
  * Forge Suite registry — GENERATED, do not edit by hand.
  * Source: forge-meta products/registry.json (updated 2026-09-04),
  * generator: forge-meta scripts/gen-plugin-suite-registry.py.
- * Shared Free-side file (forge-check-shared) — identical in all four plugins.
+ * Shared Free-side file (forge-check-shared) — identical in all 8 plugins.
  *
- * The seven tools the hub builder wall and forge-api price from, the
+ * The 11 tools the hub builder wall and forge-api price from, the
  * set-discount ladder and the hub URLs. Feeds the shared Forge Suite
  * admin dashboard: cards, the "N of M tools active" header, the cross-sell.
  */
@@ -95,7 +95,7 @@ class Forge_Suite_Registry {
             'name'       => 'Guard Forge',
             'tagline'    => 'WordPress security & threat defence',
             'accent'     => '#2ABE55',
-            'site'       => 'https://guardforgewp.com',
+            'site'       => 'https://guardforge.app',
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'guardforge/guardforge.php',
@@ -113,7 +113,7 @@ class Forge_Suite_Registry {
             'name'       => 'Velocity Forge',
             'tagline'    => 'Core Web Vitals, safely',
             'accent'     => '#A2C700',
-            'site'       => 'https://velocityforgewp.com',
+            'site'       => 'https://velocityforge.app',
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'velocityforge/velocityforge.php',
@@ -149,7 +149,7 @@ class Forge_Suite_Registry {
             'name'       => 'Flow Forge',
             'tagline'    => 'Automation that runs in your site',
             'accent'     => '#DA76BB',
-            'site'       => 'https://flowforgewp.com',
+            'site'       => 'https://flowforgewp.app',
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'flowforge/flowforge.php',

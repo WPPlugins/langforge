@@ -68,6 +68,7 @@ class LANGFORGE_Admin {
         // Settings and posts in that language exist, prompt the admin to
         // decide their fate (mirrors how WordPress handles user deletion).
         add_action('admin_notices',                       [$this, 'render_removed_language_prompt']);
+        add_action('admin_notices',                       [$this, 'pro_addon_outdated_notice']);
         add_action('wp_ajax_langforge_resolve_removed_language', [$this, 'ajax_resolve_removed_language']);
 
         // LF audit 2026-04-28 (R2-CP1): when WPML's core (SitePress) is
@@ -77,6 +78,41 @@ class LANGFORGE_Admin {
         // chrome shows up so they can deactivate WPML or migrate via
         // Lang Forge → Migration → WPML.
         add_action('admin_notices', [$this, 'render_wpml_coexistence_notice']);
+    }
+
+    /**
+ * Say so when the installed Pro add-on predates this core.
+ *
+ * The visible half of the decision taken in
+ * LANGFORGE_Pro_Bridge::pro_addon_is_too_old: an add-on too old to honour
+ * this core's contract is reported as absent rather than left running
+ * against a contract it cannot read, because warning and carrying on
+ * leaves a feature that is present and lies. So this is not a warning
+ * about a degraded state the operator has to reason about — it is the
+ * explanation for a state they can already see.
+ *
+ * It names both versions and what stopped, because "update Pro" on its own
+ * does not tell them which of their screens changed. Only somebody who can
+ * install the update is told; for anybody else it is a sentence they
+ * cannot act on.
+ */
+    public function pro_addon_outdated_notice() {
+        if (!LANGFORGE_Pro_Bridge::pro_addon_is_too_old()) {
+            return;
+        }
+        if (!current_user_can('update_plugins')) {
+            return;
+        }
+        $installed = defined('LANGFORGE_PRO_VERSION') ? LANGFORGE_PRO_VERSION : '';
+        $required  = defined('LANGFORGE_MIN_PRO') ? LANGFORGE_MIN_PRO : '';
+        echo '<div class="notice notice-error"><p>';
+        echo esc_html(sprintf(
+            /* translators: 1: installed Pro version, 2: required Pro version */
+            __('Lang Forge Pro %1$s is too old for this version of Lang Forge, so it is switched off rather than left running: AI translation, bulk AI translation, translation memory, translation QA and the frontend editor are unavailable until Lang Forge Pro %2$s or newer is installed. Translations already saved are untouched and your settings are kept.', 'langforge'),
+            $installed,
+            $required
+        ));
+        echo '</p></div>';
     }
 
     /**
@@ -398,11 +434,12 @@ CSS);
                             <?php esc_html_e('Populate Translation Memory', 'langforge'); ?>
                         </button>
                         <?php else: ?>
-                        <span class="lf-tool-btn" style="opacity:0.5;cursor:default;pointer-events:none;">
+                        <?php /* Guideline 5: advertise the Pro tool with a live link, never a dead greyed-out control. */ ?>
+                        <a href="<?php echo esc_url(LANGFORGE_License::upgrade_url()); ?>" target="_blank" rel="noopener" class="lf-tool-btn">
                             <span class="dashicons dashicons-database"></span>
                             <?php esc_html_e('Populate Translation Memory', 'langforge'); ?>
                             <span class="lf-pro-badge" style="font-size:14px;background:#0EC49E;color:#fff;padding:1px 5px;border-radius:3px;margin-left:4px;">PRO</span>
-                        </span>
+                        </a>
                         <?php endif; ?>
                         <?php if ($this->wpml_data_exists()): ?>
                         <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin.php?page=langforge-tools-hub&action=migrate_wpml'), 'lf_migrate_wpml')); ?>" class="lf-tool-btn" onclick="return confirm('<?php esc_attr_e('Import all WPML translation relationships?', 'langforge'); ?>');">
@@ -414,7 +451,8 @@ CSS);
                     <span id="avl-tm-result" style="display:block;margin-top:8px;font-size:14px;"></span>
 
                     <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--avl-border);">
-                        <?php if (LANGFORGE_License::instance()->can('bulk_actions')): ?>
+                        <?php /* Code-presence check beside the licence check: render_duplicate_button lives in langforge-pro, so a package without that add-on must fall through to the teaser below instead of fataling on this screen. */ ?>
+                        <?php if (LANGFORGE_License::instance()->can('bulk_actions') && class_exists('LANGFORGE_Bulk_Actions')): ?>
                             <?php LANGFORGE_Bulk_Actions::render_duplicate_button(); ?>
                         <?php else: ?>
                             <h2 style="display:flex;align-items:center;gap:8px;">
@@ -422,10 +460,7 @@ CSS);
                                 <span class="lf-pro-badge" style="font-size:14px;background:#0EC49E;color:#fff;padding:2px 6px;border-radius:4px;">PRO</span>
                             </h2>
                             <p class="description"><?php esc_html_e('Create draft copies of all content for a new language.', 'langforge'); ?></p>
-                            <div style="margin-top:10px;opacity:0.5;pointer-events:none;">
-                                <select disabled><option><?php esc_html_e('Select language', 'langforge'); ?></option></select>
-                                <button class="button" disabled><?php esc_html_e('Duplicate Only', 'langforge'); ?></button>
-                            </div>
+                            <?php /* Guideline 5: no mock-up of the Pro form here — an invitation, not a locked control. */ ?>
                             <p style="margin-top:8px;">
                                 <a href="<?php echo esc_url(LANGFORGE_License::upgrade_url()); ?>" style="color:#0EC49E;font-weight:600;"><?php esc_html_e('Upgrade to Pro', 'langforge'); ?> →</a>
                             </p>
@@ -493,7 +528,7 @@ CSS);
         // sidebar exists on every admin screen, so we register a dedicated
         // always-enqueued handle rather than the page-scoped lf-admin one.
         $css = implode(',', $selectors) . '{display:none !important;}';
-        wp_register_style('lf-menu-hide', false);
+        wp_register_style('lf-menu-hide', false, [], LANGFORGE_VERSION);
         wp_enqueue_style('lf-menu-hide');
         wp_add_inline_style('lf-menu-hide', $css);
     }

@@ -257,8 +257,10 @@ class LANGFORGE_Post_Translation {
         $home_url = LANGFORGE_Core::instance()->get_raw_home_url('/');
 
         if ($url_format === 'parameter') {
-            $hide_default = get_option('langforge_hide_default_lang', true);
-            $default_lang = LANGFORGE_Core::instance()->get_default_language();
+            // $hide_default and $default_lang are already read above from the keys
+            // the Settings screen actually writes; re-reading them here read a
+            // langforge_hide_default_lang that nothing writes and defaulted to true,
+            // so the checkbox did nothing in this URL mode.
             if ($hide_default && $post_lang === $default_lang) {
                 return $is_front_page_translation ? $home_url : $permalink;
             }

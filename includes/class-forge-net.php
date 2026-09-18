@@ -78,6 +78,9 @@ class Forge_Net {
         if (!self::is_safe_url($url)) {
             return new WP_Error('forge_net_ssrf', __('Refused to fetch a non-public URL.', 'langforge'));
         }
+        // The gate judges the URL we were given; WordPress would otherwise
+        // follow up to five hops past it, so the caller sees the 3xx instead.
+        $args['redirection'] = 0;
         return wp_remote_get($url, $args);
     }
 
@@ -88,6 +91,7 @@ class Forge_Net {
         if (!self::is_safe_url($url)) {
             return new WP_Error('forge_net_ssrf', __('Refused to POST to a non-public URL.', 'langforge'));
         }
+        $args['redirection'] = 0;
         return wp_remote_post($url, $args);
     }
 
@@ -98,6 +102,7 @@ class Forge_Net {
         if (!self::is_safe_url($url)) {
             return new WP_Error('forge_net_ssrf', __('Refused to HEAD a non-public URL.', 'langforge'));
         }
+        $args['redirection'] = 0;
         return wp_remote_head($url, $args);
     }
 }
