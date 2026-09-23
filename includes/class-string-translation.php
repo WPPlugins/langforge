@@ -480,7 +480,7 @@ class LANGFORGE_String_Translation {
 
         global $wpdb;
         $table = $wpdb->prefix . 'langforge_strings';
-        $default_lang = LANGFORGE_Core::instance()->get_default_language() ?: 'ru';
+        $default_lang = LANGFORGE_Core::instance()->get_default_language() ?: LANGFORGE_Core::site_language_code();
 
         // Build batch INSERT IGNORE
         $values = [];

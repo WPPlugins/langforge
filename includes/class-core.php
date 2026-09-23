@@ -453,7 +453,7 @@ class LANGFORGE_Core {
             return $all_fallbacks[$language];
         }
         // Default: fall back to default language
-        $default = get_option('langforge_default_language', 'ru');
+        $default = get_option('langforge_default_language', self::site_language_code());
         return ($language !== $default) ? [$default] : [];
     }
     
@@ -610,11 +610,8 @@ class LANGFORGE_Core {
     }
 
     private function load_settings() {
-        $this->default_language = get_option('langforge_default_language', 'ru');
-        $this->active_languages = get_option('langforge_active_languages', [
-            'ru' => ['name' => 'Русский', 'native_name' => 'Русский', 'flag' => 'ru', 'locale' => 'ru_RU'],
-            'en' => ['name' => 'English', 'native_name' => 'English', 'flag' => 'gb', 'locale' => 'en_US'],
-        ]);
+        $this->default_language = get_option('langforge_default_language', self::site_language_code());
+        $this->active_languages = get_option('langforge_active_languages', self::site_language());
 
         $this->all_languages = $this->get_available_languages();
     }
@@ -2331,6 +2328,37 @@ class LANGFORGE_Core {
         return apply_filters('langforge_translatable_post_types', $merged);
     }
     
+    /**
+ * The site's own language as a one-entry set, code => catalogue entry carrying
+ * the site's exact locale. A fresh install starts from it instead of a fixed
+ * ru + en pair, which turned every English site Russian on first activation;
+ * keeping the exact locale keeps an en_GB or pt_BR site's <html lang> as it was.
+ */
+    public static function site_language() {
+        static $cache = [];
+        $locale = function_exists('get_locale') ? (string) get_locale() : '';
+        if (isset($cache[$locale])) {
+            return $cache[$locale];
+        }
+        $catalog = self::get_available_languages();
+        $code    = '';
+        foreach ($catalog as $candidate => $language) {
+            if (($language['locale'] ?? '') === $locale) {
+                $code = $candidate;
+                break;
+            }
+        }
+        if ($code === '') {
+            $part = strtolower((string) strtok($locale, '_'));
+            $code = isset($catalog[$part]) ? $part : 'en';
+        }
+        return $cache[$locale] = [$code => array_merge($catalog[$code], ['locale' => $locale !== '' ? $locale : $catalog[$code]['locale']])];
+    }
+
+    public static function site_language_code() {
+        return (string) key(self::site_language());
+    }
+
     public static function get_available_languages() {
         return [
             // European — West
@@ -2451,23 +2479,22 @@ class LANGFORGE_Core {
         dbDelta($sql_strings);
 
         $detected_languages = self::detect_existing_multilingual_languages();
+        $site_language = self::site_language();
         $default_language = !empty($detected_languages['default'])
             ? $detected_languages['default']
-            : 'ru';
+            : (string) key($site_language);
         $active_languages = !empty($detected_languages['languages'])
             ? $detected_languages['languages']
-            : [
-                'ru' => ['name' => 'Русский', 'native_name' => 'Русский', 'flag' => 'ru', 'locale' => 'ru_RU'],
-                'en' => ['name' => 'English', 'native_name' => 'English', 'flag' => 'gb', 'locale' => 'en_US'],
-            ];
+            : $site_language;
 
         $has_detected_languages = !empty($detected_languages['languages']);
         $current_active_languages = get_option('langforge_active_languages', []);
         $current_default_language = get_option('langforge_default_language');
+        // Bootstrap defaults: the ru + en pair versions up to 1.0.37 seeded, or the site language seeded since.
         $current_is_bootstrap_default = is_array($current_active_languages)
-            && count($current_active_languages) === 2
-            && isset($current_active_languages['ru'], $current_active_languages['en'])
-            && in_array($current_default_language, ['ru', 'en', '', false, null], true);
+            && ((count($current_active_languages) === 2 && isset($current_active_languages['ru'], $current_active_languages['en']))
+                || $current_active_languages === $site_language)
+            && in_array($current_default_language, ['ru', 'en', (string) key($site_language), '', false, null], true);
 
         // Set default options. If a source multilingual plugin is present,
         // prefer its per-site language set over LangForge's bootstrap ru/en
@@ -2692,7 +2719,7 @@ class LANGFORGE_Core {
     public static function initialize_existing_content_language() {
         global $wpdb;
 
-        $default_lang = get_option('langforge_default_language', 'ru');
+        $default_lang = get_option('langforge_default_language', self::site_language_code());
         $translatable = self::get_translatable_post_types();
         if (empty($translatable)) return;
 

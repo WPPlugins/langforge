@@ -843,7 +843,7 @@ CSS);
             echo '<div class="notice notice-success"><p>' . esc_html__('Settings saved.', 'langforge') . '</p></div>';
         }
         
-        $default_language = get_option('langforge_default_language', 'ru');
+        $default_language = get_option('langforge_default_language', LANGFORGE_Core::site_language_code());
         $stored_active_languages = get_option('langforge_active_languages', []);
         $active_languages = $stored_active_languages;
         $hide_default = get_option('langforge_hide_default_language', false);
@@ -1525,7 +1525,7 @@ JS
         // removed" confirmation prompt at the bottom of this method.
         $old_active    = get_option('langforge_active_languages', []);
         $active = $old_active;
-        $default = get_option('langforge_default_language', 'ru');
+        $default = get_option('langforge_default_language', LANGFORGE_Core::site_language_code());
         $hide_default = isset($_POST['langforge_hide_default_language']);
         $url_format = isset($_POST['langforge_url_format']) ? sanitize_text_field(wp_unslash($_POST['langforge_url_format'])) : 'directory';
 

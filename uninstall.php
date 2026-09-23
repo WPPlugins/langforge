@@ -36,7 +36,7 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 // 0. ALWAYS: credential material, whatever the operator's data preference.
 
 // langforge_license_data holds the licence key and the encrypted per-site
-// Worker token (Forge_Wporg_Disabled_Connect::save_license). Keep-data is meant to preserve
+// Worker token the Pro add-on's Connect flow writes. Keep-data is meant to preserve
 // translations across a reinstall, not secrets: a token the removed plugin can
 // no longer use still travels with every backup, export and staging clone.
 // Same rule guard-forge/plugin/uninstall.php states for its TOTP table.
