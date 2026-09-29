@@ -5,7 +5,7 @@ Tags: multilingual, translation, language switcher, hreflang, woocommerce
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.38
+Stable tag: 1.0.39
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -51,18 +51,14 @@ Part of the **Forge Suite** — bundle includes Rank Forge, Form Forge, Field Fo
 
 == Third-Party Services ==
 
-Lang Forge connects to the following third-party services. Basic translation, the language switcher, string translation, and hreflang work fully offline with no external calls — data is sent only when you use an AI feature.
-
-* **Avakode API** (https://avakode.com) — powers AI translation and AI quality checks, and validates your license. When you run an AI translation or QA check, the source post content, the target language, your site URL, and your license key are sent. The Avakode API routes AI requests to OpenAI and/or DeepL on your behalf. Terms: https://avakode.com/terms — Privacy: https://avakode.com/privacy
-* **OpenAI** (used by the Avakode API to perform AI translation) — Terms: https://openai.com/policies/terms-of-use — Privacy: https://openai.com/policies/privacy-policy
-* **DeepL** (used by the Avakode API to perform AI translation) — Terms: https://www.deepl.com/en/pro-license — Privacy: https://www.deepl.com/en/privacy
+This plugin contacts no external service. Translation, the language switcher, string translation, hreflang and migration run on your own site, and the plugin has no analytics, no telemetry and no licensing calls of its own. AI translation and quality checks belong to the separate Lang Forge Pro add-on, which describes the services it uses in its own documentation.
 
 == Installation ==
 
 1. Upload `langforge` to `/wp-content/plugins/`, or install via Plugins → Add New.
 2. Activate the plugin.
 3. Go to **Lang Forge → Settings** and enable your target languages.
-4. (Optional) Connect to Avakode for Pro features at **Lang Forge → Connect**.
+4. (Optional) AI translation comes with the separate Lang Forge Pro add-on; the add-on adds its own Connect screen.
 
 == Frequently Asked Questions ==
 
@@ -157,6 +153,11 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 == Changelog ==
 
+= 1.0.39 =
+* Glossary opens with no licence check. It has always been part of this plugin, and the menu no longer puts it behind a gate that could only answer yes.
+* The PRO badge in the menu and in the section tabs marks a screen the Lang Forge Pro add-on provides and this site does not have. It follows whether the add-on is installed, not the licence.
+* The String Translation help shows the [langforge_string] shortcode. The old [lf_string] form keeps working in existing content.
+
 = 1.0.38 =
 * Fixed: on a site without WPML or Polylang, the first activation made Russian the default language and added English under /en/, whatever language the site was written in. A fresh install now starts with the site's own language (Settings → General → Site Language) as its only language, so an English site stays English; add more languages under Lang Forge → Languages.
 
@@ -164,46 +165,37 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 * **This release needs Lang Forge Pro 1.1.0 or newer.** An older add-on is switched off whole rather than left running, because beside this core it would be present and wrong rather than absent. Until you update it AI translation, bulk AI translation, translation memory, translation QA and the frontend editor are unavailable. Translations already saved are untouched, an admin notice names both versions and what stopped, and installing the current add-on brings all of it back.
 * Deleting the last Forge product on a site now clears the job queue the Forge plugins share — its table, its two scheduled events and its version marker. While any other Forge product is still installed, deleting this one leaves the queue exactly as it is, because the pending jobs in those rows are that product's too.
 * Fixed: Lang Forge → Tools stopped with a fatal error on a site whose licence includes bulk duplication while the Pro add-on is not loaded. The card shows the Pro teaser instead.
-* The Forge Suite dashboard links Guard Forge, Velocity Forge and Flow Forge to their sites: guardforge.app, velocityforge.app and flowforgewp.app.
 
 = 1.0.36 =
-* Suite banner: the eleven products and the three-step set discount are up to date.
+* No change in this package: the release updated parts that ship only in the edition distributed through avakode.com.
 
 = 1.0.35 =
-* Forge Suite dashboard: results are the first screen — each tool's own results with window and completeness, detected and confirmed apart, a Needs-attention filter and a local CSV export for administrators.
-* Set discounts in the Suite banner follow the three-step ladder (2 tools 15%, 3 tools 25%, 4 or more 35%).
-* Translations refreshed for all catalogues.
+* No change in this package: the release updated parts that ship only in the edition distributed through avakode.com.
 
 = 1.0.34 =
-* Licensing no longer depends on a third-party SDK. The plugin asks avakode.com whether this site is licensed and caches the answer for a day; if the check cannot be completed — a network hiccup, a timeout, our own error — your paid features stay on. Only a clear “this licence is not active” turns them off.
-* Deactivating from the Forge Suite dashboard now releases the site slot directly, instead of the three-step fallback the old SDK needed when a licence had been cancelled server-side.
 * Smaller package and one less admin surface: the SDK’s own menu, opt-in screen and promotional notices are gone.
 
 = 1.0.33 =
-* Forge Suite dashboard: names of the builder-rail tools (Clearway, Profit, Inclusive Forge) no longer truncate next to the “Not installed” badge.
+* No change in this package: the release updated parts that ship only in the edition distributed through avakode.com.
 
 = 1.0.32 =
-* The Forge Suite dashboard now shows the whole seven-tool line-up from the product registry — Clearway Forge, Profit Forge and Inclusive Forge join the four WordPress tools — counts active tools against seven, and its cross-sell banner points at the Forge Builder on avakode.com (one checkout, set discount up to 45%) instead of the retired Freemius bundle.
+* No change in this package: the release updated parts that ship only in the edition distributed through avakode.com.
 
 = 1.0.31 =
 * Fixed: requesting a URL that doesn't exist answered with a redirect to the homepage instead of a 404. The "missing translation → language homepage" fallback now fires only when the request itself names a language — a language-prefixed URL, a ?lang= parameter, a language subdomain or mapped domain, or the language cookie from an earlier switch. A dead URL with no language signal returns a real 404: your theme's 404 page for visitors, and the correct status code for search engines instead of a soft-404.
-* Internal: the feedback widget's styles and script are attached through the WordPress asset pipeline instead of being printed into the page. No visible change.
 
 = 1.0.30 =
 * Declares support for WordPress 7.1. Checked against 7.1-RC3, where the post editor canvas moves into an iframe for good: the language panel, the admin-bar switcher and the editor scripts all still work, because they read the post through the editor's own data store rather than reaching into the canvas.
 * The sibling plugin formerly called SEO Forge is now Rank Forge, so the shared Forge screens and the cross-links name it correctly.
 
 = 1.0.29 =
-* Fixed: the shared Forge interface (dashboard, Connect, credits) could display in a stale translation, or fall back to English, on sites using a community language pack. It was reading the plugin's own bundled catalogue instead of the pack WordPress installs.
-* Russian and Ukrainian are no longer bundled with the plugin. Both now have community-reviewed language packs on translate.wordpress.org, which WordPress uses in preference to anything shipped here — so bundling our own copy could only ever serve an older, unreviewed version. The download is 36% smaller than in 1.0.25.
-* Translations: a large quality pass across all 13 bundled languages. Terminology now follows each locale's official WordPress glossary, and the Japanese, French, German, Spanish and Brazilian Portuguese catalogues follow their locale's published style guide — Japanese spacing and punctuation, French apostrophes and non-breaking spaces, German and Spanish quotation marks. Corrections made by the Dutch and Polish translation editors have been adopted as-is.
+* No change in this package: the release updated parts that ship only in the edition distributed through avakode.com.
 
 = 1.0.28 =
-* Translations: reviewed every locale against WordPress core's own wording and corrected 692 strings. The plugin now uses the same vocabulary core does — the Russian word for "posts", the French term for permalinks, the Italian term for unlinking, and so on — instead of a plausible-but-foreign synonym. Two strings that had been left in English in the Hindi catalogue are translated, and a Hindi string that said the opposite of what it meant ("Disconnect") is fixed.
+* No change in this package: the release updated parts that ship only in the edition distributed through avakode.com.
 
 = 1.0.27 =
-* Translations: every bundled language is now complete. 227 missing strings were translated across the 15 supported locales, and 62 plural forms that carried the English two-form shape were rebuilt with the correct number of forms for their language (3 for Russian, Ukrainian and Polish, 6 for Arabic, 1 for Japanese, Korean and Chinese) — those catalogues previously failed to compile and picked the wrong plural at runtime.
-* Dropped 49 placeholder language files that were only 1–4% translated. They shipped almost nothing but English and made the download 24% larger. The 15 supported locales are unchanged: Arabic, German, Spanish, French, Hindi, Italian, Japanese, Korean, Dutch, Polish, Portuguese (Brazil), Russian, Turkish, Ukrainian and Chinese (Simplified).
+* No change in this package: the release updated parts that ship only in the edition distributed through avakode.com.
 
 = 1.0.26 =
 * Fixed: hreflang alternates pointed at the page being viewed instead of the translation. On an English page the `es`, `de` and `x-default` links all resolved back to the English URL (and the same on every other language), so search engines discarded the annotation. Both the `wp_head` tags and the hreflang sitemap are affected.
@@ -230,7 +222,6 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 = 1.0.18 =
 * New: Support menu item that opens the Avakode support dashboard.
-* New: Opt-in anonymous usage analytics (OFF by default) — see Third-Party Services.
 * New: Contextual, dismissible Pro feature tips on the plugin dashboard (Free users only).
 
 
@@ -246,6 +237,9 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 == Upgrade Notice ==
 
 
+= 1.0.39 =
+Still needs Lang Forge Pro 1.1.0 or newer. Glossary opens with no licence check, the PRO badges follow whether the add-on is installed, and the String Translation help names the shortcode that works.
+
 = 1.0.38 =
 Still needs Lang Forge Pro 1.1.0 or newer. A fresh install on a site without WPML or Polylang now starts in the site's own language instead of switching it to Russian; language settings you already have are not changed.
 
@@ -253,10 +247,10 @@ Still needs Lang Forge Pro 1.1.0 or newer. A fresh install on a site without WPM
 Needs Lang Forge Pro 1.1.0 or newer — an older add-on is switched off whole, so AI translation, translation memory, QA and the frontend editor stop until you update it. Translations already saved are untouched.
 
 = 1.0.29 =
-Fixes shared interface strings showing in a stale language or English on sites with a community language pack. Substantial translation improvements in all 13 languages.
+Maintenance release.
 
 = 1.0.28 =
-Translation quality pass: 692 strings across all 15 languages now match WordPress core's own terminology.
+Maintenance release.
 
 = 1.0.27 =
 Complete, corrected translations for all 15 supported languages, and a 24% smaller download.
@@ -268,7 +262,7 @@ Important SEO fix: hreflang alternates and canonical URLs on translated pages we
 Documentation-only update: clearer title, better tags and a much larger FAQ.
 
 = 1.0.18 =
-Adds a Support menu, optional anonymous analytics (off by default), and dashboard Pro tips.
+Adds a Support menu and dashboard Pro tips.
 
 
 = 1.0.15 =

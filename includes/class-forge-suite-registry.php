@@ -27,9 +27,11 @@ class Forge_Suite_Registry {
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'langforge/langforge.php',
+            'wporg_file' => '',
             'core_class' => 'LANGFORGE_Core',
             'admin_page' => 'langforge-settings',
             'wporg'      => true,
+            'wporg_slug' => 'langforge',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 54],
@@ -45,9 +47,11 @@ class Forge_Suite_Registry {
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'rankforge/rankforge.php',
+            'wporg_file' => 'rank-forge/rankforge.php',
             'core_class' => 'RANKFORGE_Core',
             'admin_page' => 'rankforge',
             'wporg'      => true,
+            'wporg_slug' => 'rank-forge',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 44],
@@ -63,9 +67,11 @@ class Forge_Suite_Registry {
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'formforge/formforge.php',
+            'wporg_file' => '',
             'core_class' => 'FORMFORGE_Core',
             'admin_page' => 'formforge',
-            'wporg'      => true,
+            'wporg'      => false,
+            'wporg_slug' => '',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 54],
@@ -81,9 +87,11 @@ class Forge_Suite_Registry {
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'fieldforge/fieldforge.php',
+            'wporg_file' => '',
             'core_class' => 'FIELDFORGE_Core',
             'admin_page' => 'fieldforge',
             'wporg'      => true,
+            'wporg_slug' => 'fieldforge',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 40],
@@ -99,9 +107,11 @@ class Forge_Suite_Registry {
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'guardforge/guardforge.php',
+            'wporg_file' => '',
             'core_class' => 'GUARDFORGE_Core',
             'admin_page' => 'guardforge',
-            'wporg'      => true,
+            'wporg'      => false,
+            'wporg_slug' => '',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 59],
@@ -117,9 +127,11 @@ class Forge_Suite_Registry {
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'velocityforge/velocityforge.php',
+            'wporg_file' => '',
             'core_class' => 'VELOCITYFORGE_Core',
             'admin_page' => 'velocityforge',
-            'wporg'      => true,
+            'wporg'      => false,
+            'wporg_slug' => '',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 49],
@@ -135,9 +147,11 @@ class Forge_Suite_Registry {
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'draftforge/draftforge.php',
+            'wporg_file' => '',
             'core_class' => 'DRAFTFORGE_Core',
             'admin_page' => 'draftforge',
-            'wporg'      => true,
+            'wporg'      => false,
+            'wporg_slug' => '',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 39],
@@ -153,9 +167,11 @@ class Forge_Suite_Registry {
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'flowforge/flowforge.php',
+            'wporg_file' => '',
             'core_class' => 'FLOWFORGE_Core',
             'admin_page' => 'flowforge',
-            'wporg'      => true,
+            'wporg'      => false,
+            'wporg_slug' => '',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 49],
@@ -171,9 +187,11 @@ class Forge_Suite_Registry {
             'family'     => 'forge-woo',
             'status'     => 'live',
             'file'       => 'clearwayforge/clearwayforge.php',
+            'wporg_file' => '',
             'core_class' => '',
             'admin_page' => 'ai-channel',
-            'wporg'      => false,
+            'wporg'      => true,
+            'wporg_slug' => 'clearwayforge',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'pro', 'label' => 'Pro · 1 store', 'price' => 79],
@@ -189,9 +207,11 @@ class Forge_Suite_Registry {
             'family'     => 'forge-woo',
             'status'     => 'live',
             'file'       => 'profitforge/profitforge.php',
+            'wporg_file' => '',
             'core_class' => '',
             'admin_page' => 'pforge-report',
-            'wporg'      => false,
+            'wporg'      => true,
+            'wporg_slug' => 'profitforge',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'pro', 'label' => 'Pro · 1 store', 'price' => 69],
@@ -207,9 +227,11 @@ class Forge_Suite_Registry {
             'family'     => 'forge-woo',
             'status'     => 'live',
             'file'       => 'inclusiveforge/inclusiveforge.php',
+            'wporg_file' => '',
             'core_class' => '',
             'admin_page' => 'inclusiveforge',
             'wporg'      => false,
+            'wporg_slug' => '',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'companion', 'label' => 'Companion · 1 store', 'price' => 59],
@@ -220,7 +242,7 @@ class Forge_Suite_Registry {
     ];
 
     public static function tools() {
-        return self::TOOLS;
+        return array_map([__CLASS__, 'installed_file'], self::TOOLS);
     }
 
     public static function slugs() {
@@ -228,7 +250,20 @@ class Forge_Suite_Registry {
     }
 
     public static function tool($slug) {
-        return isset(self::TOOLS[$slug]) ? self::TOOLS[$slug] + ['slug' => $slug] : null;
+        return isset(self::TOOLS[$slug]) ? self::installed_file(self::TOOLS[$slug]) + ['slug' => $slug] : null;
+    }
+
+    /**
+ * Point 'file' at the copy that is on disk: wordpress.org installs Rank Forge
+ * as rank-forge/, the avakode.com bridge build as rankforge/.
+ */
+    public static function installed_file(array $tool) {
+        if ($tool['wporg_file'] !== '' && defined('WP_PLUGIN_DIR')
+            && !file_exists(WP_PLUGIN_DIR . '/' . $tool['file'])
+            && file_exists(WP_PLUGIN_DIR . '/' . $tool['wporg_file'])) {
+            $tool['file'] = $tool['wporg_file'];
+        }
+        return $tool;
     }
 
     public static function total() {
@@ -239,7 +274,12 @@ class Forge_Suite_Registry {
     public static function is_installed($slug) {
         $tool = self::tool($slug);
         if (!$tool) return false;
-        $dir = defined('WP_PLUGIN_DIR') ? WP_PLUGIN_DIR : (defined('ABSPATH') ? ABSPATH . 'wp-content/plugins' : '');
+        // WP_PLUGIN_DIR and nothing else (wp.org reviews of 23 and 24.09.2026).
+        // Any fallback built from another constant guesses at a layout the site
+        // may have changed — a moved content directory, or a plugin directory
+        // set on its own — and WordPress defines this one before any plugin
+        // loads, so outside WordPress the answer is simply "not installed".
+        $dir = defined('WP_PLUGIN_DIR') ? WP_PLUGIN_DIR : '';
         return $dir !== '' && file_exists(rtrim($dir, '/') . '/' . $tool['file']);
     }
 

@@ -39,17 +39,17 @@ class LANGFORGE_Admin_Tabs {
                 'parent' => 'langforge-translations-hub',
                 'label'  => __('Translations', 'langforge'),
                 'tabs'   => [
-                    ['slug' => 'langforge-strings', 'label' => __('String Translation', 'langforge'), 'pro' => false],
+                    ['slug' => 'langforge-strings', 'label' => __('String Translation', 'langforge')],
                     ['slug' => 'langforge-menus',   'label' => __('Menu Translation', 'langforge'),   'pro' => false],
-                    ['slug' => 'langforge-editor',  'label' => __('Visual Editor', 'langforge'),      'pro' => true],
+                    ['slug' => 'langforge-editor',  'label' => __('Visual Editor', 'langforge'),      'addon_class' => 'LANGFORGE_Visual_Editor'],
                 ],
             ],
             'reports' => [
                 'parent' => 'langforge-reports-hub',
                 'label'  => __('Reports', 'langforge'),
                 'tabs'   => [
-                    ['slug' => 'langforge-status',    'label' => __('Translation Status', 'langforge'), 'pro' => false],
-                    ['slug' => 'langforge-analytics', 'label' => __('Analytics', 'langforge'),          'pro' => true],
+                    ['slug' => 'langforge-status',    'label' => __('Translation Status', 'langforge')],
+                    ['slug' => 'langforge-analytics', 'label' => __('Analytics', 'langforge'),          'addon_class' => 'LANGFORGE_Analytics'],
                 ],
             ],
             'tools' => [
@@ -65,8 +65,8 @@ class LANGFORGE_Admin_Tabs {
                 'self_tab' => true,
                 'tabs'   => [
                     ['slug' => 'langforge-glossary',      'label' => __('Glossary', 'langforge'),           'pro' => false],
-                    ['slug' => 'langforge-tm',            'label' => __('Translation Memory', 'langforge'), 'pro' => true],
-                    ['slug' => 'langforge-import-export', 'label' => __('Import / Export', 'langforge'),    'pro' => true],
+                    ['slug' => 'langforge-tm',            'label' => __('Translation Memory', 'langforge'), 'addon_class' => 'LANGFORGE_TM_Admin'],
+                    ['slug' => 'langforge-import-export', 'label' => __('Import / Export', 'langforge'),    'addon_class' => 'LANGFORGE_Import_Export'],
                     // v2 (2026-05-05): Migration moves INSIDE the
                     // Tools hub per spec. Was previously a stand-alone
                     // sidebar item; tester flagged it as "Migration
@@ -122,7 +122,6 @@ class LANGFORGE_Admin_Tabs {
 
         $hubs   = self::hubs();
         $hub    = $hubs[$hub_key];
-        $is_pro = class_exists('LANGFORGE_License') ? LANGFORGE_License::instance()->is_pro() : false;
 
         self::print_styles();
 
@@ -133,7 +132,7 @@ class LANGFORGE_Admin_Tabs {
         $tabs         = $hub['tabs'];
         $has_self_tab = !empty($hub['self_tab']);
         if ($has_self_tab) {
-            array_unshift($tabs, ['slug' => $hub['parent'], 'label' => $hub['label'], 'pro' => false]);
+            array_unshift($tabs, ['slug' => $hub['parent'], 'label' => $hub['label']]);
         }
 
         echo '<nav class="forge-tabs lf-forge-tabs forge-tabs--hub forge-tabs--hub-' . esc_attr($hub_key) . '" aria-label="' .
@@ -149,7 +148,10 @@ class LANGFORGE_Admin_Tabs {
                 $is_active = ($tab['slug'] === self::first_tab_slug($hub_key));
             }
             $cls       = 'forge-tab' . ($is_active ? ' is-active' : '');
-            $show_pro  = !empty($tab['pro']) && !$is_pro;
+            // PRO marks a screen the separate add-on renders and this site does
+            // not have — the same class its menu entry resolves. Navigation never
+            // asks the licence (wp.org review rules §2.4).
+            $show_pro  = !empty($tab['addon_class']) && !class_exists($tab['addon_class']);
             printf(
                 '<a href="%s" class="%s"%s><span class="forge-tab__label" data-label="%s"><span>%s</span></span>%s</a>',
                 esc_url($url),

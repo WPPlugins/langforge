@@ -5,8 +5,8 @@
  * etc.). Built as a shared helper so each plugin doesn't re-roll the
  * gate and forget the cloud-metadata IPs.
  *
- * NOT for hardcoded calls to api.avakode.com / hooks.slack.com — those
- * are already trusted and adding a DNS roundtrip is wasted latency.
+ * NOT for calls to fixed, trusted endpoints — a DNS round trip there adds
+ * latency and protects nothing.
  *
  * What it blocks:
  * - non-http(s) schemes (file://, gopher://, ftp://, …)

@@ -312,14 +312,13 @@ class LANGFORGE_Admin {
         // It's just relabelled "Languages" + reordered to position 1
         // by reorder_submenu below.
         $pro_badge_html = ' <span style="background:#fff4e5;color:#b45309;border:1px solid #fcd9a8;border-radius:3px;font-size:10px;font-weight:700;padding:1px 5px;letter-spacing:.4px;text-transform:uppercase;line-height:1;">PRO</span>';
-        // Per-capability badge: pass the feature slug so menu items whose
-        // feature is now Free (glossary, woocommerce) render with no PRO badge.
-        // Calling with no slug keeps the legacy plan-wide behavior.
-        $pro_menu_title = function ($label, $feature = null) use ($pro_badge_html) {
-            $locked = $feature !== null
-                ? (class_exists('LANGFORGE_License') && !LANGFORGE_License::can($feature))
-                : (class_exists('LANGFORGE_License') ? LANGFORGE_License::is_free() : false);
-            return $label . ($locked ? $pro_badge_html : '');
+        // The badge marks a screen the separate add-on renders and this site
+        // does not have: it follows the add-on's class, the same one the page
+        // callback resolves, and never the licence — navigation in the free
+        // core knows whether the add-on is installed and nothing about payment
+        // (wp.org review rules §2.4).
+        $addon_menu_title = function ($label, $addon_class) use ($pro_badge_html) {
+            return $label . (class_exists($addon_class) ? '' : $pro_badge_html);
         };
 
         // Languages — visible top sub-entry. Renderer is the existing
@@ -336,12 +335,13 @@ class LANGFORGE_Admin {
         // from the sidebar via `hide_grouped_sidebar_items`.
         add_submenu_page('langforge-settings', __('String Translation', 'langforge'),  __('String Translation', 'langforge'),  'manage_options', 'langforge-strings',       [$this, 'render_strings_page']);
         add_submenu_page('langforge-settings', __('Menu Translation', 'langforge'),    __('Menu Translation', 'langforge'),    'manage_options', 'langforge-menus',         [LANGFORGE_Menu_Translation::instance(), 'render_menu_page']);
-        add_submenu_page('langforge-settings', __('Visual Editor', 'langforge'),       $pro_menu_title(__('Visual Editor', 'langforge'), 'visual_editor'),       'edit_posts',     'langforge-editor',        $pro_gate('visual_editor',     ['LANGFORGE_Visual_Editor', 'render_page']));
+        add_submenu_page('langforge-settings', __('Visual Editor', 'langforge'),       $addon_menu_title(__('Visual Editor', 'langforge'), 'LANGFORGE_Visual_Editor'),       'edit_posts',     'langforge-editor',        $pro_gate('visual_editor',     ['LANGFORGE_Visual_Editor', 'render_page']));
         add_submenu_page('langforge-settings', __('Translation Status', 'langforge'),  __('Translation Status', 'langforge'),  'manage_options', 'langforge-status',        [$this, 'render_status_page']);
-        add_submenu_page('langforge-settings', __('Analytics', 'langforge'),           $pro_menu_title(__('Analytics', 'langforge'), 'analytics'),           'manage_options', 'langforge-analytics',     $pro_gate('analytics',         ['LANGFORGE_Analytics', 'render_page']));
-        add_submenu_page('langforge-settings', __('Glossary', 'langforge'),            $pro_menu_title(__('Glossary', 'langforge'), 'glossary'),            'manage_options', 'langforge-glossary',      $pro_gate('glossary',          [$this, 'render_glossary_page']));
-        add_submenu_page('langforge-settings', __('Translation Memory', 'langforge'),  $pro_menu_title(__('Translation Memory', 'langforge'), 'translation_memory'),  'manage_options', 'langforge-tm',            $pro_gate('translation_memory',['LANGFORGE_TM_Admin', 'render_page']));
-        add_submenu_page('langforge-settings', __('Import / Export', 'langforge'),     $pro_menu_title(__('Import / Export', 'langforge'), 'import_export'),     'manage_options', 'langforge-import-export', $pro_gate('import_export',     ['LANGFORGE_Import_Export', 'render_page']));
+        add_submenu_page('langforge-settings', __('Analytics', 'langforge'),           $addon_menu_title(__('Analytics', 'langforge'), 'LANGFORGE_Analytics'),           'manage_options', 'langforge-analytics',     $pro_gate('analytics',         ['LANGFORGE_Analytics', 'render_page']));
+        // Glossary ships in this package (LANGFORGE_Glossary, booted by the core): registered directly, with no gate and no badge.
+        add_submenu_page('langforge-settings', __('Glossary', 'langforge'),            __('Glossary', 'langforge'),            'manage_options', 'langforge-glossary',      [$this, 'render_glossary_page']);
+        add_submenu_page('langforge-settings', __('Translation Memory', 'langforge'),  $addon_menu_title(__('Translation Memory', 'langforge'), 'LANGFORGE_TM_Admin'),  'manage_options', 'langforge-tm',            $pro_gate('translation_memory',['LANGFORGE_TM_Admin', 'render_page']));
+        add_submenu_page('langforge-settings', __('Import / Export', 'langforge'),     $addon_menu_title(__('Import / Export', 'langforge'), 'LANGFORGE_Import_Export'),     'manage_options', 'langforge-import-export', $pro_gate('import_export',     ['LANGFORGE_Import_Export', 'render_page']));
 
         // v2 (2026-05-05): tester flagged that "Settings" was
         // missing from the LangForge sidebar. The current `lf-settings`
@@ -501,21 +501,21 @@ CSS);
         // links and the in-hub tab strip keep working — they're just not
         // separate sidebar entries.
 
-        // (2026-05-31): the Pro sub-tabs (Visual Editor, Analytics,
+        // (2026-05-31): the sub-tabs (Visual Editor, Analytics,
         // Glossary, Translation Memory, Import/Export) were previously left
         // visible in the sidebar (2026-05-27), but each already lives inside its
         // hub (Visual Editor → Translations; Analytics → Reports; Glossary /
         // Translation Memory / Import-Export → Tools), so the standalone entries
         // duplicated the navigation. Hide them too; the pages stay reachable
-        // from the hub tab strip (a locked Pro tab still shows the upgrade
-        // banner via $pro_gate).
+        // from the hub tab strip (a screen the add-on renders shows the
+        // locked page while the add-on is not active).
         $hidden = [
             'langforge-strings', 'langforge-menus',     // Translations hub Free sub-tabs
             'langforge-status',                  // Reports hub Free sub-tab
             'langforge-migration',               // Tools hub Free sub-tab (v2)
             'langforge-editor',                  // Visual Editor [PRO] — Translations hub
             'langforge-analytics',               // Analytics [PRO] — Reports hub
-            'langforge-glossary',                // Glossary [PRO] — Tools hub
+            'langforge-glossary',                // Glossary — Tools hub (ships in the core)
             'langforge-tm',                      // Translation Memory [PRO] — Tools hub
             'langforge-import-export',           // Import / Export [PRO] — Tools hub
         ];
@@ -2420,7 +2420,7 @@ esc_html_e('Contact us', 'your-theme');
 echo esc_html__('Read more', 'your-theme');
 
 // Shortcode in content (for editors)
-[lf_string name="welcome_message" domain="your-theme"]Welcome to our site[/lf_string]
+[langforge_string name="welcome_message" domain="your-theme"]Welcome to our site[/langforge_string]
             </pre>
             <p style="font-size:14px;color:#64748b;"><?php esc_html_e('Configure which text domains to auto-register in Settings → String Auto-Registration Domains.', 'langforge'); ?></p>
         </div>
