@@ -517,16 +517,16 @@ class LANGFORGE_Post_Translation {
         ?>
         <?php
         // AI translation is a Pro feature — class lives in langforge-pro.
-        // Gate on the LICENSE, not just a cached API key: after a downgrade the
-        // Pro add-on can still be active with a key in lf_license_data, and
-        // is_configured alone would keep the button visible (and, before the
-        // server fix in ajax_ai_translate_post, actually runnable). Require
-        // can('ai_translation') so the button hides the moment the license lapses.
+        // Ask whether the add-on runs the feature, not just whether a key is
+        // cached: after a downgrade the add-on can still be active with a key
+        // in lf_license_data, and is_configured alone would keep the button
+        // visible (and, before the server fix in ajax_ai_translate_post,
+        // actually runnable). The add-on switches the feature off the moment
+        // its licence lapses, so the button hides with it.
         $ai_available = class_exists('LANGFORGE_AI_Client') && LANGFORGE_AI_Client::instance()->is_configured()
-            && class_exists('LANGFORGE_License') && LANGFORGE_License::can('ai_translation');
+            && LANGFORGE_Pro_Bridge::instance()->is_enabled('ai_translation');
         $qa_available = class_exists('LANGFORGE_Translation_QA')
-            && class_exists('LANGFORGE_License')
-            && LANGFORGE_License::can('translation_qa')
+            && LANGFORGE_Pro_Bridge::instance()->is_enabled('translation_qa')
             && $ai_available;
         $default_lang = LANGFORGE_Core::instance()->get_default_language();
         $is_original = ($current_lang === $default_lang);
@@ -597,7 +597,7 @@ class LANGFORGE_Post_Translation {
                 <?php
                 // Visual Diff panel — show when source was updated after translation
                 $needs_update = get_post_meta($post->ID, '_langforge_needs_update', true);
-                if (!$is_original && $source_post_id && $needs_update && class_exists('LANGFORGE_License') && LANGFORGE_License::can('content_diff')):
+                if (!$is_original && $source_post_id && $needs_update && LANGFORGE_Pro_Bridge::instance()->is_enabled('content_diff')):
                     $updated_ago = human_time_diff(strtotime($needs_update), current_time('timestamp'));
                 ?>
                 <div class="lf-diff-notice" id="lf-diff-notice">
@@ -1961,12 +1961,12 @@ CSS
         if (!$ai->is_configured()) {
             wp_send_json_error(['message' => __('AI translation not configured. Go to Lang Forge → Settings.', 'langforge')]);
         }
-        // Enforce the license server-side. is_configured only proves a key is
-        // cached — after a downgrade (license revoked, add-on still active) that
-        // key lingers, so without this check a lapsed user could keep spending
-        // AI credits. can('ai_translation') is false on Free / expired plans.
-        if (!class_exists('LANGFORGE_License') || !LANGFORGE_License::can('ai_translation')) {
-            wp_send_json_error(['message' => __('AI translation requires an active Lang Forge Pro license.', 'langforge')], 403);
+        // Enforce it server-side too. is_configured only proves a key is
+        // cached — after a downgrade (licence revoked, add-on still active) that
+        // key lingers, so without this check a lapsed site could keep spending
+        // AI credits. The add-on reports the feature off on Free / expired plans.
+        if (!LANGFORGE_Pro_Bridge::instance()->is_enabled('ai_translation')) {
+            wp_send_json_error(['message' => __('AI translation is not enabled in Lang Forge Pro on this site.', 'langforge')], 403);
         }
 
         $source_lang = sanitize_text_field(wp_unslash($_POST['source_lang'] ?? ''));

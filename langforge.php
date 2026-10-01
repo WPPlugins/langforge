@@ -3,7 +3,7 @@
  * Plugin Name: Lang Forge – Multilingual, Translation & hreflang SEO
  * Plugin URI: https://langforgewp.com
  * Description: Multilingual plugin for WordPress — language routing (4 URL formats), manual translation, language switcher, string translation, hreflang SEO, Glossary, WooCommerce, unlimited languages, REST/WP-CLI, WPML compatibility, and one-click migration. AI translation available via the Lang Forge Pro add-on.
- * Version: 1.0.39
+ * Version: 1.0.40
  * Author: Avakode
  * Author URI: https://avakode.com
  * Text Domain: langforge
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LANGFORGE_VERSION', '1.0.39');
+define('LANGFORGE_VERSION', '1.0.40');
 // Schema version is independent from plugin version. Bump only when one of
 // the langforge_* tables changes shape; LANGFORGE_Schema::maybe_upgrade compares
 // this against the `langforge_db_version` option on every plugins_loaded.
@@ -50,7 +50,15 @@ define('LANGFORGE_PLUGIN_BASENAME', plugin_basename(__FILE__));
 
 // The two packages update on different rails (wp.org for Free, forge-api for
 // Pro), so that skew arrives without anybody doing anything wrong.
-define('LANGFORGE_MIN_PRO', '1.1.0');
+
+// 1.1.4 since free 1.0.40 (30.09.2026): the licence class, the License
+// screen and the upgrade prompt moved out of this core into the add-on
+// (wp.org Guideline 5 — the free package may know whether the add-on is
+// installed and nothing about licences). An older add-on reaches on boot for
+// a class this core no longer carries and would fatal, so
+// LANGFORGE_Pro_Bridge::keep_outdated_addon_from_booting keeps it from
+// booting and the outdated notice asks for the update.
+define('LANGFORGE_MIN_PRO', '1.1.4');
 // Shared ed25519 public key for verifying signed auto-update packages (#8/M6).
 // Same value across all Forge plugins → guard against double-define when several
 // are active. Verification stays inert until a release manifest carries a signature.
@@ -100,19 +108,11 @@ spl_autoload_register(function ($class) {
 
 
 // Pro Bridge — the Free side of the Free/Pro extension contract.
-// Loaded before any other class so License + everything downstream can
-// consult it. See SPLIT_PLAN.md §5.3.
+// Loaded before any other class so everything downstream can consult it.
+// See SPLIT_PLAN.md §5.3.
 
 require_once LANGFORGE_PLUGIN_DIR . 'includes/class-pro-bridge.php';
 LANGFORGE_Pro_Bridge::instance();
-
-// FC-63: shared license resolver — single source of truth for licensing UI +
-// gating. Loaded right after the Pro bridge so License + every downstream
-// surface (dashboard, credits widget, License page) consult one object. First
-// Forge plugin to load wins via the class_exists wrap inside the file.
-if (!class_exists('Forge_License_Resolver')) {
-    require_once LANGFORGE_PLUGIN_DIR . 'includes/class-forge-license-resolver.php';
-}
 
 // Load Forge Queue (shared across Forge Suite — first plugin to load wins)
 if (!class_exists('Forge_Queue')) {
@@ -189,12 +189,12 @@ function langforge_init() {
     LANGFORGE_Schema::maybe_upgrade();
 
     // One-time: consolidate the license store onto lf_license_data (see
-    // langforge_migrate_license_option). Runs before LANGFORGE_License / LANGFORGE_Forge_API read
+    // langforge_migrate_license_option). Runs before LANGFORGE_Forge_API reads
     // the option so a freshly-migrated key is visible on the same request.
     langforge_migrate_license_option();
 
-    // Initialize license (must be first — other classes check license state)
-    LANGFORGE_License::instance();
+    // An add-on too old for this core is kept from booting (LANGFORGE_MIN_PRO).
+    LANGFORGE_Pro_Bridge::keep_outdated_addon_from_booting();
 
     // Initialize core
     LANGFORGE_Core::instance();
@@ -206,9 +206,9 @@ function langforge_init() {
     // LearnDash mapper) live in langforge-pro and are booted via
     // LANGFORGE_Pro_Loader::boot. See SPLIT_PLAN.md §5.3.
     // 2026-05-29 Free/Pro rebalance: Glossary + WooCommerce moved into the
-    // Free core (pure-local, free in Weglot / TranslatePress). They self-gate
-    // via LANGFORGE_License::can — now in FREE_FEATURES — and the glossary table is
-    // created by LANGFORGE_Schema::run_migrations (class_exists check now true).
+    // Free core (pure-local, free in Weglot / TranslatePress). They run on
+    // every site, and the glossary table is created by
+    // LANGFORGE_Schema::run_migrations (class_exists check now true).
     LANGFORGE_Post_Translation::instance();
     LANGFORGE_ACF_Integration::instance();
     LANGFORGE_String_Translation::instance();
@@ -230,20 +230,6 @@ function langforge_init() {
     // 2026-05-29 Free/Pro rebalance — Glossary + WooCommerce are Free now.
     if (class_exists('LANGFORGE_Glossary'))    { LANGFORGE_Glossary::instance(); }
     if (class_exists('LANGFORGE_WooCommerce')) { LANGFORGE_WooCommerce::instance(); }
-
-    // v7 (2026-05-05): explicitly instantiate LANGFORGE_Upgrade_Prompt so
-    // its `__construct` runs and registers all the admin-side hooks
-    // (admin_body_class for the `lf-admin-page` body marker,
-    // admin_print_styles for the notice-hide CSS, admin_print_footer_scripts
-    // for the JS DOM walker, current_screen + admin_notices ob-buffer).
-    // Without this call, the singleton was only created late (on demand,
-    // inside `LANGFORGE_Upgrade_Prompt::locked_page`), AFTER admin-header.php
-    // had already fired admin_notices — so every prior fix layer (v3 callback
-    // strip, v4 ob-buffer, v5 CSS hide, v6 JS walker) silently never ran on
-    // any LangForge admin page. That's why Sergei kept reporting "still
-    // visible in runtime" through five retest cycles. Two-minute fix; one
-    // line of code; closes the entire layered defense chain in one shot.
-    if (class_exists('LANGFORGE_Upgrade_Prompt')) { LANGFORGE_Upgrade_Prompt::instance(); }
 
     // Cross-plugin integrations (loaded after String Translation so the
     // listener can rely on LANGFORGE_String_Translation::instance). Form Forge
@@ -274,13 +260,15 @@ function langforge_init() {
         }
         require_once LANGFORGE_PLUGIN_DIR . 'includes/class-forge-docs-link.php';
         require_once LANGFORGE_PLUGIN_DIR . 'includes/class-forge-support-link.php';
-        require_once LANGFORGE_PLUGIN_DIR . 'includes/class-forge-pro-tip.php';
+        // The Pro tip is Avakode-channel only (the wp.org package leaves it out).
+        if (is_readable(LANGFORGE_PLUGIN_DIR . 'includes/class-forge-pro-tip.php')) {
+            require_once LANGFORGE_PLUGIN_DIR . 'includes/class-forge-pro-tip.php';
+        }
         $lf_feedback_file = LANGFORGE_PLUGIN_DIR . 'includes/class-forge-feedback-widget.php';
         if (is_readable($lf_feedback_file)) {
             require_once $lf_feedback_file;
         }
         LANGFORGE_Admin::instance();
-        LANGFORGE_License_Admin::instance();
         require_once LANGFORGE_PLUGIN_DIR . 'includes/class-migration.php';
         LANGFORGE_Migration::instance();
     }

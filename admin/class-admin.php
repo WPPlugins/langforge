@@ -108,10 +108,19 @@ class LANGFORGE_Admin {
         echo '<div class="notice notice-error"><p>';
         echo esc_html(sprintf(
             /* translators: 1: installed Pro version, 2: required Pro version */
-            __('Lang Forge Pro %1$s is too old for this version of Lang Forge, so it is switched off rather than left running: AI translation, bulk AI translation, translation memory, translation QA and the frontend editor are unavailable until Lang Forge Pro %2$s or newer is installed. Translations already saved are untouched and your settings are kept.', 'langforge'),
+            __('Lang Forge Pro %1$s is too old for this version of Lang Forge, so it is switched off rather than left running. Install Lang Forge Pro %2$s or newer.', 'langforge'),
             $installed,
             $required
         ));
+        // The second line carries no placeholder, because the machine translator drops %1$s and %2$s when it rewrites a sentence this long.
+        echo '</p><p>';
+        echo esc_html(__('Until then AI translation, bulk AI translation, translation memory, translation QA and the frontend editor are unavailable. Translations already saved are untouched and your settings are kept.', 'langforge'));
+        // An add-on older than 1.1.4 registers its update client inside the boot
+        // that is kept from running, so Dashboard → Updates cannot list the new
+        // version for it; the operator is told where the package is instead.
+        echo '</p><p>';
+        echo esc_html(__('If Dashboard → Updates lists no update for it, download the add-on from your Avakode dashboard and upload it over this copy in Plugins → Add New Plugin → Upload Plugin.', 'langforge'));
+        echo ' <a href="https://avakode.com/dashboard/downloads/" target="_blank" rel="noopener">' . esc_html(__('Open Downloads', 'langforge')) . '</a>';
         echo '</p></div>';
     }
 
@@ -125,12 +134,11 @@ class LANGFORGE_Admin {
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permission denied.', 'langforge')]);
         }
-        if (!class_exists('LANGFORGE_License') || !LANGFORGE_License::can('ai_translation')) {
-            wp_send_json_error(['message' => __('AI translation requires an active Lang Forge Pro license.', 'langforge')]);
-        }
-
         if (!class_exists('LANGFORGE_AI_Client')) {
             wp_send_json_error(['message' => __('AI translation requires the Lang Forge Pro add-on.', 'langforge')]);
+        }
+        if (!LANGFORGE_Pro_Bridge::instance()->is_enabled('ai_translation')) {
+            wp_send_json_error(['message' => __('AI translation is not enabled in Lang Forge Pro on this site.', 'langforge')]);
         }
         $ai = LANGFORGE_AI_Client::instance();
         if (!$ai->is_configured()) {
@@ -255,43 +263,32 @@ class LANGFORGE_Admin {
             27
         );
 
-        // PRO pages — show locked page on free plan.
-
-        // Post-split (SPLIT_PLAN §3.4) the Pro classes (LANGFORGE_Visual_Editor,
-        // LANGFORGE_Analytics, LANGFORGE_Glossary, LANGFORGE_TM_Admin, LANGFORGE_Import_Export) live in
-        // langforge-pro. On a Free-only site the renderer class is absent,
-        // so the inner callback would fatal if it dereferenced
-        // `LANGFORGE_Visual_Editor::instance`. The pro_class_renderer helper
-        // resolves the class lazily and falls back to the locked page when
-        // it isn't loaded — same UX as is_free.
-        $pro_class_renderer = function ($class_name, $method) {
-            return function () use ($class_name, $method) {
-                if (!class_exists($class_name)) {
-                    // Pro add-on not installed at all — show upsell.
-                    LANGFORGE_Upgrade_Prompt::locked_page('');
+        // Screens the separate add-on implements (LANGFORGE_Visual_Editor,
+        // LANGFORGE_Analytics, LANGFORGE_TM_Admin, LANGFORGE_Import_Export) are
+        // registered through $addon_page: when the class that renders the screen
+        // is loaded the add-on draws it — through the langforge/addon_screen
+        // filter it decides what its own screen shows — and otherwise the page
+        // says which plugin carries it. The test is the class, never the
+        // licence (wp.org Guideline 5: the free package knows whether the
+        // add-on is installed and nothing about payment). Callbacks resolve
+        // the class lazily, so no instance call fires during admin_menu on a
+        // site without the add-on.
+        $addon_page = function ($title, $impl_class, $feature_slug, $method) {
+            return function () use ($title, $impl_class, $feature_slug, $method) {
+                if (!class_exists($impl_class)) {
+                    $this->render_addon_screen($title);
                     return;
                 }
-                $instance = call_user_func([$class_name, 'instance']);
-                call_user_func([$instance, $method]);
-            };
-        };
-
-        $pro_gate = function ($feature_slug, $callback) use ($pro_class_renderer) {
-            // Accept either a [Class, method] pair (preferred — Class is
-            // resolved lazily) or a closure / direct callable (legacy).
-            if (is_array($callback) && count($callback) === 2 && is_string($callback[0])) {
-                $callback = $pro_class_renderer($callback[0], $callback[1]);
-            }
-            return function () use ($feature_slug, $callback) {
-                // Gate per-capability, not per-plan: features now in
-                // LANGFORGE_License::FREE_FEATURES (glossary, woocommerce) open on a
-                // Free-only site; true Pro features still fall through to the
-                // upgrade screen. (2026-05-29 Free/Pro rebalance.)
-                if (LANGFORGE_License::can($feature_slug)) {
-                    call_user_func($callback);
-                } else {
-                    LANGFORGE_Upgrade_Prompt::locked_page($feature_slug);
-                }
+                $callback = static function () use ($impl_class, $method) {
+                    call_user_func([call_user_func([$impl_class, 'instance']), $method]);
+                };
+                /**
+ * The add-on's say over its own screen: the callable that draws it.
+ *
+ * @param callable $callback Renders the screen.
+ * @param string $feature_slug The add-on feature the screen belongs to.
+ */
+                call_user_func(apply_filters('langforge/addon_screen', $callback, $feature_slug));
             };
         };
 
@@ -305,7 +302,7 @@ class LANGFORGE_Admin {
         // 5 Migration (already its own page)
         // 6 Settings (Languages page IS Settings today; tester wants
         // Languages renamed to be clearly the start page)
-        // + Freemius License + Contact Us at the end
+        // + Contact Us, then the add-on's own screens, at the end
 
         // Languages keeps slug `lf-settings` because the renderer is
         // bound there and Freemius / docs deep links know that slug.
@@ -335,13 +332,13 @@ class LANGFORGE_Admin {
         // from the sidebar via `hide_grouped_sidebar_items`.
         add_submenu_page('langforge-settings', __('String Translation', 'langforge'),  __('String Translation', 'langforge'),  'manage_options', 'langforge-strings',       [$this, 'render_strings_page']);
         add_submenu_page('langforge-settings', __('Menu Translation', 'langforge'),    __('Menu Translation', 'langforge'),    'manage_options', 'langforge-menus',         [LANGFORGE_Menu_Translation::instance(), 'render_menu_page']);
-        add_submenu_page('langforge-settings', __('Visual Editor', 'langforge'),       $addon_menu_title(__('Visual Editor', 'langforge'), 'LANGFORGE_Visual_Editor'),       'edit_posts',     'langforge-editor',        $pro_gate('visual_editor',     ['LANGFORGE_Visual_Editor', 'render_page']));
+        add_submenu_page('langforge-settings', __('Visual Editor', 'langforge'),       $addon_menu_title(__('Visual Editor', 'langforge'), 'LANGFORGE_Visual_Editor'),       'edit_posts',     'langforge-editor',        $addon_page(__('Visual Editor', 'langforge'), 'LANGFORGE_Visual_Editor', 'visual_editor', 'render_page'));
         add_submenu_page('langforge-settings', __('Translation Status', 'langforge'),  __('Translation Status', 'langforge'),  'manage_options', 'langforge-status',        [$this, 'render_status_page']);
-        add_submenu_page('langforge-settings', __('Analytics', 'langforge'),           $addon_menu_title(__('Analytics', 'langforge'), 'LANGFORGE_Analytics'),           'manage_options', 'langforge-analytics',     $pro_gate('analytics',         ['LANGFORGE_Analytics', 'render_page']));
+        add_submenu_page('langforge-settings', __('Analytics', 'langforge'),           $addon_menu_title(__('Analytics', 'langforge'), 'LANGFORGE_Analytics'),           'manage_options', 'langforge-analytics',     $addon_page(__('Analytics', 'langforge'), 'LANGFORGE_Analytics', 'analytics', 'render_page'));
         // Glossary ships in this package (LANGFORGE_Glossary, booted by the core): registered directly, with no gate and no badge.
         add_submenu_page('langforge-settings', __('Glossary', 'langforge'),            __('Glossary', 'langforge'),            'manage_options', 'langforge-glossary',      [$this, 'render_glossary_page']);
-        add_submenu_page('langforge-settings', __('Translation Memory', 'langforge'),  $addon_menu_title(__('Translation Memory', 'langforge'), 'LANGFORGE_TM_Admin'),  'manage_options', 'langforge-tm',            $pro_gate('translation_memory',['LANGFORGE_TM_Admin', 'render_page']));
-        add_submenu_page('langforge-settings', __('Import / Export', 'langforge'),     $addon_menu_title(__('Import / Export', 'langforge'), 'LANGFORGE_Import_Export'),     'manage_options', 'langforge-import-export', $pro_gate('import_export',     ['LANGFORGE_Import_Export', 'render_page']));
+        add_submenu_page('langforge-settings', __('Translation Memory', 'langforge'),  $addon_menu_title(__('Translation Memory', 'langforge'), 'LANGFORGE_TM_Admin'),  'manage_options', 'langforge-tm',            $addon_page(__('Translation Memory', 'langforge'), 'LANGFORGE_TM_Admin', 'translation_memory', 'render_page'));
+        add_submenu_page('langforge-settings', __('Import / Export', 'langforge'),     $addon_menu_title(__('Import / Export', 'langforge'), 'LANGFORGE_Import_Export'),     'manage_options', 'langforge-import-export', $addon_page(__('Import / Export', 'langforge'), 'LANGFORGE_Import_Export', 'import_export', 'render_page'));
 
         // v2 (2026-05-05): tester flagged that "Settings" was
         // missing from the LangForge sidebar. The current `lf-settings`
@@ -352,10 +349,30 @@ class LANGFORGE_Admin {
         add_submenu_page('langforge-settings', __('Settings', 'langforge'), __('Settings', 'langforge'), 'manage_options', 'langforge-plugin-settings', [$this, 'render_settings_page']);
 
         // Support — external link to the Avakode support desk (opens in a new tab).
-        // reorder_submenu places it at pos 60 (between Settings and License).
+        // reorder_submenu places it at pos 60 (after Settings, before the add-on's screens).
         if (class_exists('Forge_Support_Link')) {
             Forge_Support_Link::add_menu('langforge-settings');
         }
+    }
+
+    /**
+ * A screen the separate Lang Forge Pro plugin implements, on a site
+ * without it: what the screen is and where it comes from — no locked
+ * controls, no plan, no price (wp.org Guideline 5 allows naming a feature
+ * of a separate plugin, not shipping a disabled one).
+ *
+ * @param string $title The screen's name.
+ */
+    public function render_addon_screen($title) {
+        ?>
+        <div class="wrap lf-settings-wrap">
+            <div class="lf-card lf-addon-screen" style="max-width:580px;margin:40px auto;padding:40px 24px;text-align:center;">
+                <h2 style="margin:0 0 8px;font-size:22px;font-weight:700;"><?php echo esc_html($title); ?></h2>
+                <p style="margin:0 0 20px;color:#64748b;font-size:15px;line-height:1.6;"><?php esc_html_e('This screen is part of Lang Forge Pro, a separate plugin. Everything else on this site keeps working without it.', 'langforge'); ?></p>
+                <a href="https://langforgewp.com/" target="_blank" rel="noopener" class="button"><?php esc_html_e('About Lang Forge Pro', 'langforge'); ?></a>
+            </div>
+        </div>
+        <?php
     }
 
     /**
@@ -428,14 +445,14 @@ CSS);
                             <span class="dashicons dashicons-update"></span>
                             <?php esc_html_e('Flush Rewrite Rules', 'langforge'); ?>
                         </a>
-                        <?php if (LANGFORGE_License::instance()->can('translation_memory')): ?>
+                        <?php if (LANGFORGE_Pro_Bridge::instance()->is_enabled('translation_memory')): ?>
                         <button type="button" class="lf-tool-btn" id="avl-populate-tm">
                             <span class="dashicons dashicons-database"></span>
                             <?php esc_html_e('Populate Translation Memory', 'langforge'); ?>
                         </button>
-                        <?php else: ?>
-                        <?php /* Guideline 5: advertise the Pro tool with a live link, never a dead greyed-out control. */ ?>
-                        <a href="<?php echo esc_url(LANGFORGE_License::upgrade_url()); ?>" target="_blank" rel="noopener" class="lf-tool-btn">
+                        <?php elseif (!LANGFORGE_Pro_Bridge::addon_active()): ?>
+                        <?php /* Guideline 5: name the add-on's tool with a live link, never a dead greyed-out control. */ ?>
+                        <a href="https://langforgewp.com/" target="_blank" rel="noopener" class="lf-tool-btn">
                             <span class="dashicons dashicons-database"></span>
                             <?php esc_html_e('Populate Translation Memory', 'langforge'); ?>
                             <span class="lf-pro-badge" style="font-size:14px;background:#0EC49E;color:#fff;padding:1px 5px;border-radius:3px;margin-left:4px;">PRO</span>
@@ -451,18 +468,20 @@ CSS);
                     <span id="avl-tm-result" style="display:block;margin-top:8px;font-size:14px;"></span>
 
                     <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--avl-border);">
-                        <?php /* Code-presence check beside the licence check: render_duplicate_button lives in langforge-pro, so a package without that add-on must fall through to the teaser below instead of fataling on this screen. */ ?>
-                        <?php if (LANGFORGE_License::instance()->can('bulk_actions') && class_exists('LANGFORGE_Bulk_Actions')): ?>
+                        <?php /* Code-presence check beside the feature check: render_duplicate_button lives in langforge-pro, so a package without that add-on must fall through to the teaser below instead of fataling on this screen. */ ?>
+                        <?php if (LANGFORGE_Pro_Bridge::instance()->is_enabled('bulk_actions') && class_exists('LANGFORGE_Bulk_Actions')): ?>
                             <?php LANGFORGE_Bulk_Actions::render_duplicate_button(); ?>
+                        <?php elseif (LANGFORGE_Pro_Bridge::addon_active()): ?>
+                            <?php do_action('langforge/pro_feature_notice', 'bulk_actions'); ?>
                         <?php else: ?>
                             <h2 style="display:flex;align-items:center;gap:8px;">
                                 <?php esc_html_e('One-Click Site Duplication', 'langforge'); ?>
                                 <span class="lf-pro-badge" style="font-size:14px;background:#0EC49E;color:#fff;padding:2px 6px;border-radius:4px;">PRO</span>
                             </h2>
-                            <p class="description"><?php esc_html_e('Create draft copies of all content for a new language.', 'langforge'); ?></p>
+                            <p class="description"><?php esc_html_e('Create draft copies of all content for a new language. Comes with Lang Forge Pro, a separate plugin.', 'langforge'); ?></p>
                             <?php /* Guideline 5: no mock-up of the Pro form here — an invitation, not a locked control. */ ?>
                             <p style="margin-top:8px;">
-                                <a href="<?php echo esc_url(LANGFORGE_License::upgrade_url()); ?>" style="color:#0EC49E;font-weight:600;"><?php esc_html_e('Upgrade to Pro', 'langforge'); ?> →</a>
+                                <a href="https://langforgewp.com/" target="_blank" rel="noopener" style="color:#0EC49E;font-weight:600;"><?php esc_html_e('About Lang Forge Pro', 'langforge'); ?> →</a>
                             </p>
                         <?php endif; ?>
                     </div>
@@ -583,7 +602,7 @@ CSS);
         // v2 (2026-05-05) canonical sidebar order — matches the
         // tester's expected sidebar exactly:
         // 10 Languages · 20 Translations · 30 Reports · 40 Tools ·
-        // 50 Settings · 60 Contact Us · 70 License
+        // 50 Settings · 60 Contact Us · 70 the add-on's own screens
 
         // Migration was previously at pos=50; tester flagged that as
         // wrong (Migration belongs inside the Tools hub, not as a
@@ -609,9 +628,8 @@ CSS);
             elseif ($slug === 'langforge-plugin-settings')                                                $pos = 50;
             elseif (strpos($slug, '/dashboard/support') !== false)                                 $pos = 60; // locale-proof: Support URL slug
             elseif (strpos($title, 'contact') !== false || strpos($title, 'support') !== false)   $pos = 60;
-            elseif (strpos($title, 'license') !== false  || strpos($title, 'account') !== false
-                 || strpos($title, 'affiliation') !== false || strpos($title, 'pricing') !== false
-                 || strpos($title, 'upgrade') !== false  || strpos($title, 'add-ons') !== false)  $pos = 70;
+            // Screens the add-on adds after Contact Us name themselves.
+            elseif (in_array($slug, (array) apply_filters('langforge/submenu_tail_slugs', []), true)) $pos = 70;
             // Hidden sub-tab slugs (incl. lf-migration which now lives inside Tools).
             elseif (in_array($slug, ['langforge-strings','langforge-menus','langforge-editor','langforge-status',
                                       'langforge-analytics','langforge-glossary','langforge-tm','langforge-import-export',
@@ -1128,16 +1146,18 @@ JS);
                         <h2><?php esc_html_e('AI Translation', 'langforge'); ?><?php Forge_Docs_Link::render('langforge', 'using-ai-to-translate-pro', __('AI translation', 'langforge'), __('One-click translation via Forge AI — no API keys needed (PRO).', 'langforge')); ?></h2>
                     </div>
                     <div class="lf-card-body">
-                        <?php if (LANGFORGE_License::instance()->can('ai_translation')): ?>
+                        <?php if (LANGFORGE_Pro_Bridge::instance()->is_enabled('ai_translation')): ?>
                             <div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#059669;">
                                 <span class="dashicons dashicons-yes-alt" style="font-size:20px;width:20px;height:20px;color:#059669;"></span>
                                 <?php esc_html_e('AI translation is active. Powered by Forge AI (ChatGPT 4o mini) — no external API keys needed.', 'langforge'); ?>
                             </div>
-                        <?php else: ?>
+                        <?php elseif (!LANGFORGE_Pro_Bridge::addon_active()): ?>
                             <div style="font-size:14px;color:#64748b;">
-                                <?php esc_html_e('AI translation requires a Pro license. All AI processing is handled securely through the Forge API — ChatGPT 4o mini today, with additional engines on the roadmap.', 'langforge'); ?>
-                                <a href="<?php echo esc_url(LANGFORGE_License::upgrade_url()); ?>" target="_blank" style="color:#0EC49E;font-weight:600;margin-left:4px;"><?php esc_html_e('Upgrade to Pro', 'langforge'); ?></a>
+                                <?php esc_html_e('AI translation comes with Lang Forge Pro, a separate plugin.', 'langforge'); ?>
+                                <a href="https://langforgewp.com/" target="_blank" rel="noopener" style="color:#0EC49E;font-weight:600;margin-left:4px;"><?php esc_html_e('About Lang Forge Pro', 'langforge'); ?></a>
                             </div>
+                        <?php else: ?>
+                            <?php do_action('langforge/pro_feature_notice', 'ai_translation'); ?>
                         <?php endif; ?>
 
                         <div class="lf-option-row" style="margin-top:12px;">
@@ -1870,7 +1890,7 @@ JS
         ?>
         <div class="wrap">
             <?php LANGFORGE_Admin_Tabs::render('langforge-strings'); ?>
-            <?php LANGFORGE_License::instance()->render_upgrade_banner(); ?>
+            <?php do_action('langforge/admin_screen_top', 'langforge-strings'); ?>
             <h1><?php esc_html_e('String Translation', 'langforge'); ?><?php Forge_Docs_Link::render('langforge', 'translating-theme-text-string-translation', __('String translation', 'langforge'), __('Translate theme & plugin text strings scanned from your code.', 'langforge')); ?></h1>
             
             <div class="lf-string-filters">
@@ -2116,7 +2136,7 @@ JS
                     <?php $render_pager(); ?>
 
                     <?php
-                    $ai_enabled      = class_exists('LANGFORGE_License') && LANGFORGE_License::can('ai_translation');
+                    $ai_enabled      = LANGFORGE_Pro_Bridge::instance()->is_enabled('ai_translation');
                     $ai_configured   = $ai_enabled && class_exists('LANGFORGE_AI_Client') && LANGFORGE_AI_Client::instance()->is_configured();
 
                     // True cost of the whole-domain AI run.
@@ -2186,16 +2206,14 @@ JS
                             . '<svg viewBox="0 0 24 22" width="12" height="11" fill="currentColor" aria-hidden="true"><polygon points="7,4 17,4 21,9 12,19 3,9"/></svg>'
                             . esc_html($label) . '</span>';
                     };
-                    $ai_pro_badge = ' <span style="background:#fff4e5;color:#b45309;border:1px solid #fcd9a8;border-radius:3px;font-size:10px;font-weight:700;padding:1px 5px;letter-spacing:.4px;text-transform:uppercase;line-height:1;">PRO</span>';
-
-                    // Single dynamic button. Its chip shows the MISSING cost (0
-                    // when everything is already translated); clicking opens a
-                    // modal that explains the state and offers Re-Translate / Cancel
-                    // with the regenerate cost.
+                    // Single dynamic button, drawn only where the add-on runs AI
+                    // translation. Its chip shows the MISSING cost (0 when
+                    // everything is already translated); clicking opens a modal
+                    // that explains the state and offers Re-Translate / Cancel
+                    // with the regenerate cost. Without the add-on there is no
+                    // button at all — not even a locked one (wp.org Guideline 5).
                     $ai_btn_inner = '<span class="dashicons dashicons-translation" style="font-size:14px;width:14px;height:14px;vertical-align:text-bottom;margin-right:2px;"></span> ' . esc_html__('AI Translate', 'langforge');
-                    if (!$ai_enabled) {
-                        $ai_btn_inner .= $ai_pro_badge;
-                    } elseif ($current_domain) {
+                    if ($current_domain) {
                         $ai_btn_inner .= $ai_cost_chip($ai_missing_cost);
                     } elseif (class_exists('Forge_Wporg_Disabled_Credits')) {
                         // No domain selected -> bulk can't run yet; show the unit badge.
@@ -2208,6 +2226,7 @@ JS
                     ?>
                     <p class="submit lf-strings-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                         <input type="submit" name="langforge_save_strings" class="button button-primary" value="<?php esc_attr_e('Save Translations', 'langforge'); ?>">
+                        <?php if ($ai_enabled): ?>
                         <button type="button" id="lf-ai-translate" class="button" style="<?php echo esc_attr($ai_btn_style); ?>"
                                 data-domain="<?php echo esc_attr($current_domain); ?>"
                                 data-source="<?php echo esc_attr($default_lang); ?>"
@@ -2217,7 +2236,6 @@ JS
                                 data-all-cost="<?php echo (int) $ai_all_cost; ?>"
                                 data-all-slots="<?php echo (int) $ai_all_slots; ?>"
                                 data-all-langs="<?php echo (int) $ai_all_lang_count; ?>"
-                                data-ai-enabled="<?php echo $ai_enabled ? '1' : '0'; ?>"
                                 data-ai-configured="<?php echo $ai_configured ? '1' : '0'; ?>"
                                 <?php disabled(!$ai_configured); ?>>
                             <?php echo wp_kses( $ai_btn_inner, forge_kses_credit_badge() ); ?>
@@ -2227,15 +2245,16 @@ JS
                                 <span class="dashicons dashicons-info" style="font-size:14px;width:12px;height:12px;vertical-align:text-bottom;"></span>
                                 <?php esc_html_e('Pick a domain in the filter to enable bulk AI translate.', 'langforge'); ?>
                             </span>
-                        <?php elseif (!$ai_enabled): ?>
-                            <span style="font-size:14px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:4px 10px;">
-                                <span class="dashicons dashicons-lock" style="font-size:14px;width:12px;height:12px;vertical-align:text-bottom;"></span>
-                                <?php esc_html_e('Activate Lang Forge Pro to enable AI translation for this domain.', 'langforge'); ?>
-                            </span>
                         <?php elseif (!$ai_configured): ?>
                             <span style="font-size:14px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:4px 10px;">
-                                <span class="dashicons dashicons-lock" style="font-size:14px;width:12px;height:12px;vertical-align:text-bottom;"></span>
+                                <span class="dashicons dashicons-info" style="font-size:14px;width:12px;height:12px;vertical-align:text-bottom;"></span>
                                 <?php esc_html_e('Connect to Avakode to enable AI translation for this domain.', 'langforge'); ?>
+                            </span>
+                        <?php endif; ?>
+                        <?php elseif (!LANGFORGE_Pro_Bridge::addon_active()): ?>
+                            <span style="font-size:14px;color:#64748b;">
+                                <?php esc_html_e('AI translation comes with Lang Forge Pro, a separate plugin.', 'langforge'); ?>
+                                <a href="https://langforgewp.com/" target="_blank" rel="noopener" style="color:#0EC49E;font-weight:600;margin-left:4px;"><?php esc_html_e('About Lang Forge Pro', 'langforge'); ?></a>
                             </span>
                         <?php endif; ?>
                         <span id="lf-strings-dirty" style="display:none;font-size:14px;color:#dc2626;font-weight:600;margin-left:8px;">
@@ -2321,7 +2340,6 @@ JS
                         jQuery('#lf-ai-translate').on('click', function(){
                             var $btn = jQuery(this);
                             if (!$btn.data('domain')) { alert('<?php echo esc_js(__('Please select a specific domain first.', 'langforge')); ?>'); return; }
-                            if (String($btn.data('ai-enabled')) !== '1') { alert('<?php echo esc_js(__('AI translation requires an active Lang Forge Pro license.', 'langforge')); ?>'); return; }
                             if (String($btn.data('ai-configured')) !== '1') { alert('<?php echo esc_js(__('Connect to Avakode before using AI translation.', 'langforge')); ?>'); return; }
                             // Offer to save unsaved edits before running (reload follows).
                             if (jQuery('#lf-strings-dirty').is(':visible')) {
@@ -2751,7 +2769,7 @@ echo esc_html__('Read more', 'your-theme');
         ?>
         <div class="wrap">
             <?php LANGFORGE_Admin_Tabs::render('langforge-status'); ?>
-            <?php LANGFORGE_License::instance()->render_upgrade_banner(); ?>
+            <?php do_action('langforge/admin_screen_top', 'langforge-status'); ?>
             <h1><?php esc_html_e('Translation Status', 'langforge'); ?><?php Forge_Docs_Link::render('langforge', 'translation-analytics-pro', __('Translation status', 'langforge'), __('See which posts are missing translations, filtered by type or language.', 'langforge')); ?></h1>
 
             <!-- Filters -->
@@ -3387,7 +3405,7 @@ echo esc_html__('Read more', 'your-theme');
         ?>
         <div class="wrap">
             <?php LANGFORGE_Admin_Tabs::render('langforge-glossary'); ?>
-            <?php LANGFORGE_License::instance()->render_upgrade_banner(); ?>
+            <?php do_action('langforge/admin_screen_top', 'langforge-glossary'); ?>
             <h1><?php esc_html_e('Glossary', 'langforge'); ?><?php Forge_Docs_Link::render('langforge', 'glossary-keeping-terminology-consistent-pro', __('Glossary', 'langforge'), __('Lock brand terms so AI translation keeps them consistent.', 'langforge')); ?></h1>
             <p class="description"><?php esc_html_e('Define brand terminology to ensure translation consistency.', 'langforge'); ?></p>
 

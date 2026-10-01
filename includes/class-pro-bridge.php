@@ -4,9 +4,10 @@
  *
  * The Free plugin owns this contract. The Pro add-on (langforge-pro)
  * `register_feature`s every Pro feature it ships and `enable_feature`s
- * those covered by an active license. Free callsites then ask the bridge
- * via LANGFORGE_License::can whether a Pro feature is active in the current
- * environment.
+ * those covered by its own licence. The core asks nothing about licensing
+ * (wp.org Guideline 5, since 1.0.40): only whether the add-on is loaded and
+ * new enough (addon_active) and which of its features it reports running
+ * (is_enabled).
  *
  * See SPLIT_PLAN.md §5.3 for the full Free/Pro split contract.
  *
@@ -111,6 +112,39 @@ class LANGFORGE_Pro_Bridge {
         return self::installed_pro_status() === 'outdated';
     }
 
+    /** Whether Lang Forge Pro is loaded and new enough for this core — all the core knows about it. */
+    public static function addon_active(): bool {
+        return self::installed_pro_status() === 'ok';
+    }
+
+    /**
+ * An add-on older than LANGFORGE_MIN_PRO reaches for the licence class
+ * this core no longer carries (it moved into the add-on with Pro 1.1.4)
+ * and would fatal on boot, so its plugins_loaded callbacks are removed
+ * before they run; the outdated notice asks for an update. Callbacks that
+ * already ran are untouched, and named callbacks are not closures — the
+ * update client of Pro 1.1.4 and later registers at priority 1 by name
+ * for exactly that reason.
+ */
+    public static function keep_outdated_addon_from_booting(): void {
+        global $wp_filter;
+        if (!self::pro_addon_is_too_old() || !defined('LANGFORGE_PRO_DIR') || !isset($wp_filter['plugins_loaded'])) {
+            return;
+        }
+        $addon_dir = wp_normalize_path((string) LANGFORGE_PRO_DIR);
+        foreach ($wp_filter['plugins_loaded']->callbacks as $priority => $callbacks) {
+            foreach ($callbacks as $callback) {
+                if (!($callback['function'] instanceof Closure)) {
+                    continue;
+                }
+                $file = wp_normalize_path((string) (new ReflectionFunction($callback['function']))->getFileName());
+                if (strpos($file, $addon_dir) === 0) {
+                    remove_action('plugins_loaded', $callback['function'], $priority);
+                }
+            }
+        }
+    }
+
     /**
  * Register that a Pro feature exists in this site's Pro add-on.
  * Idempotent — calling twice with the same slug overwrites metadata.
@@ -142,8 +176,8 @@ class LANGFORGE_Pro_Bridge {
     public function is_enabled(string $slug): bool {
         // …and false on a site whose add-on is too old for this core, whatever
         // that add-on registered and enabled: this is the one chokepoint every
-        // free callsite reaches through LANGFORGE_License::can, so a stale add-on
-        // is reported absent here rather than at each caller.
+        // free callsite reaches, so a stale add-on is reported absent here
+        // rather than at each caller.
         if (self::pro_addon_is_too_old()) {
             return false;
         }
