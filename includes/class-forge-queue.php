@@ -397,9 +397,19 @@ class Forge_Queue {
  * that can be re-read at the moment of deletion, a counter is only a
  * memory of one.
  *
+ * The line-up is Forge_Suite_Registry::neighbour_on_site's to read, the
+ * one rule every Forge uninstall.php applies (the account binding, the
+ * telemetry hook): a neighbour's Free plugin or add-on, in its avakode.com
+ * or its wordpress.org folder, on disk or active. This helper used to keep
+ * a second copy of that rule that looked at one Free file per product, and
+ * so dropped a queue that held a neighbour's rows. Only a plain false — the
+ * registry saw the whole site and this was the last product — lets the
+ * queue go; true (a neighbour) and null (cannot tell) both leave it standing.
+ *
  * @param string $slug Registry slug of the product being uninstalled; it
- * is left out of the count because WordPress still
- * lists a plugin while its uninstall.php runs.
+ * and its own add-on are left out of the count because
+ * WordPress still lists a plugin while its uninstall.php
+ * runs.
  * @return bool Whether the shared queue was removed.
  */
     public static function uninstall_shared_queue($slug) {
@@ -410,27 +420,15 @@ class Forge_Queue {
         if (!class_exists('Forge_Suite_Registry') && file_exists(__DIR__ . '/class-forge-suite-registry.php')) {
             require_once __DIR__ . '/class-forge-suite-registry.php';
         }
-        // No registry is no way to know who else is on this site, and leaving
-        // the queue standing is the harmless answer.
-        if (!class_exists('Forge_Suite_Registry')) return false;
+        // No registry — or an older copy that a sibling loaded first and that
+        // predates neighbour_on_site, which makes that sibling a neighbour —
+        // is no way to know who else is on this site, and leaving the queue
+        // standing is the harmless answer.
+        if (!class_exists('Forge_Suite_Registry') || !method_exists('Forge_Suite_Registry', 'neighbour_on_site')) return false;
 
-        if (!function_exists('get_plugins') || !function_exists('is_plugin_active')) {
-            $forge_plugin_api = defined('ABSPATH') ? ABSPATH . 'wp-admin/includes/plugin.php' : '';
-            if ($forge_plugin_api !== '' && file_exists($forge_plugin_api)) {
-                require_once $forge_plugin_api;
-            }
-        }
-        // Without the plugin API there is no way to look at who else is here,
-        // and leaving the queue standing is again the harmless answer.
-        if (!function_exists('get_plugins') || !function_exists('is_plugin_active')) return false;
-
-        $on_disk = get_plugins();
-        foreach (Forge_Suite_Registry::tools() as $neighbour => $tool) {
-            if ($neighbour === $slug || empty($tool['file'])) continue;
-            // On disk counts as well as active: a deactivated neighbour still
-            // has rows waiting here for the day it is switched back on.
-            if (isset($on_disk[$tool['file']]) || is_plugin_active($tool['file'])) return false;
-        }
+        // `!== false`, not `!`: null ("cannot tell": no plugin API, a registry
+        // that names nobody but this product) must leave the queue standing too.
+        if (false !== Forge_Suite_Registry::neighbour_on_site($slug)) return false;
 
         wp_clear_scheduled_hook(self::CRON_HOOK);
         wp_clear_scheduled_hook(self::CLEANUP_HOOK);

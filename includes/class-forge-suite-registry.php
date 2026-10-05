@@ -1,11 +1,11 @@
 <?php
 /**
  * Forge Suite registry — GENERATED, do not edit by hand.
- * Source: forge-meta products/registry.json (updated 2026-09-04),
+ * Source: forge-meta products/registry.json (updated 2026-10-05),
  * generator: forge-meta scripts/gen-plugin-suite-registry.py.
  * Shared Free-side file (forge-check-shared) — identical in all 8 plugins.
  *
- * The 11 tools the hub builder wall and forge-api price from, the
+ * The 12 tools the hub builder wall and forge-api price from, the
  * set-discount ladder and the hub URLs. Feeds the shared Forge Suite
  * admin dashboard: cards, the "N of M tools active" header, the cross-sell.
  */
@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) exit;
 
 if (!class_exists('Forge_Suite_Registry')) {
 class Forge_Suite_Registry {
-    const UPDATED = '2026-09-04';
+    const UPDATED = '2026-10-05';
     const HUB_URL = 'https://avakode.com';
     const LADDER = [2 => 15, 3 => 25, 4 => 35];
 
@@ -110,8 +110,8 @@ class Forge_Suite_Registry {
             'wporg_file' => '',
             'core_class' => 'GUARDFORGE_Core',
             'admin_page' => 'guardforge',
-            'wporg'      => false,
-            'wporg_slug' => '',
+            'wporg'      => true,
+            'wporg_slug' => 'guardforge',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 59],
@@ -130,8 +130,8 @@ class Forge_Suite_Registry {
             'wporg_file' => '',
             'core_class' => 'VELOCITYFORGE_Core',
             'admin_page' => 'velocityforge',
-            'wporg'      => false,
-            'wporg_slug' => '',
+            'wporg'      => true,
+            'wporg_slug' => 'velocityforge',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 49],
@@ -201,7 +201,7 @@ class Forge_Suite_Registry {
         ],
         'profitforge' => [
             'name'       => 'Profit Forge',
-            'tagline'    => 'Monthly money audit for WooCommerce',
+            'tagline'    => 'Money audit for WooCommerce',
             'accent'     => '#C98A4B',
             'site'       => 'https://profit-forge.com',
             'family'     => 'forge-woo',
@@ -221,7 +221,7 @@ class Forge_Suite_Registry {
         ],
         'inclusiveforge' => [
             'name'       => 'Inclusive Forge',
-            'tagline'    => 'EAA accessibility compliance for EU stores',
+            'tagline'    => 'EAA accessibility audits for EU stores',
             'accent'     => '#2456D6',
             'site'       => 'https://inclusiveforge.com',
             'family'     => 'forge-woo',
@@ -234,9 +234,29 @@ class Forge_Suite_Registry {
             'wporg_slug' => '',
             'draft'      => false,
             'plans'      => [
-                ['key' => 'companion', 'label' => 'Companion · 1 store', 'price' => 59],
-                ['key' => 'growth', 'label' => 'Companion · 3 stores', 'price' => 109],
-                ['key' => 'agency', 'label' => 'Companion · unlimited', 'price' => 169],
+                ['key' => 'companion', 'label' => 'Companion · 1 store', 'price' => 149],
+                ['key' => 'growth', 'label' => 'Growth · 3 stores', 'price' => 299],
+                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 499],
+            ],
+        ],
+        'renewforge' => [
+            'name'       => 'Renew Forge',
+            'tagline'    => 'UK subscription rules for WooCommerce Subscriptions',
+            'accent'     => '#6FA287',
+            'site'       => 'https://renewforgewp.com',
+            'family'     => 'forge-woo',
+            'status'     => 'live',
+            'file'       => 'renewforge/renewforge.php',
+            'wporg_file' => '',
+            'core_class' => '',
+            'admin_page' => 'rnwf-compliance',
+            'wporg'      => false,
+            'wporg_slug' => '',
+            'draft'      => false,
+            'plans'      => [
+                ['key' => 'store', 'label' => 'Store · 1 store', 'price' => 129],
+                ['key' => 'store-sms', 'label' => 'Store + SMS · 1 store', 'price' => 189],
+                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 499],
             ],
         ],
     ];
@@ -363,6 +383,45 @@ class Forge_Suite_Registry {
             if ($plan) $set[$slug] = $plan;
         }
         return self::builder_url($set);
+    }
+
+    /**
+ * Is another Forge product still on this site, besides $slug's own Free
+ * plugin and add-on? uninstall.php asks before it removes what the whole
+ * suite shares (the account binding, a shared cron hook): deleting that
+ * while a neighbour is installed unbinds the neighbour too.
+ *
+ * true — yes: another product's Free plugin or add-on is on disk or active;
+ * false — no: this is the last Forge product on the site;
+ * null — cannot tell: no plugin API, or a registry that names nobody but
+ * $slug. Leave shared state standing on null: that is the harmless
+ * answer, deleting it is not.
+ *
+ * On disk counts as well as active: a deactivated neighbour still wants its
+ * binding on the day it is switched back on. WordPress still lists the
+ * plugin whose uninstall.php runs, and its add-on is the same product:
+ * neither is a neighbour.
+ */
+    public static function neighbour_on_site($slug) {
+        if ((!function_exists('get_plugins') || !function_exists('is_plugin_active'))
+            && defined('ABSPATH') && is_readable(ABSPATH . 'wp-admin/includes/plugin.php')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+        if (!function_exists('get_plugins') || !function_exists('is_plugin_active')) return null;
+        $on_disk = (array) get_plugins();
+        $others  = 0;
+        foreach ((array) static::tools() as $other => $tool) {
+            if ($other === $slug) continue;
+            $others++;
+            $files = [$other . '-pro/' . $other . '-pro.php'];
+            if (!empty($tool['file'])) $files[] = $tool['file'];
+            if (!empty($tool['wporg_file'])) $files[] = $tool['wporg_file'];
+            foreach ($files as $file) {
+                if (isset($on_disk[$file]) || is_plugin_active($file)) return true;
+            }
+        }
+        // A registry that names nobody else is no registry: nothing to count.
+        return $others > 0 ? false : null;
     }
 }
 }

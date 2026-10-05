@@ -16,6 +16,11 @@
  * - delete user_meta keys with the langforge_ / _langforge_ prefix (+ the one
  * known legacy lf_ key by exact match).
  *
+ * - 'forge_license_last_pro_at' (the suite's Pro stamp) always; the suite's
+ * 'forge_account_binding' only when no other Forge product is left on the
+ * site (Forge_Suite_Registry::neighbour_on_site, the rule every Forge
+ * plugin applies). Both above the keep-data gate.
+ *
  * Skip everything EXCEPT the credential options (langforge_license_data and its
  * legacy lf_license_data twin, deleted first and unconditionally) if:
  * - LANGFORGE_KEEP_DATA_ON_UNINSTALL constant is defined (set in wp-config.php
@@ -44,6 +49,36 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 foreach (['langforge_license_data', 'lf_license_data'] as $langforge_credential) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- LANGFORGE_ established prefix
     delete_option($langforge_credential);
     delete_site_option($langforge_credential); // multisite: drop any network-stored copy
+}
+
+
+// Shared site state — the binding goes only when this was the last Forge product
+
+// 'forge_account_binding' (the one Avakode account this site is bound to) and
+// 'forge_license_last_pro_at' (the Pro-confirmation stamp every Forge plugin
+// reads and re-sets) belong to the whole suite, not to Lang Forge. The stamp
+// goes every time, as in Forge_Wporg_Disabled_Connect::disconnect_product: a neighbour that
+// still holds a licence re-sets it on its next check, and one that does not
+// must not inherit up to a day of grace from this one. The binding goes only
+// when no other Forge product is left on the site, Free or add-on, active or
+// not: Forge_Suite_Registry::neighbour_on_site answers that for every Forge
+// plugin, from the line-up at the moment of deletion. Plugin classes are not
+// loaded while this file runs, so the registry is loaded from this plugin's
+// own folder unless a sibling already did. No registry, an older copy without
+// the method (a sibling loaded it, so a neighbour is still here), no plugin
+// API: the binding stays — the harmless answer. Above the keep-data gate: that
+// preference is about this product's content, not the suite's state.
+if (!class_exists('Forge_Suite_Registry') && is_readable(__DIR__ . '/includes/class-forge-suite-registry.php')) {
+    require_once __DIR__ . '/includes/class-forge-suite-registry.php';
+}
+$langforge_alone = method_exists('Forge_Suite_Registry', 'neighbour_on_site') // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- LANGFORGE_ established prefix
+    && false === Forge_Suite_Registry::neighbour_on_site('langforge');
+delete_option('forge_license_last_pro_at');
+if ($langforge_alone) {
+    delete_option('forge_account_binding');
+    // The suite's hourly telemetry flush (every package that ships Forge_Telemetry
+    // schedules it) goes with the binding: only the last product clears it.
+    wp_clear_scheduled_hook('forge_telemetry_flush');
 }
 
 // Above the opt-in gate on purpose: that preference is about keeping THIS

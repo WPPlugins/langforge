@@ -1194,42 +1194,8 @@ JS);
                     </div>
                 </div>
 
-                <!-- ==================== TRANSLATION MODEL CARD ==================== -->
-                <div class="lf-card">
-                    <div class="lf-card-head">
-                        <span class="dashicons dashicons-admin-network"></span>
-                        <h2><?php esc_html_e('Translation Model', 'langforge'); ?></h2>
-                    </div>
-                    <div class="lf-card-body">
-                        <?php
-                        // Model switcher hidden for now (2026-04-20). Only one
-                        // model is available — we still write the option so
-                        // forge-api receives the expected `model` field.
-                        // History of the radio group is in git; restore when
-                        // additional models ship.
-                        ?>
-                        <input type="hidden" name="langforge_translation_model" value="openai-mini">
-
-                        <div style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid #e2e8f0;border-radius:10px;background:linear-gradient(135deg,rgba(14,196,158,0.06),rgba(14,196,158,0.01));">
-                            <span class="dashicons dashicons-info" style="color:#0EC49E;font-size:20px;width:20px;height:20px;margin-top:1px;"></span>
-                            <div style="flex:1;">
-                                <p style="margin:0 0 6px;font-size:14px;font-weight:600;color:#0f172a;">
-                                    <?php esc_html_e('Currently using ChatGPT 4o mini', 'langforge'); ?>
-                                </p>
-                                <p style="margin:0;font-size:14px;color:#475569;line-height:1.5;">
-                                    <?php esc_html_e('All translations run through a fast, cost-efficient OpenAI model on our server — no API keys to manage on your side.', 'langforge'); ?>
-                                </p>
-                                <p style="margin:10px 0 0;font-size:14px;color:#94a3b8;line-height:1.5;">
-                                    <?php esc_html_e('Support for additional translation engines is on the roadmap. When ready, you will be able to pick between models with different credit costs per translation.', 'langforge'); ?>
-                                </p>
-                            </div>
-                        </div>
-
-                        <p class="lf-hint" style="margin:14px 0 0;font-size:14px;color:#94a3b8;">
-                            <?php esc_html_e('Credit balance and per-plugin breakdown live on your Avakode dashboard under Credits.', 'langforge'); ?>
-                        </p>
-                    </div>
-                </div>
+                <?php
+                ?>
 
                 </div><!-- .lf-settings-grid -->
 

@@ -5,7 +5,7 @@ Tags: multilingual, translation, language switcher, hreflang, woocommerce
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.40
+Stable tag: 1.0.41
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,7 +49,9 @@ If you are coming from WPML, you can also keep your existing theme and plugin co
 
 Part of the **Forge Suite** — bundle includes Rank Forge, Form Forge, Field Forge.
 
-== Third-Party Services ==
+== External services ==
+
+Every outbound request this plugin makes is listed below. Activating it, and opening its screens, contacts nobody.
 
 This plugin contacts no external service. Translation, the language switcher, string translation, hreflang and migration run on your own site, and the plugin has no analytics, no telemetry and no licensing calls of its own. AI translation and quality checks belong to the separate Lang Forge Pro add-on, which describes the services it uses in its own documentation.
 
@@ -124,7 +126,8 @@ Elementor and ACF field translation is available in Lang Forge Pro. The free ver
 
 = Does it slow down my site? =
 
-Basic translation, the language switcher, string translation and hreflang all run locally with no external requests. Nothing is sent anywhere unless you use an AI feature, which is a Pro add-on.
+Basic translation, the language switcher, string translation and hreflang all run locally with no external requests.
+This plugin sends nothing anywhere. The separate Pro add-on, if you add it, lists its own requests in its readme.
 
 = Is AI translation included in the free version? =
 
@@ -136,7 +139,7 @@ AI translations consume Forge Credits (separate from the subscription). One cred
 
 = Is my content sent to OpenAI? =
 
-Only when you run an AI feature, and only the text being translated. It goes to the Avakode API, which forwards it to OpenAI or DeepL. No personal data, no admin information, no site URLs. See the Third-Party Services section for the full breakdown.
+Not by this plugin; AI translation is a feature of the separate Pro add-on, which lists its own requests in its readme.
 
 = What is a glossary and when do I need one? =
 
@@ -152,6 +155,10 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 6. Migration — Lang Forge detects an existing WPML, Polylang or TranslatePress install and imports it without touching the original data.
 
 == Changelog ==
+
+= 1.0.41 =
+* Deleting the plugin leaves the job queue the Forge plugins share in place while another Forge plugin or add-on is still on the site. The check used to miss add-ons, and Rank Forge installed from wordpress.org, so the queue could be dropped while a neighbour still had jobs in it.
+* Settings no longer shows the Translation Model card: this package has no AI translation, so the card had nothing to describe.
 
 = 1.0.40 =
 * **This release needs Lang Forge Pro 1.1.4 or newer if you run the add-on.** The licence screen, the upgrade prompt and the upgrade banner moved into the separate Lang Forge Pro add-on; this plugin only notes which features the add-on provides, with a link to its product page. An older add-on stays switched off until it is updated, and an admin notice names both versions and where to download the add-on. Translations already saved are untouched.
@@ -242,6 +249,9 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 == Upgrade Notice ==
 
+
+= 1.0.41 =
+Deleting the plugin leaves the job queue shared by the Forge plugins alone while another one is still installed. If you run Lang Forge Pro, it must be 1.1.4 or newer.
 
 = 1.0.40 =
 Needs Lang Forge Pro 1.1.4 or newer if you run the add-on: the licence screen moved into it, and an older add-on stays switched off until it is updated. String Translation shows no locked AI button.

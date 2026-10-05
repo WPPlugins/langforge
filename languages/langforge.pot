@@ -3383,18 +3383,10 @@ msgid ""
 "plugin Settings."
 msgstr ""
 
-#: includes/class-forge-telemetry.php:399
-msgid "Anonymous usage signals"
-msgstr ""
-
 #: includes/class-forge-telemetry.php:401
 msgid ""
 "Event names and bucketed counters only (feature opened, settings saved, "
 "etc.)."
-msgstr ""
-
-#: includes/class-forge-telemetry.php:408
-msgid "Include error context"
 msgstr ""
 
 #: includes/class-forge-telemetry.php:410
