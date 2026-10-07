@@ -183,7 +183,8 @@ class LANGFORGE_Menu_Translation {
             if (empty($item_lang) || $item_lang === $current_lang) {
                 // Update URL if item links to a translated post
                 if ($item->type === 'post_type') {
-                    $translation_id = LANGFORGE_Post_Translation::instance()->get_translation($item->object_id, $current_lang);
+                    // Published only: a menu link to a draft is a 404 for the visitor.
+                    $translation_id = LANGFORGE_Post_Translation::instance()->get_published_translation($item->object_id, $current_lang);
                     if ($translation_id && $translation_id != $item->object_id) {
                         $item->url = get_permalink($translation_id);
                         $item->title = esc_html(get_the_title($translation_id));
@@ -357,7 +358,7 @@ class LANGFORGE_Menu_Translation {
             return $items;
         }
 
-        $translation_id = LANGFORGE_Post_Translation::instance()->get_translation($original_id, $current_lang);
+        $translation_id = LANGFORGE_Post_Translation::instance()->get_published_translation($original_id, $current_lang);
         if (!$translation_id) {
             return $items;
         }

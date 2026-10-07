@@ -1,0 +1,833 @@
+<?php
+/**
+ * Failed background machine translation: what is written down, and who is told.
+ *
+ * Lang Forge Pro translates the drafts that handle_translate_post queues in WP-Cron jobs, with
+ * nobody watching. When such a job fails the page must not just end up without a translation: the
+ * failure is kept on the SOURCE post, one entry per language, until a translation of that language
+ * appears (it is then created or linked) or somebody presses "Dismiss".
+ *
+ * _langforge_translate_failures (post meta of the source)
+ * [ 'de' => ['code' => 'credits_exhausted'|'shortcodes_lost'|'temporary_error', 'text' => '...', 'time' => 1790000000], ... ]
+ * _langforge_stub_fingerprint (post meta of a queued draft)
+ * md5 of what the draft looked like when it was queued; see is_untouched_stub.
+ *
+ * `credits_exhausted` is its own code because it has its own cure (top up), and so is `shortcodes_lost` (the AI
+ * changed or dropped a shortcode, so the translation was refused: translate again, or by hand); every other
+ * error is a `temporary_error`. The text shown on the screens comes from the code, translated for the person
+ * who looks at it; `text` is what was true when the failure was written down. Nothing here retries
+ * anything: what a person presses to get the translation is the create button of the Translations
+ * box and then the AI button of the new draft (reason_text says so).
+ *
+ * An entry goes when a translation of its language is created or linked (on_linked), when a
+ * translation that is not a copy of the source is published (on_status_change), when a person
+ * translates the post with the AI button, or when "Dismiss" is pressed for it. The job of the Pro
+ * add-on does not depend on the entry: it writes into a draft only while that draft is still an
+ * untouched stub (is_untouched_stub), whatever happened to the entry.
+ *
+ * Where the entries are shown: the Translations box of the source post (LANGFORGE_Post_Translation::
+ * render_meta_box), the Language column of the posts list (render_language_column), and the
+ * notice printed here: on the screens of Lang Forge, and on the edit screen of the source post.
+ *
+ * One more case has no entry: the page that the "Create + AI translate" button made and the AI did not
+ * translate. The person is on the screen of that page when it fails, so it is told there, by a notice
+ * (render_created_notice). What it says is not in the address: the server that saw the failure leaves a flag
+ * for this page and this user (flag_created, a transient that lives minutes), the button adds the mark
+ * CREATED_ARG to the address of the screen only to ask for it, and the notice takes the flag, once, and prints
+ * the text of the reason that the flag holds. An address made up by hand or by somebody else gets no notice.
+ *
+ * @package LangForge
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+class LANGFORGE_Translation_Failures {
+
+    /** Post meta of the source post: the entries, language => entry. */
+    const META_KEY = '_langforge_translate_failures';
+
+    /** Post meta of a queued draft: its fingerprint at the moment it was queued. */
+    const STUB_META_KEY = '_langforge_stub_fingerprint';
+
+    const CODE_CREDITS    = 'credits_exhausted';
+    const CODE_SHORTCODES = 'shortcodes_lost';
+    const CODE_TEMPORARY  = 'temporary_error';
+
+    /** The error code of the translation client that says a shortcode was lost (LANGFORGE_Forge_API::SHORTCODES_LOST). */
+    const SHORTCODES_ERROR = 'langforge_ai_shortcodes_lost';
+
+    /** admin-post.php action of the "Dismiss" button. */
+    const DISMISS_ACTION = 'langforge_dismiss_translate_failures';
+
+    /**
+ * The argument of the address of the edit screen of a page that "Create + AI translate" made and the AI did
+ * not translate. It asks render_created_notice to look for the flag of the page (flag_created) and
+ * is not what the notice says: its value (CODE_SHORTCODES, CODE_CREDITS or CREATED_OTHER, what the button
+ * was told) is only checked to be one of the three; the text comes from the flag.
+ */
+    const CREATED_ARG = 'langforge_ai_failed';
+
+    /** The reason of the mark and of the flag when the AI failed in any other way, or did not answer at all. */
+    const CREATED_OTHER = 'failed';
+
+    /**
+ * How long the flag of such a page lives, in seconds: the time the request of the AI may take, and the way to the
+ * screen. A flag that nobody takes goes by itself.
+ */
+    const CREATED_FLAG_TTL = 600;
+
+    /** How many posts/languages the notice names before it says "and N more". */
+    const NOTICE_LIMIT = 5;
+
+    /** How many source posts the notice of a Lang screen reads at most. */
+    const SCAN_LIMIT = 100;
+
+    /** The small "!" of the mark in the Language column (the title of the mark says why). */
+    const MARK_HTML = '<span class="lf-col-trans__mark" aria-hidden="true">!</span>';
+
+    /**
+ * The notice and its "Dismiss" button (both only ever run in the admin), and the status hook that
+ * ends an entry when its translation goes live (wherever a post is published: cron included).
+ */
+    public static function init() {
+        add_action('admin_notices', [__CLASS__, 'render_notice']);
+        add_action('admin_notices', [__CLASS__, 'render_created_notice']);
+        add_action('admin_post_' . self::DISMISS_ACTION, [__CLASS__, 'handle_dismiss']);
+        add_action('transition_post_status', [__CLASS__, 'on_status_change'], 10, 3);
+        // The mark of the page "Create + AI translate" made is taken off the address once the screen is open,
+        // so that a reload or a bookmark does not bring the notice back.
+        add_filter('removable_query_args', [__CLASS__, 'removable_args']);
+    }
+
+    // ------------------------------------------------------------------ the record
+
+    /**
+ * The code of an error: the credit shortage and a lost shortcode each on their own, everything else is temporary.
+ *
+ * The shortage comes as the error code, as the HTTP status 402 of the translation service,
+ * or - on the parallel path of the Pro add-on, which hands over only the words of the answer -
+ * as a message that says the credits are exhausted ("credits_exhausted", "Trial credits
+ * exhausted", "Monthly AI credits exhausted"). A daily limit is not that: it passes on its own.
+ *
+ * The refusal of a translation in which the AI lost or changed a shortcode is its own code too: it is
+ * recognised by the error code of the client (or by its own code), and by nothing in its words.
+ *
+ * @param \WP_Error|string $error An error, or a code.
+ * @return string CODE_CREDITS, CODE_SHORTCODES or CODE_TEMPORARY.
+ */
+    public static function classify($error) {
+        if (is_string($error)) {
+            if ($error === self::CODE_CREDITS || $error === self::CODE_SHORTCODES) {
+                return $error;
+            }
+            return self::CODE_TEMPORARY;
+        }
+        if (is_object($error) && method_exists($error, 'get_error_code')) {
+            if ((string) $error->get_error_code() === self::CODE_CREDITS) {
+                return self::CODE_CREDITS;
+            }
+            $data = method_exists($error, 'get_error_data') ? $error->get_error_data() : null;
+            if (is_array($data) && isset($data['status']) && (int) $data['status'] === 402) {
+                return self::CODE_CREDITS;
+            }
+            $message = method_exists($error, 'get_error_message') ? (string) $error->get_error_message() : '';
+            if (preg_match('/credits[\s_]+exhausted/i', $message)) {
+                return self::CODE_CREDITS;
+            }
+            if ((string) $error->get_error_code() === self::SHORTCODES_ERROR) {
+                return self::CODE_SHORTCODES;
+            }
+        }
+        return self::CODE_TEMPORARY;
+    }
+
+    /**
+ * The short human text of a code, for the person who looks at the screen.
+ *
+ * @param string $code CODE_CREDITS, CODE_SHORTCODES or anything else.
+ * @return string
+ */
+    public static function reason_text($code) {
+        if ($code === self::CODE_CREDITS) {
+            return __('Not translated: out of credits', 'langforge');
+        }
+        if ($code === self::CODE_SHORTCODES) {
+            // The words of the error of the client, one string for every place that tells it (the button, the
+            // background job, the page "Create + AI translate" made): what vanished, that nothing was saved, what
+            // to do. It is true of all of them: a background job leaves no draft behind to edit, so it does not
+            // say "edit it".
+            return __('The AI changed or dropped a shortcode while translating, so the translation was not saved. Try again, or translate this post by hand.', 'langforge');
+        }
+        // What a person presses to get the translation: "+ Create" in the Translations box of the post makes
+        // the draft (a copy of the source), and the AI button of that draft translates it.
+        return __('Translation failed. Press + Create, then AI Translate.', 'langforge');
+    }
+
+    /**
+ * Write down that the translation of $source_id into $lang failed. The same language failing
+ * again replaces its entry; the entries of the other languages are left as they are.
+ *
+ * @param int $source_id The source post.
+ * @param string $lang The target language.
+ * @param \WP_Error|string $error What went wrong.
+ * @return bool Whether an entry was written.
+ */
+    public static function record($source_id, $lang, $error) {
+        $source_id = (int) $source_id;
+        $lang      = (string) $lang;
+        if ($source_id <= 0 || $lang === '') {
+            return false;
+        }
+
+        $code        = self::classify($error);
+        $entries     = self::get($source_id);
+        $entries[$lang] = [
+            'code' => $code,
+            'text' => self::reason_text($code),
+            'time' => time(),
+        ];
+        update_post_meta($source_id, self::META_KEY, $entries);
+
+        return true;
+    }
+
+    /**
+ * The entries of a source post, language => ['code', 'text', 'time']. Whatever is not a
+ * well-formed entry is left out; a code nobody knows reads as a temporary error.
+ *
+ * @param int $source_id The source post.
+ * @return array<string,array{code:string,text:string,time:int}>
+ */
+    public static function get($source_id) {
+        $raw = get_post_meta((int) $source_id, self::META_KEY, true);
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $entries = [];
+        foreach ($raw as $lang => $entry) {
+            if (!is_string($lang) || $lang === '' || !is_array($entry)) {
+                continue;
+            }
+            $entries[$lang] = [
+                'code' => (isset($entry['code']) && in_array($entry['code'], [self::CODE_CREDITS, self::CODE_SHORTCODES], true)) ? $entry['code'] : self::CODE_TEMPORARY,
+                'text' => isset($entry['text']) ? (string) $entry['text'] : '',
+                'time' => isset($entry['time']) ? (int) $entry['time'] : 0,
+            ];
+        }
+        return $entries;
+    }
+
+    /**
+ * Remove the entry of one language (its translation has appeared). The last entry takes the
+ * meta with it. Nothing is written when there is no such entry.
+ *
+ * @param int $source_id The source post.
+ * @param string $lang The language.
+ */
+    public static function clear($source_id, $lang) {
+        $source_id = (int) $source_id;
+        $lang      = (string) $lang;
+        $entries   = self::get($source_id);
+        if ($source_id <= 0 || !isset($entries[$lang])) {
+            return;
+        }
+
+        unset($entries[$lang]);
+        if ($entries) {
+            update_post_meta($source_id, self::META_KEY, $entries);
+        } else {
+            delete_post_meta($source_id, self::META_KEY);
+        }
+    }
+
+    /**
+ * Remove every entry of one source post.
+ *
+ * @param int $source_id The source post.
+ */
+    public static function clear_all($source_id) {
+        delete_post_meta((int) $source_id, self::META_KEY);
+    }
+
+    /**
+ * Two posts have just been linked as translations of each other: whichever of them is a
+ * source with an entry for the language of the other has no failure to show any more.
+ *
+ * @param int $post_id_1 One post.
+ * @param int $post_id_2 The other.
+ */
+    public static function on_linked($post_id_1, $post_id_2) {
+        $pairs = [[(int) $post_id_1, (int) $post_id_2], [(int) $post_id_2, (int) $post_id_1]];
+        foreach ($pairs as $pair) {
+            list($source_id, $other_id) = $pair;
+            if ($source_id <= 0 || $other_id <= 0) {
+                continue;
+            }
+            $entries = self::get($source_id);
+            if (!$entries) {
+                continue;
+            }
+            $lang = (string) get_post_meta($other_id, '_langforge_language', true);
+            if ($lang !== '' && isset($entries[$lang])) {
+                self::clear($source_id, $lang);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ the stub draft
+
+    /**
+ * Take the fingerprint of a draft that has just been queued for machine translation.
+ *
+ * A failed job may delete the draft only while nobody has worked on it: the fingerprint of the
+ * moment of the queue (title, content, excerpt and the time of the last save) is what "nobody
+ * has" is measured against. The time is in it so that a draft saved again with the same text
+ * (a picture set, a category ticked) counts as touched too.
+ *
+ * @param int $target_id The draft.
+ */
+    public static function stamp_stub($target_id) {
+        $post = get_post((int) $target_id);
+        if (!$post) {
+            return;
+        }
+        update_post_meta((int) $target_id, self::STUB_META_KEY, self::fingerprint($post));
+    }
+
+    /**
+ * Whether a draft is still the stub that was queued and nobody has worked on: the one thing a
+ * background job may write machine text into, or delete when the translation fails. When in
+ * doubt it is not a stub: a draft a person wrote in is never touched.
+ *
+ * It is a draft (not a published, pending or private post), and it is as it was when it was
+ * queued: with a fingerprint, the same title, text, excerpt and time of the last save; without
+ * one (queued by an older version, or by another route), still the copy of its source. And
+ * nobody is at it now: no edit lock younger than the window of wp_check_post_lock, and no
+ * autosave newer than the draft (a user who is not its author types into an autosave and leaves
+ * the row as it is).
+ *
+ * The row is read afresh. The job calls this after a minute-long call to the translation
+ * service, and the process still holds the row it read before that call.
+ *
+ * @param int $target_id The draft.
+ * @param int $source_id Its source post.
+ * @return bool
+ */
+    public static function is_untouched_stub($target_id, $source_id) {
+        $target_id = (int) $target_id;
+        clean_post_cache($target_id);
+        $target = get_post($target_id);
+        if (!$target || !isset($target->post_status) || $target->post_status !== 'draft') {
+            return false;
+        }
+        if (self::is_open_in_an_editor($target_id) || self::has_newer_autosave($target)) {
+            return false;
+        }
+
+        $stamp = get_post_meta($target_id, self::STUB_META_KEY, true);
+        if (is_string($stamp) && $stamp !== '') {
+            return hash_equals($stamp, self::fingerprint($target));
+        }
+
+        $source = get_post((int) $source_id);
+        if (!$source) {
+            return false;
+        }
+        return self::has_the_text_of($target, $source);
+    }
+
+    /**
+ * Whether somebody has the post open in an editor: its edit lock ("time:user") is younger than
+ * the window of wp_check_post_lock (150 seconds; the same filter).
+ *
+ * @param int $post_id The post.
+ * @return bool
+ */
+    private static function is_open_in_an_editor($post_id) {
+        $lock = get_post_meta($post_id, '_edit_lock', true);
+        if (!is_string($lock) || $lock === '') {
+            return false;
+        }
+        $parts  = explode(':', $lock);
+        $time   = (int) $parts[0];
+        $window = (int) apply_filters('wp_check_post_lock_window', 150); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress's own filter: the window core's wp_check_post_lock uses.
+
+        return $time > time() - $window;
+    }
+
+    /**
+ * Whether the draft has an autosave (of any user) newer than the draft itself. An autosave that
+ * does not say when it was made counts as newer.
+ *
+ * @param object $draft The draft row.
+ * @return bool
+ */
+    private static function has_newer_autosave($draft) {
+        $autosave = wp_get_post_autosave((int) $draft->ID);
+        if (!$autosave) {
+            return false;
+        }
+        $saved = (string) (isset($autosave->post_modified_gmt) ? $autosave->post_modified_gmt : '');
+
+        return $saved === '' || $saved > (string) (isset($draft->post_modified_gmt) ? $draft->post_modified_gmt : '');
+    }
+
+    /**
+ * Whether a post has the title, text and excerpt of another (a copy).
+ *
+ * @param object $post A post row.
+ * @param object $other Another.
+ * @return bool
+ */
+    private static function has_the_text_of($post, $other) {
+        return (string) $post->post_title === (string) $other->post_title
+            && (string) $post->post_content === (string) $other->post_content
+            && (string) (isset($post->post_excerpt) ? $post->post_excerpt : '') === (string) (isset($other->post_excerpt) ? $other->post_excerpt : '');
+    }
+
+    /**
+ * A post has moved into "publish". When it is a translation of a post that has a failure entry
+ * for its language, the entry goes - but only when what went live is a translation. A draft that
+ * is still the copy of the source (the failure left it as it was) goes live in the language of
+ * the source, and the failure is still news.
+ *
+ * @param string $new_status The status it moves into.
+ * @param string $old_status The status it was in.
+ * @param object $post The post.
+ */
+    public static function on_status_change($new_status, $old_status, $post) {
+        if ($new_status !== 'publish' || $old_status === 'publish' || !is_object($post) || empty($post->ID)) {
+            return;
+        }
+        $lang = (string) get_post_meta((int) $post->ID, '_langforge_language', true);
+        if ($lang === '' || !class_exists('LANGFORGE_Post_Translation')) {
+            return;
+        }
+
+        foreach ((array) LANGFORGE_Post_Translation::instance()->get_translations((int) $post->ID) as $other_id) {
+            $other_id = (int) $other_id;
+            if ($other_id <= 0 || $other_id === (int) $post->ID) {
+                continue;
+            }
+            $entries = self::get($other_id);
+            if (!isset($entries[$lang])) {
+                continue;
+            }
+            $other = get_post($other_id);
+            if ($other && self::has_the_text_of($post, $other)) {
+                continue;
+            }
+            self::clear($other_id, $lang);
+        }
+    }
+
+    /**
+ * @param object $post A post row.
+ * @return string
+ */
+    private static function fingerprint($post) {
+        return md5(implode("\x1f", [
+            (string) ($post->post_title ?? ''),
+            (string) ($post->post_content ?? ''),
+            (string) ($post->post_excerpt ?? ''),
+            (string) ($post->post_modified_gmt ?? ''),
+        ]));
+    }
+
+    // ------------------------------------------------------------------ the Translations box
+
+    /**
+ * The mark of the Language column: the "!", and the reason as text a screen reader reads (the
+ * title of the mark is not read, and the "!" is hidden from it).
+ *
+ * @param string $code The code of an entry.
+ * @return string HTML, escaped.
+ */
+    public static function mark_html($code) {
+        return self::MARK_HTML . '<span class="screen-reader-text">' . esc_html(self::reason_text($code)) . '</span>';
+    }
+
+    /**
+ * The note at an empty language of the Translations box, next to its create button.
+ *
+ * @param array{code:string} $entry An entry of get.
+ * @return string HTML, escaped.
+ */
+    public static function note_html($entry) {
+        $text = self::reason_text(isset($entry['code']) ? $entry['code'] : '');
+        return '<span class="lf-failure-note">' . esc_html($text) . '</span>';
+    }
+
+    // ------------------------------------------------------------------ the notice
+
+    /**
+ * The notice. On a screen of Lang Forge it names the posts of the whole site (up to five, then
+ * "and N more"); on the edit screen of a source post it names that post's own languages. It is
+ * not printed anywhere else, and only for those who may act on it.
+ */
+    public static function render_notice() {
+        $scope = self::notice_scope();
+        if ($scope === null || !self::can_manage($scope)) {
+            return;
+        }
+
+        $languages = self::active_languages();
+        $items     = $scope > 0 ? self::items_of_post($scope, $languages) : self::items_of_site($languages);
+        if (!$items) {
+            return;
+        }
+
+        $shown   = array_slice($items, 0, self::NOTICE_LIMIT);
+        $more    = count($items) - count($shown);
+        $credits = false;
+        foreach ($items as $item) {
+            if ($item['code'] === self::CODE_CREDITS) {
+                $credits = true;
+                break;
+            }
+        }
+
+        echo '<div class="notice notice-warning langforge-translate-failures">';
+        echo '<p><strong>' . esc_html__('Automatic translation did not finish for:', 'langforge') . '</strong></p>';
+        echo '<ul class="langforge-translate-failures__list">';
+        foreach ($shown as $item) {
+            $title = esc_html($item['title']);
+            if ($scope === 0 && class_exists('LANGFORGE_Post_Translation')) {
+                $title = LANGFORGE_Post_Translation::edit_link_html($item['post_id'], $title);
+            }
+            echo '<li class="langforge-translate-failures__item">'
+                . wp_kses_post($title)
+                . ' (' . esc_html($item['language']) . ') &mdash; ' . esc_html($item['reason'])
+                . '</li>';
+        }
+        if ($more > 0) {
+            /* translators: %d: how many more posts/languages were not translated. */
+            echo '<li class="langforge-translate-failures__more">' . esc_html(sprintf(__('and %d more', 'langforge'), $more)) . '</li>';
+        }
+        echo '</ul>';
+
+        echo '<div class="langforge-translate-failures__actions">';
+        // The page of the link is for those who manage the site; an editor is told, and not sent to a page she cannot open.
+        if ($credits && current_user_can('manage_options')) {
+            // Where the credits are topped up: the Lang Forge screens carry the credits chip in their header.
+            echo '<a class="button button-primary" href="' . esc_url(admin_url('admin.php?page=langforge-status')) . '">' . esc_html__('Top up credits', 'langforge') . '</a> ';
+        }
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="langforge-translate-failures__dismiss">';
+        echo '<input type="hidden" name="action" value="' . esc_attr(self::DISMISS_ACTION) . '" />';
+        if ($scope > 0) {
+            echo '<input type="hidden" name="post_id" value="' . esc_attr((string) $scope) . '" />';
+        }
+        // "Dismiss" clears what this notice shows, and nothing else: the entries it names, not every entry of the site.
+        foreach ($shown as $item) {
+            echo '<input type="hidden" name="entries[]" value="' . esc_attr($item['post_id'] . ':' . $item['lang']) . '" />';
+        }
+        wp_nonce_field(self::nonce_action($scope), '_wpnonce');
+        echo '<button type="submit" class="button">' . esc_html__('Dismiss', 'langforge') . '</button>';
+        echo '</form>';
+        echo '</div>';
+        echo '</div>';
+    }
+
+    /**
+ * The name of the transient that flags the page $post_id for the user $user_id (see flag_created).
+ *
+ * @param int $post_id The page "Create + AI translate" made.
+ * @param int $user_id The person who pressed the button.
+ * @return string
+ */
+    public static function created_flag_name($post_id, $user_id) {
+        return 'langforge_ai_failed_' . (int) $post_id . '_' . (int) $user_id;
+    }
+
+    /**
+ * Flags that the AI did not translate the page $post_id that the logged-in person made with "Create + AI
+ * translate": the one-time flag that render_created_notice takes. It is for this page and this person
+ * alone, lives CREATED_FLAG_TTL seconds, and says why: CODE_SHORTCODES, CODE_CREDITS, and for anything else
+ * CREATED_OTHER. Flagging the page again replaces the reason.
+ *
+ * @param int $post_id The page.
+ * @param string $reason The reason (any other string is the plain failure, CREATED_OTHER).
+ */
+    public static function flag_created($post_id, $reason) {
+        $reason = in_array($reason, [self::CODE_SHORTCODES, self::CODE_CREDITS], true) ? $reason : self::CREATED_OTHER;
+        set_transient(self::created_flag_name($post_id, get_current_user_id()), $reason, self::CREATED_FLAG_TTL);
+    }
+
+    /**
+ * Takes the flag of flag_created back (the translation came through after all).
+ *
+ * @param int $post_id The page.
+ */
+    public static function unflag_created($post_id) {
+        delete_transient(self::created_flag_name($post_id, get_current_user_id()));
+    }
+
+    /**
+ * The reason in the flag of the page for the logged-in person, and the flag is gone: it is shown once.
+ *
+ * @param int $post_id The page.
+ * @return string CODE_SHORTCODES, CODE_CREDITS or CREATED_OTHER; '' when there is no flag, or it holds nothing known.
+ */
+    private static function take_created_flag($post_id) {
+        $name   = self::created_flag_name($post_id, get_current_user_id());
+        $reason = get_transient($name);
+        if ($reason === false) {
+            return '';
+        }
+        delete_transient($name);
+        return in_array($reason, [self::CODE_SHORTCODES, self::CODE_CREDITS, self::CREATED_OTHER], true) ? $reason : '';
+    }
+
+    /**
+ * The notice on the edit screen of a page that "Create + AI translate" made and the AI did not translate.
+ *
+ * That button makes the page (a copy of the source) and asks the AI to translate it; when the AI fails,
+ * the page stays, in the language of the source, and the toast that said so goes away with the page it
+ * was on, because the button then leaves for the edit screen. The failure record of this class is kept on
+ * the SOURCE post and is not on the screen of the page that was made. What carries the failure there is the
+ * flag that the server left when it saw the AI fail (flag_created: this page, this person, minutes), and
+ * the notice prints the text of the reason in the flag and takes the flag, so it is shown once. The mark
+ * CREATED_ARG that the button adds to the address only asks to look for the flag; a mark without a flag
+ * (an address typed in, or sent by somebody else) prints nothing, and nothing of the address is printed.
+ * It is for the edit screen of a post its reader may edit, and for nothing else.
+ */
+    public static function render_created_notice() {
+        if (!isset($_GET[self::CREATED_ARG]) || !is_string($_GET[self::CREATED_ARG])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read only; the value is only asked to be one of three words, it is never printed and never picks the text.
+            return;
+        }
+        $mark = sanitize_key(wp_unslash($_GET[self::CREATED_ARG])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- see above.
+        if (!in_array($mark, [self::CODE_SHORTCODES, self::CODE_CREDITS, self::CREATED_OTHER], true)) {
+            return;
+        }
+
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if (!$screen || !isset($screen->base) || $screen->base !== 'post') {
+            return;
+        }
+        $post = get_post();
+        if (!$post || empty($post->ID) || !current_user_can('edit_post', (int) $post->ID)) {
+            return;
+        }
+
+        // The flag decides, not the mark: no flag of this page for this person, no notice.
+        $reason = self::take_created_flag((int) $post->ID);
+        if ($reason === '') {
+            return;
+        }
+
+        $why = $reason === self::CREATED_OTHER
+            ? __('The AI translation did not finish. Press AI Translate to try again.', 'langforge')
+            : self::reason_text($reason);
+
+        echo '<div class="notice notice-warning is-dismissible langforge-translate-failures langforge-translate-failures--created">';
+        echo '<p><strong>' . esc_html__('This page was created, but the AI did not translate it.', 'langforge') . '</strong> '
+            . esc_html($why) . '</p>';
+        if ($reason === self::CODE_CREDITS && current_user_can('manage_options')) {
+            echo '<p><a class="button button-primary" href="' . esc_url(admin_url('admin.php?page=langforge-status')) . '">' . esc_html__('Top up credits', 'langforge') . '</a></p>';
+        }
+        echo '</div>';
+    }
+
+    /**
+ * Adds the argument of render_created_notice to the arguments WordPress takes off the address of an
+ * admin screen once it is open (the filter removable_query_args).
+ *
+ * @param mixed $args The list so far.
+ * @return array
+ */
+    public static function removable_args($args) {
+        $args   = is_array($args) ? $args : [];
+        $args[] = self::CREATED_ARG;
+        return $args;
+    }
+
+    /**
+ * "Dismiss": clears the entries the notice showed - the ones its form names, one "post:language"
+ * each - and goes back. A POST request only. On the edit screen of a post it clears entries of
+ * that post only; on a Lang screen, those of any post, but never an entry the form does not name
+ * (those after the fifth, and the posts the notice never read, stay).
+ */
+    public static function handle_dismiss() {
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper((string) $_SERVER['REQUEST_METHOD']) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared with a constant, never used.
+        if ($method !== 'POST') {
+            wp_die(esc_html__('Permission denied.', 'langforge'), '', ['response' => 405]);
+        }
+
+        $post_id = isset($_POST['post_id']) ? absint(wp_unslash($_POST['post_id'])) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the nonce is checked on the next line, and its action names this post id.
+
+        check_admin_referer(self::nonce_action($post_id));
+        if (!self::can_manage($post_id)) {
+            wp_die(esc_html__('Permission denied.', 'langforge'), '', ['response' => 403]);
+        }
+
+        foreach (self::posted_entries($post_id) as $entry_post => $languages) {
+            foreach ($languages as $lang) {
+                self::clear($entry_post, $lang);
+            }
+        }
+
+        $back = wp_get_referer();
+        wp_safe_redirect($back ? $back : admin_url('admin.php?page=langforge-settings'));
+        exit;
+    }
+
+    /**
+ * The entries the Dismiss form names: "post:language" pairs, anything else is left out.
+ *
+ * @param int $post_id The post of the edit screen the button is on, 0 on a Lang screen.
+ * @return array<int,string> post id => languages. On an edit screen only that post.
+ */
+    private static function posted_entries($post_id) {
+        $raw = isset($_POST['entries']) ? wp_unslash($_POST['entries']) : []; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput -- the nonce was checked by the caller; every value is matched against a pattern below.
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $found = [];
+        foreach ($raw as $value) {
+            if (!is_string($value) || !preg_match('/^(\d+):([A-Za-z0-9_-]+)$/', $value, $m)) {
+                continue;
+            }
+            $entry_post = absint($m[1]);
+            if ($entry_post <= 0 || ($post_id > 0 && $entry_post !== (int) $post_id)) {
+                continue;
+            }
+            $found[$entry_post][$m[2]] = $m[2];
+        }
+        return array_map('array_values', $found);
+    }
+
+    /**
+ * Where the notice belongs on this screen.
+ *
+ * @return int|null null: not here. 0: a screen of Lang Forge (every post). A post id: the edit screen of that post.
+ */
+    private static function notice_scope() {
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if (!$screen) {
+            return null;
+        }
+
+        $id = isset($screen->id) ? (string) $screen->id : '';
+        if (strpos($id, 'langforge') !== false || strpos($id, 'lang-forge') !== false) {
+            return 0;
+        }
+        if (isset($screen->base) && $screen->base === 'post') {
+            $post = get_post();
+            return $post && !empty($post->ID) ? (int) $post->ID : null;
+        }
+        return null;
+    }
+
+    /**
+ * Whether the current user may see the notice and press its button: for the screens of Lang
+ * Forge, those who manage the site; for the edit screen of a post, those who may edit it.
+ *
+ * @param int $post_id 0 for the whole site.
+ * @return bool
+ */
+    private static function can_manage($post_id) {
+        return $post_id > 0 ? current_user_can('edit_post', $post_id) : current_user_can('manage_options');
+    }
+
+    /** The nonce of the button: one per post, 0 for the whole site. */
+    private static function nonce_action($post_id) {
+        return self::DISMISS_ACTION . '_' . (int) $post_id;
+    }
+
+    /**
+ * @param array<string,array> $languages The active languages.
+ * @return array<int,array{post_id:int,title:string,lang:string,language:string,code:string,reason:string}>
+ */
+    private static function items_of_site($languages) {
+        $types = 'any';
+        if (class_exists('LANGFORGE_Core') && method_exists('LANGFORGE_Core', 'get_translatable_post_types')) {
+            $types = (array) LANGFORGE_Core::get_translatable_post_types();
+        }
+
+        $ids = get_posts([
+            'post_type'        => $types,
+            'post_status'      => 'any',
+            'meta_key'         => self::META_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one key, only on a screen of Lang Forge.
+            'meta_compare'     => 'EXISTS',
+            'fields'           => 'ids',
+            'posts_per_page'   => self::SCAN_LIMIT,
+            'orderby'          => 'ID',
+            'order'            => 'DESC',
+            'no_found_rows'    => true,
+        ]);
+
+        // The posts and their meta in one go: without it, every post of the list is a query of its own.
+        $ids = array_map('intval', (array) $ids);
+        if ($ids && function_exists('_prime_post_caches')) {
+            _prime_post_caches($ids, false, true);
+        }
+
+        $items = [];
+        foreach ($ids as $id) {
+            $items = array_merge($items, self::items_of_post($id, $languages));
+        }
+        return $items;
+    }
+
+    /**
+ * @param int $post_id A source post.
+ * @param array<string,array> $languages The active languages.
+ * @return array<int,array{post_id:int,title:string,lang:string,language:string,code:string,reason:string}>
+ */
+    private static function items_of_post($post_id, $languages) {
+        $post = get_post($post_id);
+        if (!$post || (isset($post->post_status) && $post->post_status === 'trash')) {
+            return [];
+        }
+
+        $title = (string) get_the_title($post_id);
+        if ($title === '') {
+            $title = '#' . $post_id;
+        }
+
+        $items = [];
+        foreach (self::get($post_id) as $lang => $entry) {
+            // A language that is no longer active cannot be retried from anywhere.
+            if ($languages && !isset($languages[$lang])) {
+                continue;
+            }
+            $items[] = [
+                'post_id'  => $post_id,
+                'title'    => $title,
+                'lang'     => (string) $lang,
+                'language' => self::language_label($lang, $languages),
+                'code'     => $entry['code'],
+                'reason'   => self::reason_text($entry['code']),
+            ];
+        }
+        return $items;
+    }
+
+    /** @return array<string,array> The active languages, code => info. */
+    private static function active_languages() {
+        if (!class_exists('LANGFORGE_Core')) {
+            return [];
+        }
+        return (array) LANGFORGE_Core::instance()->get_active_languages();
+    }
+
+    /**
+ * @param string $code A language code.
+ * @param array<string,array> $languages The active languages.
+ * @return string Its name in its own language, or the code.
+ */
+    private static function language_label($code, $languages) {
+        $info = isset($languages[$code]) ? (array) $languages[$code] : [];
+        if (!empty($info['native_name'])) {
+            return (string) $info['native_name'];
+        }
+        if (!empty($info['name'])) {
+            return (string) $info['name'];
+        }
+        return strtoupper($code);
+    }
+}

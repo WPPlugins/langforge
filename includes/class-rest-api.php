@@ -178,7 +178,8 @@ class LANGFORGE_Rest_Api {
                     'id' => $trans_id,
                     'title' => $trans_post->post_title,
                     'status' => $trans_post->post_status,
-                    'edit_link' => get_edit_post_link($trans_id, 'raw'),
+                    // '' (never null) when the user has no edit screen for it: the sidebar prints no Edit link then.
+                    'edit_link' => LANGFORGE_Post_Translation::edit_url($trans_id, 'raw'),
                     'permalink' => get_permalink($trans_id),
                 ];
             }
@@ -358,9 +359,14 @@ class LANGFORGE_Rest_Api {
         }
         // Only expose translations the requester may read, so a public post's
         // REST entry doesn't leak draft/private translation topology.
+        // A member whose post type WordPress does not know (the plugin that registered it is
+        // deactivated, or it registers later than this request asks) is left out without being
+        // asked about: current_user_can('read_post') for such a post is a _doing_it_wrong in
+        // map_meta_cap and judged by another capability. No type, no right to read.
+        $pt      = LANGFORGE_Post_Translation::instance();
         $visible = [];
         foreach ($translations as $lang => $tid) {
-            if (current_user_can('read_post', (int) $tid)) {
+            if ($pt->translation_type_is_registered((int) $tid) && current_user_can('read_post', (int) $tid)) {
                 $visible[$lang] = $tid;
             }
         }

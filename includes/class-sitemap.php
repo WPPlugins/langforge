@@ -15,8 +15,10 @@ class LANGFORGE_Sitemap {
     const PAGE_SIZE = 1000;
 
     private function __construct() {
-        // Hook into WordPress native sitemap to add hreflang
-        add_filter('wp_sitemaps_posts_entry', [$this, 'add_hreflang_to_entry'], 10, 3);
+        // No wp_sitemaps_posts_entry filter: core's renderer draws loc, lastmod,
+        // changefreq and priority only, never a `languages` key, and flags the
+        // entry with _doing_it_wrong (a notice in the XML under WP_DEBUG_DISPLAY).
+        // The alternates are in our own sitemap below.
 
         // Register our own sitemap endpoint
         add_action('init', [$this, 'register_rewrite_rules']);
@@ -41,32 +43,6 @@ class LANGFORGE_Sitemap {
             return false;
         }
         return $redirect_url;
-    }
-
-    /**
- * Add hreflang links to WordPress native sitemap entries
- */
-    public function add_hreflang_to_entry($entry, $post, $post_type) {
-        $pt = LANGFORGE_Post_Translation::instance();
-        $translations = $pt->get_translations($post->ID);
-        if (empty($translations)) return $entry;
-
-        $languages = LANGFORGE_Core::instance()->get_active_languages();
-        $default_lang = LANGFORGE_Core::instance()->get_default_language();
-
-        foreach ($translations as $lang_code => $trans_id) {
-            $trans_post = get_post($trans_id);
-            if (!$trans_post || $trans_post->post_status !== 'publish') continue;
-            $locale = isset($languages[$lang_code]['locale']) ? str_replace('_', '-', $languages[$lang_code]['locale']) : $lang_code;
-            $entry['languages'][$locale] = $pt->get_own_language_permalink($trans_id);
-        }
-
-        // Add x-default
-        if (isset($translations[$default_lang])) {
-            $entry['languages']['x-default'] = $pt->get_own_language_permalink($translations[$default_lang]);
-        }
-
-        return $entry;
     }
 
     /**
@@ -144,7 +120,7 @@ class LANGFORGE_Sitemap {
 
     /** Render one page of hreflang <url> entries. */
     private function render_sitemap_page($page) {
-        $languages    = LANGFORGE_Core::instance()->get_active_languages();
+        $seo          = LANGFORGE_SEO::instance();
         $default_lang = LANGFORGE_Core::instance()->get_default_language();
         $offset       = ($page - 1) * self::PAGE_SIZE;
 
@@ -194,20 +170,19 @@ class LANGFORGE_Sitemap {
             echo "    <lastmod>" . esc_html(get_post_modified_time('c', true, $post_id)) . "</lastmod>\n";
 
             foreach ($translations as $lang_code => $trans_id) {
-                // Skip non-published translations (drafts return query-based URLs)
-                $trans_post = get_post($trans_id);
-                if (!$trans_post || $trans_post->post_status !== 'publish') continue;
+                // Skip non-published translations (drafts return query-based URLs).
+                // get_post_status, not ->post_status: an attachment is "inherit".
+                if (get_post_status((int) $trans_id) !== 'publish') continue;
 
-                $hreflang = $lang_code;
-                if (isset($languages[$lang_code]['locale'])) {
-                    $hreflang = strtolower(str_replace('_', '-', $languages[$lang_code]['locale']));
-                }
+                // The code the <head> block announces for this language, not one worked out
+                // here: two answers for one page is what hreflang exists to avoid.
+                $hreflang = $seo->get_hreflang_code($lang_code);
                 $trans_url = $pt->get_own_language_permalink($trans_id);
                 echo '    <xhtml:link rel="alternate" hreflang="' . esc_attr($hreflang) . '" href="' . esc_url($trans_url) . '" />' . "\n";
             }
 
-            // x-default
-            if (isset($translations[$default_lang])) {
+            // x-default: the default-language member, and only while it is published
+            if (isset($translations[$default_lang]) && get_post_status((int) $translations[$default_lang]) === 'publish') {
                 $default_url = $pt->get_own_language_permalink($translations[$default_lang]);
                 echo '    <xhtml:link rel="alternate" hreflang="x-default" href="' . esc_url($default_url) . '" />' . "\n";
             }

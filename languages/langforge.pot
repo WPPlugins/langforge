@@ -2,9 +2,9 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.0.39\n"
+"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/plugin\n"
-"POT-Creation-Date: 2026-09-30T14:32:20+00:00\n"
+"POT-Creation-Date: 2026-10-07T01:14:55+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -70,15 +70,16 @@ msgstr ""
 msgid "Open Downloads"
 msgstr ""
 
-#: admin/class-admin.php:135
+#: admin/class-admin.php:135 includes/class-translation-failures.php:588
+#: includes/class-translation-failures.php:595
 msgid "Permission denied."
 msgstr ""
 
-#: admin/class-admin.php:138 includes/class-post-translation.php:1958
+#: admin/class-admin.php:138 includes/class-post-translation.php:2453
 msgid "AI translation requires the Lang Forge Pro add-on."
 msgstr ""
 
-#: admin/class-admin.php:141 includes/class-post-translation.php:1969
+#: admin/class-admin.php:141 includes/class-post-translation.php:2464
 msgid "AI translation is not enabled in Lang Forge Pro on this site."
 msgstr ""
 
@@ -102,14 +103,14 @@ msgstr ""
 msgid "Lang Forge"
 msgstr ""
 
-#: admin/class-admin.php:323 admin/class-admin.php:875
+#: admin/class-admin.php:323 admin/class-admin.php:874
 msgid "Languages"
 msgstr ""
 
 #: admin/class-admin.php:327 includes/class-admin-tabs.php:40
-#: includes/class-media-sync.php:55 includes/class-post-translation.php:564
+#: includes/class-media-sync.php:55 includes/class-post-translation.php:609
 #: includes/class-taxonomy-translation.php:126
-#: assets/js/gutenberg-sidebar.js:200
+#: assets/js/gutenberg-sidebar.js:202
 msgid "Translations"
 msgstr ""
 
@@ -122,14 +123,14 @@ msgstr ""
 msgid "Tools"
 msgstr ""
 
-#: admin/class-admin.php:333 admin/class-admin.php:1894
+#: admin/class-admin.php:333 admin/class-admin.php:1904
 #: includes/class-admin-tabs.php:42
 msgid "String Translation"
 msgstr ""
 
 #: admin/class-admin.php:334 includes/class-admin-tabs.php:43
-#: includes/class-menu-translation.php:206
-#: includes/class-menu-translation.php:230
+#: includes/class-menu-translation.php:207
+#: includes/class-menu-translation.php:231
 msgid "Menu Translation"
 msgstr ""
 
@@ -138,8 +139,8 @@ msgstr ""
 msgid "Visual Editor"
 msgstr ""
 
-#: admin/class-admin.php:336 admin/class-admin.php:2605
-#: admin/class-admin.php:2773 includes/class-admin-tabs.php:51
+#: admin/class-admin.php:336 admin/class-admin.php:2615
+#: admin/class-admin.php:2967 includes/class-admin-tabs.php:51
 msgid "Translation Status"
 msgstr ""
 
@@ -147,7 +148,7 @@ msgstr ""
 msgid "Analytics"
 msgstr ""
 
-#: admin/class-admin.php:339 admin/class-admin.php:3409
+#: admin/class-admin.php:339 admin/class-admin.php:3599
 #: includes/class-admin-tabs.php:67 includes/class-forge-dashboard.php:632
 #: includes/class-forge-pro-tip.php:49
 msgid "Glossary"
@@ -158,12 +159,12 @@ msgstr ""
 msgid "Translation Memory"
 msgstr ""
 
-#: admin/class-admin.php:341 admin/class-admin.php:3596
+#: admin/class-admin.php:341 admin/class-admin.php:3786
 #: includes/class-admin-tabs.php:69
 msgid "Import / Export"
 msgstr ""
 
-#: admin/class-admin.php:349 admin/class-admin.php:849
+#: admin/class-admin.php:349 admin/class-admin.php:848
 msgid "Settings"
 msgstr ""
 
@@ -174,21 +175,21 @@ msgid ""
 msgstr ""
 
 #: admin/class-admin.php:372 admin/class-admin.php:484
-#: admin/class-admin.php:1157 admin/class-admin.php:2257
+#: admin/class-admin.php:1156 admin/class-admin.php:2267
 msgid "About Lang Forge Pro"
 msgstr ""
 
-#: admin/class-admin.php:400 admin/class-admin.php:1517
+#: admin/class-admin.php:400 admin/class-admin.php:1527
 msgid "Rewrite rules flushed."
 msgstr ""
 
 #. translators: %d: number of translation groups imported from WPML.
-#: admin/class-admin.php:407 admin/class-admin.php:1525
+#: admin/class-admin.php:407 admin/class-admin.php:1535
 #, php-format
 msgid "Migration complete! Imported %d translation groups."
 msgstr ""
 
-#: admin/class-admin.php:409 admin/class-admin.php:1527
+#: admin/class-admin.php:409 admin/class-admin.php:1537
 msgid "Migration failed: "
 msgstr ""
 
@@ -362,162 +363,159 @@ msgstr ""
 msgid "Formatting"
 msgstr ""
 
-#: admin/class-admin.php:828
+#: admin/class-admin.php:828 admin/class-admin.php:1490
 msgid "Cannot remove the default language."
 msgstr ""
 
-#: admin/class-admin.php:829 admin/class-admin.php:934
-msgid "No languages added yet."
-msgstr ""
-
-#: admin/class-admin.php:830
+#: admin/class-admin.php:829 admin/class-admin.php:1489
 msgid "No matching languages"
 msgstr ""
 
-#: admin/class-admin.php:831
+#: admin/class-admin.php:830
 msgid "Creating + Translating..."
 msgstr ""
 
-#: admin/class-admin.php:832
+#: admin/class-admin.php:831
 msgid "Failed to create translation."
 msgstr ""
 
-#: admin/class-admin.php:833
+#: admin/class-admin.php:832
 msgid "Request failed."
 msgstr ""
 
-#: admin/class-admin.php:834 includes/class-forge-api.php:392
+#: admin/class-admin.php:833 includes/class-forge-api.php:793
 msgid "Monthly AI credits exhausted."
 msgstr ""
 
-#: admin/class-admin.php:835
+#: admin/class-admin.php:834
 msgid "Resets on"
 msgstr ""
 
-#: admin/class-admin.php:836
+#: admin/class-admin.php:835
 msgid "Fix applied."
 msgstr ""
 
-#: admin/class-admin.php:837 includes/class-forge-pro-tip.php:136
+#: admin/class-admin.php:836 includes/class-forge-pro-tip.php:136
+#: includes/class-translation-failures.php:518
 msgid "Dismiss"
 msgstr ""
 
-#: admin/class-admin.php:838
+#: admin/class-admin.php:837
 msgid "Original:"
 msgstr ""
 
-#: admin/class-admin.php:839
+#: admin/class-admin.php:838
 msgid "Translation:"
 msgstr ""
 
-#: admin/class-admin.php:840
+#: admin/class-admin.php:839
 msgid "Suggestion:"
 msgstr ""
 
-#: admin/class-admin.php:861
+#: admin/class-admin.php:860
 msgid "Settings saved."
 msgstr ""
 
-#: admin/class-admin.php:875
+#: admin/class-admin.php:874
 msgid "Lang Forge Settings"
 msgstr ""
 
-#: admin/class-admin.php:891
+#: admin/class-admin.php:890
 msgid "Active Languages"
 msgstr ""
 
-#: admin/class-admin.php:891
+#: admin/class-admin.php:890
 msgid "Adding languages"
 msgstr ""
 
-#: admin/class-admin.php:891
+#: admin/class-admin.php:890
 msgid "Pick a default, add translations, choose a URL format."
 msgstr ""
 
-#: admin/class-admin.php:897 admin/class-admin.php:2071
-#: includes/class-post-translation.php:474
-#: includes/class-post-translation.php:852
+#: admin/class-admin.php:896 admin/class-admin.php:2081
+#: admin/class-admin.php:2727 includes/class-post-translation.php:517
+#: includes/class-post-translation.php:951
 #: includes/class-taxonomy-translation.php:92
 #: includes/class-taxonomy-translation.php:114
 #: includes/class-taxonomy-translation.php:427
-#: assets/js/gutenberg-sidebar.js:194
+#: assets/js/gutenberg-sidebar.js:196
 msgid "Language"
 msgstr ""
 
-#: admin/class-admin.php:898
+#: admin/class-admin.php:897
 msgid "Code"
 msgstr ""
 
-#: admin/class-admin.php:899
+#: admin/class-admin.php:898
 msgid "Display"
 msgstr ""
 
-#: admin/class-admin.php:900
+#: admin/class-admin.php:899
 msgid "Switcher"
 msgstr ""
 
-#: admin/class-admin.php:901
+#: admin/class-admin.php:900
 msgid "Default"
 msgstr ""
 
-#: admin/class-admin.php:919
+#: admin/class-admin.php:918
 msgid ""
 "Right-to-left language — front-end, admin bar, and Visual Editor target "
 "column automatically flip to RTL."
 msgstr ""
 
-#: admin/class-admin.php:941
+#: admin/class-admin.php:940
 msgid "Add a language..."
 msgstr ""
 
-#: admin/class-admin.php:953
+#: admin/class-admin.php:952
 msgid "URL Settings"
 msgstr ""
 
-#: admin/class-admin.php:953
+#: admin/class-admin.php:952
 msgid "URL format"
 msgstr ""
 
-#: admin/class-admin.php:953
+#: admin/class-admin.php:952
 msgid ""
 "Directory, parameter, subdomain or domain — pick how language appears in "
 "URLs."
 msgstr ""
 
-#: admin/class-admin.php:960
+#: admin/class-admin.php:959
 msgid "Directory"
 msgstr ""
 
-#: admin/class-admin.php:961
+#: admin/class-admin.php:960
 msgid "Parameter"
 msgstr ""
 
-#: admin/class-admin.php:962
+#: admin/class-admin.php:961
 msgid "Subdomain"
 msgstr ""
 
-#: admin/class-admin.php:963 admin/class-admin.php:2069
-#: admin/class-admin.php:2421
+#: admin/class-admin.php:962 admin/class-admin.php:2079
+#: admin/class-admin.php:2431
 msgid "Domain"
 msgstr ""
 
-#: admin/class-admin.php:986
+#: admin/class-admin.php:985
 msgid "Per-language Domains"
 msgstr ""
 
-#: admin/class-admin.php:987
+#: admin/class-admin.php:986
 msgid ""
 "Enter the domain (without scheme) that should serve each language. Required "
 "for the Domain mode to work — without it Lang Forge can't pick a language "
 "from the request host."
 msgstr ""
 
-#: admin/class-admin.php:999
+#: admin/class-admin.php:998
 msgid "Domain mode needs real, resolvable domains."
 msgstr ""
 
 #. translators: %s = current site host
-#: admin/class-admin.php:1002
+#: admin/class-admin.php:1001
 #, php-format
 msgid ""
 "This site runs on %s, so the switcher can't change language by host here. To"
@@ -525,308 +523,309 @@ msgid ""
 "host; otherwise use Directory or Parameter mode."
 msgstr ""
 
-#: admin/class-admin.php:1018
+#: admin/class-admin.php:1017
 msgid ""
 "Tip: if you also use www, list both (one in each language). Empty rows are "
 "ignored."
 msgstr ""
 
-#: admin/class-admin.php:1035
+#: admin/class-admin.php:1034
 msgid "Hide default language in URL"
 msgstr ""
 
-#: admin/class-admin.php:1036
+#: admin/class-admin.php:1035
 msgid ""
 "Use example.com/page instead of example.com/ru/page for default language"
 msgstr ""
 
-#: admin/class-admin.php:1045
+#: admin/class-admin.php:1044
 msgid "Auto-detect browser language"
 msgstr ""
 
-#: admin/class-admin.php:1046
+#: admin/class-admin.php:1045
 msgid "Redirect first-time visitors to their browser language if available"
 msgstr ""
 
-#: admin/class-admin.php:1057
+#: admin/class-admin.php:1056
 msgid "Content & Notifications"
 msgstr ""
 
-#: admin/class-admin.php:1057
+#: admin/class-admin.php:1056
 msgid "Translatable content"
 msgstr ""
 
-#: admin/class-admin.php:1057
+#: admin/class-admin.php:1056
 msgid "Choose which post types are translatable and set fallback rules."
 msgstr ""
 
-#: admin/class-admin.php:1060
+#: admin/class-admin.php:1059
 msgid "Translatable Post Types"
 msgstr ""
 
-#: admin/class-admin.php:1090
+#: admin/class-admin.php:1089
 msgid "Language Fallback Chain"
 msgstr ""
 
-#: admin/class-admin.php:1095
+#: admin/class-admin.php:1094
 msgid "Use fallback languages"
 msgstr ""
 
-#: admin/class-admin.php:1096
+#: admin/class-admin.php:1095
 msgid ""
 "When a translation is missing, try these languages in order. Turn off to "
 "show no content for missing translations (strict mode)."
 msgstr ""
 
-#: admin/class-admin.php:1101
+#: admin/class-admin.php:1100
 msgid "When a translation is not available, try these languages in order."
 msgstr ""
 
-#: admin/class-admin.php:1134
+#: admin/class-admin.php:1133
 msgid "Email Notifications"
 msgstr ""
 
-#: admin/class-admin.php:1135
+#: admin/class-admin.php:1134
 msgid "Notify translators when new content needs translation"
 msgstr ""
 
-#: admin/class-admin.php:1146
+#: admin/class-admin.php:1145
 msgid "AI Translation"
 msgstr ""
 
-#: admin/class-admin.php:1146 includes/class-forge-pro-tip.php:47
+#: admin/class-admin.php:1145 includes/class-forge-pro-tip.php:47
 msgid "AI translation"
 msgstr ""
 
-#: admin/class-admin.php:1146
+#: admin/class-admin.php:1145
 msgid "One-click translation via Forge AI — no API keys needed (PRO)."
 msgstr ""
 
-#: admin/class-admin.php:1152
+#: admin/class-admin.php:1151
 msgid ""
 "AI translation is active. Powered by Forge AI (ChatGPT 4o mini) — no "
 "external API keys needed."
 msgstr ""
 
-#: admin/class-admin.php:1156 admin/class-admin.php:2256
+#: admin/class-admin.php:1155 admin/class-admin.php:2266
 msgid "AI translation comes with Lang Forge Pro, a separate plugin."
 msgstr ""
 
-#: admin/class-admin.php:1167
+#: admin/class-admin.php:1166
 msgid "Translate Comments"
 msgstr ""
 
-#: admin/class-admin.php:1168
+#: admin/class-admin.php:1167
 msgid "Auto-translate visitor comments into the current site language"
 msgstr ""
 
-#: admin/class-admin.php:1175
+#: admin/class-admin.php:1174
 msgid "String Auto-Registration Domains"
 msgstr ""
 
-#: admin/class-admin.php:1178
+#: admin/class-admin.php:1177
 msgid ""
 "Strings from these text domains will be auto-registered in String "
 "Translation when displayed on the frontend. One domain per line."
 msgstr ""
 
 #. translators: %s: the current theme's text domain, wrapped in a code tag.
-#: admin/class-admin.php:1189
+#: admin/class-admin.php:1188
 #, php-format
 msgid "Current theme: %s. Leave empty to use theme domain by default."
 msgstr ""
 
-#: admin/class-admin.php:1201
+#: admin/class-admin.php:1203
 msgid "Translation Model"
 msgstr ""
 
-#: admin/class-admin.php:1217
+#: admin/class-admin.php:1219
 msgid "Currently using ChatGPT 4o mini"
 msgstr ""
 
-#: admin/class-admin.php:1220
+#: admin/class-admin.php:1222
 msgid ""
 "All translations run through a fast, cost-efficient OpenAI model on our "
 "server — no API keys to manage on your side."
 msgstr ""
 
-#: admin/class-admin.php:1223
+#: admin/class-admin.php:1225
 msgid ""
 "Support for additional translation engines is on the roadmap. When ready, "
 "you will be able to pick between models with different credit costs per "
 "translation."
 msgstr ""
 
-#: admin/class-admin.php:1229
+#: admin/class-admin.php:1231
 msgid ""
 "Credit balance and per-plugin breakdown live on your Avakode dashboard under"
 " Credits."
 msgstr ""
 
-#: admin/class-admin.php:1240 includes/class-language-switcher.php:390
+#: admin/class-admin.php:1245 includes/class-language-switcher.php:390
 msgid "Language Switcher"
 msgstr ""
 
-#: admin/class-admin.php:1240
+#: admin/class-admin.php:1245
 msgid "Language switcher"
 msgstr ""
 
-#: admin/class-admin.php:1240
+#: admin/class-admin.php:1245
 msgid "Widget, shortcode, menu item — pick a placement."
 msgstr ""
 
-#: admin/class-admin.php:1244
+#: admin/class-admin.php:1249
 msgid ""
 "These settings apply to the langforge_language_switcher() function and "
 "shortcode used in your theme."
 msgstr ""
 
-#: admin/class-admin.php:1248 includes/class-language-switcher.php:424
+#: admin/class-admin.php:1253 includes/class-language-switcher.php:424
 msgid "Style:"
 msgstr ""
 
-#: admin/class-admin.php:1250 includes/class-language-switcher.php:426
+#: admin/class-admin.php:1255 includes/class-language-switcher.php:426
 msgid "Dropdown"
 msgstr ""
 
-#: admin/class-admin.php:1251 includes/class-language-switcher.php:427
+#: admin/class-admin.php:1256 includes/class-language-switcher.php:427
 msgid "List"
 msgstr ""
 
-#: admin/class-admin.php:1252 includes/class-language-switcher.php:428
+#: admin/class-admin.php:1257 includes/class-language-switcher.php:428
 msgid "Flags only"
 msgstr ""
 
-#: admin/class-admin.php:1253 includes/class-language-switcher.php:429
+#: admin/class-admin.php:1258 includes/class-language-switcher.php:429
 msgid "Plain (unstyled)"
 msgstr ""
 
-#: admin/class-admin.php:1260 includes/class-language-switcher.php:434
+#: admin/class-admin.php:1265 includes/class-language-switcher.php:434
 msgid "Show flags"
 msgstr ""
 
-#: admin/class-admin.php:1266 includes/class-language-switcher.php:438
+#: admin/class-admin.php:1271 includes/class-language-switcher.php:438
 msgid "Show language names"
 msgstr ""
 
-#: admin/class-admin.php:1272 includes/class-language-switcher.php:442
+#: admin/class-admin.php:1277 includes/class-language-switcher.php:442
 msgid "Show current language in list"
 msgstr ""
 
-#: admin/class-admin.php:1274
+#: admin/class-admin.php:1279
 msgid ""
 "Applies to List / Flags / Plain styles. The Dropdown style always shows the "
 "current language as the trigger chip — that is the select control itself, "
 "not a list item."
 msgstr ""
 
-#: admin/class-admin.php:1279
+#: admin/class-admin.php:1284
 msgid "Hide languages with no translations"
 msgstr ""
 
-#: admin/class-admin.php:1281
+#: admin/class-admin.php:1286
 msgid ""
 "Skip languages from the public switcher when they have zero published "
 "translated posts/pages. The default language always stays visible."
 msgstr ""
 
-#: admin/class-admin.php:1288 admin/class-admin.php:1293
+#: admin/class-admin.php:1293 admin/class-admin.php:1298
+#: admin/class-admin.php:2719
 msgid "Save Settings"
 msgstr ""
 
-#: admin/class-admin.php:1291
+#: admin/class-admin.php:1296
 msgid "You have unsaved settings changes."
 msgstr ""
 
-#: admin/class-admin.php:1292
+#: admin/class-admin.php:1297
 msgid "Reset"
 msgstr ""
 
-#: admin/class-admin.php:1307
+#: admin/class-admin.php:1312
 msgid "You have unsaved settings changes. Leave this page?"
 msgstr ""
 
-#: admin/class-admin.php:1853
+#: admin/class-admin.php:1863
 msgid "Translations saved."
 msgstr ""
 
-#: admin/class-admin.php:1867
+#: admin/class-admin.php:1877
 msgid "Domain deleted."
 msgstr ""
 
-#: admin/class-admin.php:1878
+#: admin/class-admin.php:1888
 msgid "String added."
 msgstr ""
 
-#: admin/class-admin.php:1894
+#: admin/class-admin.php:1904
 msgid "String translation"
 msgstr ""
 
-#: admin/class-admin.php:1894
+#: admin/class-admin.php:1904
 msgid "Translate theme & plugin text strings scanned from your code."
 msgstr ""
 
-#: admin/class-admin.php:1900
+#: admin/class-admin.php:1910
 msgid "Domain:"
 msgstr ""
 
-#: admin/class-admin.php:1902
+#: admin/class-admin.php:1912
 msgid "All domains"
 msgstr ""
 
-#: admin/class-admin.php:1912
+#: admin/class-admin.php:1922
 msgid "Translate to:"
 msgstr ""
 
-#: admin/class-admin.php:1914 includes/class-menu-translation.php:145
-#: includes/class-post-translation.php:452
-#: includes/class-post-translation.php:912
+#: admin/class-admin.php:1924 includes/class-menu-translation.php:145
+#: includes/class-post-translation.php:495
+#: includes/class-post-translation.php:1028
 msgid "All languages"
 msgstr ""
 
-#: admin/class-admin.php:1923
+#: admin/class-admin.php:1933
 msgid "Apply"
 msgstr ""
 
-#: admin/class-admin.php:1928
+#: admin/class-admin.php:1938
 msgid "Delete all strings in this domain?"
 msgstr ""
 
-#: admin/class-admin.php:1929
+#: admin/class-admin.php:1939
 msgid "Delete Domain"
 msgstr ""
 
-#: admin/class-admin.php:1935
+#: admin/class-admin.php:1945
 msgid "Translate Strings"
 msgstr ""
 
-#: admin/class-admin.php:1962
+#: admin/class-admin.php:1972
 msgid "No strings match your filter."
 msgstr ""
 
 #. translators: %s: the domain name being filtered on.
-#: admin/class-admin.php:1966
+#: admin/class-admin.php:1976
 #, php-format
 msgid "domain \"%s\""
 msgstr ""
 
 #. translators: %s: the language code being filtered on.
-#: admin/class-admin.php:1968
+#: admin/class-admin.php:1978
 #, php-format
 msgid "language \"%s\""
 msgstr ""
 
 #. translators: %s: a comma-separated list of the active filters.
-#: admin/class-admin.php:1970
+#: admin/class-admin.php:1980
 #, php-format
 msgid "Active filter: %s."
 msgstr ""
 
-#: admin/class-admin.php:1973 admin/class-admin.php:1994
+#: admin/class-admin.php:1983 admin/class-admin.php:2004
 msgid "Clear filter"
 msgstr ""
 
-#: admin/class-admin.php:1976
+#: admin/class-admin.php:1986
 msgid ""
 "No strings found. Add strings using the form above or register them in your "
 "theme/plugin code."
@@ -834,45 +833,45 @@ msgstr ""
 
 #. translators: 1: first row number shown, 2: last row number shown, 3: total
 #. number of strings.
-#: admin/class-admin.php:1990
+#: admin/class-admin.php:2000
 #, php-format
 msgid "Showing %1$d – %2$d of %3$d strings"
 msgstr ""
 
-#: admin/class-admin.php:2006
+#: admin/class-admin.php:2016
 msgid "Per page:"
 msgstr ""
 
-#: admin/class-admin.php:2027
+#: admin/class-admin.php:2037
 msgid "Previous"
 msgstr ""
 
-#: admin/class-admin.php:2042
+#: admin/class-admin.php:2052
 msgid "Next"
 msgstr ""
 
-#: admin/class-admin.php:2067
+#: admin/class-admin.php:2077
 msgid "Name"
 msgstr ""
 
-#: admin/class-admin.php:2079
+#: admin/class-admin.php:2089
 msgid "Source"
 msgstr ""
 
-#: admin/class-admin.php:2092
+#: admin/class-admin.php:2102
 msgid "Copy name"
 msgstr ""
 
-#: admin/class-admin.php:2113
+#: admin/class-admin.php:2123
 msgid "Source value (read-only)"
 msgstr ""
 
-#: admin/class-admin.php:2126
+#: admin/class-admin.php:2136
 msgid "(source)"
 msgstr ""
 
 #. translators: %s = number of credits
-#: admin/class-admin.php:2199
+#: admin/class-admin.php:2209
 #, php-format
 msgid "%s credit"
 msgid_plural "%s credits"
@@ -880,95 +879,95 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: the estimated credit cost label.
-#: admin/class-admin.php:2204
+#: admin/class-admin.php:2214
 #, php-format
 msgid "Estimated cost: %s"
 msgstr ""
 
-#: admin/class-admin.php:2215
+#: admin/class-admin.php:2225
 msgid "AI Translate"
 msgstr ""
 
-#: admin/class-admin.php:2228
+#: admin/class-admin.php:2238
 msgid "Save Translations"
 msgstr ""
 
-#: admin/class-admin.php:2246
+#: admin/class-admin.php:2256
 msgid "Pick a domain in the filter to enable bulk AI translate."
 msgstr ""
 
-#: admin/class-admin.php:2251
+#: admin/class-admin.php:2261
 msgid "Connect to Avakode to enable AI translation for this domain."
 msgstr ""
 
-#: admin/class-admin.php:2262
+#: admin/class-admin.php:2272
 msgid "You have unsaved changes."
 msgstr ""
 
-#: admin/class-admin.php:2307
+#: admin/class-admin.php:2317
 msgid "credit"
 msgstr ""
 
-#: admin/class-admin.php:2307
+#: admin/class-admin.php:2317
 msgid "credits"
 msgstr ""
 
-#: admin/class-admin.php:2312
+#: admin/class-admin.php:2322
 msgid "Translating the whole domain… this can take a minute"
 msgstr ""
 
 #. translators: %d: number of strings translated (replaced client-side).
-#: admin/class-admin.php:2326
+#: admin/class-admin.php:2336
 #, php-format
 msgid "Translated %d strings. Reloading…"
 msgstr ""
 
-#: admin/class-admin.php:2335
+#: admin/class-admin.php:2345
 msgid "Network error. Please try again."
 msgstr ""
 
-#: admin/class-admin.php:2342
+#: admin/class-admin.php:2352
 msgid "Please select a specific domain first."
 msgstr ""
 
-#: admin/class-admin.php:2343
+#: admin/class-admin.php:2353
 msgid "Connect to Avakode before using AI translation."
 msgstr ""
 
-#: admin/class-admin.php:2346
+#: admin/class-admin.php:2356
 msgid ""
 "You have unsaved edits on this page. They will be lost when the page reloads"
 " after AI translation. Save them first?"
 msgstr ""
 
-#: admin/class-admin.php:2359
+#: admin/class-admin.php:2369
 msgid "Translate missing strings?"
 msgstr ""
 
 #. translators: 1: number of untranslated strings, 2: number of languages, 3:
 #. credit cost, 4: the word "credit"/"credits".
-#: admin/class-admin.php:2360
+#: admin/class-admin.php:2370
 #, php-format
 msgid ""
 "%1$s string(s) across %2$s language(s) have no translation yet. Translating "
 "them costs %3$s %4$s, and the result is saved automatically."
 msgstr ""
 
-#: admin/class-admin.php:2362
+#: admin/class-admin.php:2372
 msgid "Translate Missing"
 msgstr ""
 
-#: admin/class-admin.php:2364 admin/class-admin.php:2370
+#: admin/class-admin.php:2374 admin/class-admin.php:2380
 msgid "Re-Translate All"
 msgstr ""
 
-#: admin/class-admin.php:2367
+#: admin/class-admin.php:2377
 msgid "Everything is already translated"
 msgstr ""
 
 #. translators: 1: credit cost to re-translate all, 2: the word
 #. "credit"/"credits".
-#: admin/class-admin.php:2368
+#: admin/class-admin.php:2378
 #, php-format
 msgid ""
 "All strings in this domain already have a translation, so there is nothing "
@@ -977,387 +976,444 @@ msgid ""
 "existing values, ignores Translation Memory, and costs %1$s %2$s."
 msgstr ""
 
-#: admin/class-admin.php:2372
+#: admin/class-admin.php:2382
 msgid "Nothing to translate"
 msgstr ""
 
-#: admin/class-admin.php:2373
+#: admin/class-admin.php:2383
 msgid ""
 "There are no translatable strings in this domain yet — add some source text "
 "first."
 msgstr ""
 
-#: admin/class-admin.php:2391 admin/class-admin.php:3509
+#: admin/class-admin.php:2401 admin/class-admin.php:3699
 msgid "Cancel"
 msgstr ""
 
-#: admin/class-admin.php:2408
+#: admin/class-admin.php:2418
 msgid "Add New String"
 msgstr ""
 
-#: admin/class-admin.php:2413
+#: admin/class-admin.php:2423
 msgid "String Name (ID)"
 msgstr ""
 
-#: admin/class-admin.php:2417
+#: admin/class-admin.php:2427
 msgid "Default Value"
 msgstr ""
 
-#: admin/class-admin.php:2426
+#: admin/class-admin.php:2436
 msgid "Add String"
 msgstr ""
 
-#: admin/class-admin.php:2432
+#: admin/class-admin.php:2442
 msgid "Usage in Theme"
 msgstr ""
 
-#: admin/class-admin.php:2433
+#: admin/class-admin.php:2443
 msgid ""
 "Strings from your theme are registered automatically via standard WordPress "
 "translation functions. Just use <code>__()</code> and <code>_e()</code> — "
 "Lang Forge picks them up."
 msgstr ""
 
-#: admin/class-admin.php:2443
+#: admin/class-admin.php:2453
 msgid ""
 "Configure which text domains to auto-register in Settings → String Auto-"
 "Registration Domains."
 msgstr ""
 
-#: admin/class-admin.php:2621
+#: admin/class-admin.php:2631
 msgid "No translatable post types configured."
 msgstr ""
 
-#: admin/class-admin.php:2640
+#: admin/class-admin.php:2650
 msgid ""
 "No translatable content found. Start by creating posts and setting their "
 "language."
 msgstr ""
 
-#: admin/class-admin.php:2685
+#: admin/class-admin.php:2695
 msgid "View Full Status"
 msgstr ""
 
-#: admin/class-admin.php:2773
+#: admin/class-admin.php:2713
+msgid "No languages added yet."
+msgstr ""
+
+#. translators: %s: label of the button that saves the settings page, shown in
+#. bold.
+#: admin/class-admin.php:2718
+#, php-format
+msgid "Add a language in the field below, then click %s."
+msgstr ""
+
+#. translators: 1: label of the "+ Create" button, 2: title of the Language
+#. box on the post screen; both are shown in bold.
+#: admin/class-admin.php:2725
+#, php-format
+msgid ""
+"With two or more languages, open a post or page and click %1$s next to a "
+"language in the %2$s box."
+msgstr ""
+
+#: admin/class-admin.php:2726 admin/class-admin.php:2870
+#: includes/class-post-translation.php:733 assets/js/gutenberg-sidebar.js:178
+msgid "+ Create"
+msgstr ""
+
+#: admin/class-admin.php:2760 admin/class-admin.php:2762
+msgid "Homepage"
+msgstr ""
+
+#: admin/class-admin.php:2762
+msgid "Your homepage shows latest posts"
+msgstr ""
+
+#: admin/class-admin.php:2767
+msgid "Shop"
+msgstr ""
+
+#: admin/class-admin.php:2767
+msgid "Checkout"
+msgstr ""
+
+#: admin/class-admin.php:2832
+msgid "Key pages"
+msgstr ""
+
+#: admin/class-admin.php:2836
+msgid "Page"
+msgstr ""
+
+#: admin/class-admin.php:2866
+msgid "In Trash"
+msgstr ""
+
+#: admin/class-admin.php:2868 admin/class-admin.php:3644
+#: admin/class-admin.php:3728 assets/js/gutenberg-sidebar.js:156
+msgid "Edit"
+msgstr ""
+
+#: admin/class-admin.php:2872 includes/class-post-translation.php:728
+msgid "—"
+msgstr ""
+
+#: admin/class-admin.php:2967
 msgid "Translation status"
 msgstr ""
 
-#: admin/class-admin.php:2773
+#: admin/class-admin.php:2967
 msgid ""
 "See which posts are missing translations, filtered by type or language."
 msgstr ""
 
-#: admin/class-admin.php:2779
+#: admin/class-admin.php:2973
 msgid "Post Type:"
 msgstr ""
 
-#: admin/class-admin.php:2781
+#: admin/class-admin.php:2975
 msgid "All"
 msgstr ""
 
-#: admin/class-admin.php:2791
+#: admin/class-admin.php:2985
 msgid "Missing translation for:"
 msgstr ""
 
-#: admin/class-admin.php:2793
+#: admin/class-admin.php:2987
 msgid "Any language"
 msgstr ""
 
-#: admin/class-admin.php:2801 admin/class-admin.php:3427
+#: admin/class-admin.php:2995 admin/class-admin.php:3617
 msgid "Filter"
 msgstr ""
 
-#: admin/class-admin.php:2806
+#: admin/class-admin.php:3002
 msgid "Overview"
 msgstr ""
 
 #. translators: 1: published translation count, 2: draft count, 3: missing
 #. count.
-#: admin/class-admin.php:2882
+#: admin/class-admin.php:3078
 #, php-format
 msgid "Published: %1$d · Draft: %2$d · Missing: %3$d"
 msgstr ""
 
 #. translators: 1: number of translated items, 2: total items.
-#: admin/class-admin.php:2894
+#: admin/class-admin.php:3090
 #, php-format
 msgid "%1$d of %2$d translated"
 msgstr ""
 
 #. translators: %d: number of published translations.
-#: admin/class-admin.php:2896
+#: admin/class-admin.php:3092
 #, php-format
 msgid "Published %d"
 msgstr ""
 
 #. translators: %d: number of draft translations.
-#: admin/class-admin.php:2897
+#: admin/class-admin.php:3093
 #, php-format
 msgid "Draft %d"
 msgstr ""
 
 #. translators: %d: number of missing translations.
-#: admin/class-admin.php:2898
+#: admin/class-admin.php:3094
 #, php-format
 msgid "Missing %d"
 msgstr ""
 
-#: admin/class-admin.php:2921
+#: admin/class-admin.php:3117
 msgid "Translation Health"
 msgstr ""
 
-#: admin/class-admin.php:2931 admin/class-admin.php:2971
+#: admin/class-admin.php:3127 admin/class-admin.php:3167
 msgid "Out of Date"
 msgstr ""
 
 #. translators: %d = number of translations whose source has changed
-#: admin/class-admin.php:2938
+#: admin/class-admin.php:3134
 #, php-format
 msgid "%d translation needs review after a source-content change."
 msgid_plural "%d translations need review after source-content changes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/class-admin.php:2964
+#: admin/class-admin.php:3160
 msgid "View list →"
 msgstr ""
 
-#: admin/class-admin.php:2975
+#: admin/class-admin.php:3171
 msgid "All translations are up to date with their source."
 msgstr ""
 
-#: admin/class-admin.php:2984
+#: admin/class-admin.php:3180
 msgid "Out of Date Content"
 msgstr ""
 
-#: admin/class-admin.php:2987
+#: admin/class-admin.php:3183
 msgid "Back to Untranslated"
 msgstr ""
 
-#: admin/class-admin.php:2990
+#: admin/class-admin.php:3186
 msgid ""
 "These translations were flagged because their source post changed after the "
 "translation was last saved. Open each post to review the diff highlights and"
 " re-translate if needed."
 msgstr ""
 
-#: admin/class-admin.php:3053
+#: admin/class-admin.php:3249
 msgid "Nothing flagged. Translations are current with their source."
 msgstr ""
 
 #. translators: %s: human-readable time difference (e.g. "5 minutes").
-#: admin/class-admin.php:3068
+#: admin/class-admin.php:3264
 #, php-format
 msgid "in %s"
 msgstr ""
 
 #. translators: %s: human-readable time difference (e.g. "5 minutes").
-#: admin/class-admin.php:3070
+#: admin/class-admin.php:3266
 #, php-format
 msgid "%s ago"
 msgstr ""
 
-#: admin/class-admin.php:3077 admin/class-admin.php:3273
+#: admin/class-admin.php:3273 admin/class-admin.php:3465
 msgid "Title"
 msgstr ""
 
-#: admin/class-admin.php:3078 admin/class-admin.php:3274
+#: admin/class-admin.php:3274 admin/class-admin.php:3466
 msgid "Type"
 msgstr ""
 
-#: admin/class-admin.php:3079
+#: admin/class-admin.php:3275
 msgid "Language pair"
 msgstr ""
 
-#: admin/class-admin.php:3080
+#: admin/class-admin.php:3276
 msgid "Original modified"
 msgstr ""
 
-#: admin/class-admin.php:3081
+#: admin/class-admin.php:3277
 msgid "Translation modified"
 msgstr ""
 
-#: admin/class-admin.php:3082
+#: admin/class-admin.php:3278
 msgid "Flagged"
 msgstr ""
 
-#: admin/class-admin.php:3104
+#: admin/class-admin.php:3299
 msgid "(no title)"
 msgstr ""
 
-#: admin/class-admin.php:3123 includes/class-forge-dashboard.php:597
-#: includes/class-post-translation.php:607
+#: admin/class-admin.php:3317 includes/class-forge-dashboard.php:597
+#: includes/class-post-translation.php:652
 msgid "ago"
 msgstr ""
 
 #. translators: %s = raw flag value
-#: admin/class-admin.php:3127
+#: admin/class-admin.php:3321
 #, php-format
 msgid "flagged (%s)"
 msgstr ""
 
 #. translators: %d: approximate number of AI credits the re-translation will
 #. use.
-#: admin/class-admin.php:3138
+#: admin/class-admin.php:3332
 #, php-format
 msgid ""
 "Re-run AI translation against the latest source content — uses about %d AI "
 "credits"
 msgstr ""
 
-#: admin/class-admin.php:3140 admin/class-admin.php:3163
+#: admin/class-admin.php:3334 admin/class-admin.php:3355
 msgid "Re-translate"
 msgstr ""
 
-#: admin/class-admin.php:3147
+#: admin/class-admin.php:3340
 msgid "Review"
 msgstr ""
 
-#: admin/class-admin.php:3164
+#: admin/class-admin.php:3356
 msgid "Translating…"
 msgstr ""
 
-#: admin/class-admin.php:3165
+#: admin/class-admin.php:3357
 msgid "Re-translate failed."
 msgstr ""
 
-#: admin/class-admin.php:3166
+#: admin/class-admin.php:3358
 msgid "Network error during re-translate."
 msgstr ""
 
 #. translators: %d: approximate number of AI credits the re-translation will
 #. use.
-#: admin/class-admin.php:3167
+#: admin/class-admin.php:3359
 #, php-format
 msgid ""
 "Re-run AI translation for this post? This uses about %d AI credits and "
 "overwrites the current translation."
 msgstr ""
 
-#: admin/class-admin.php:3216
+#: admin/class-admin.php:3408
 msgid "Untranslated Content"
 msgstr ""
 
-#: admin/class-admin.php:3267
+#: admin/class-admin.php:3459
 msgid "All content is translated!"
 msgstr ""
 
-#: admin/class-admin.php:3275
+#: admin/class-admin.php:3467
 msgid "Date"
 msgstr ""
 
-#: admin/class-admin.php:3276
+#: admin/class-admin.php:3468
 msgid "Missing Translations"
 msgstr ""
 
-#: admin/class-admin.php:3346
+#: admin/class-admin.php:3536
 msgid "Source term cannot be empty (HTML and script tags are removed)."
 msgstr ""
 
 #. translators: %d = max characters
-#: admin/class-admin.php:3352
+#: admin/class-admin.php:3542
 #, php-format
 msgid "Source term is too long (max %d characters)."
 msgstr ""
 
 #. translators: %d = max characters
-#: admin/class-admin.php:3359
+#: admin/class-admin.php:3549
 #, php-format
 msgid "Translation is too long (max %d characters)."
 msgstr ""
 
-#: admin/class-admin.php:3378
+#: admin/class-admin.php:3568
 msgid "Term added."
 msgstr ""
 
 #. translators: %d = number of glossary terms imported
-#: admin/class-admin.php:3391
+#: admin/class-admin.php:3581
 #, php-format
 msgid "Imported %d term(s)."
 msgstr ""
 
-#: admin/class-admin.php:3394
+#: admin/class-admin.php:3584
 msgid "No CSV file uploaded."
 msgstr ""
 
-#: admin/class-admin.php:3409
+#: admin/class-admin.php:3599
 msgid "Lock brand terms so AI translation keeps them consistent."
 msgstr ""
 
-#: admin/class-admin.php:3410
+#: admin/class-admin.php:3600
 msgid "Define brand terminology to ensure translation consistency."
 msgstr ""
 
-#: admin/class-admin.php:3415
+#: admin/class-admin.php:3605
 msgid "From:"
 msgstr ""
 
-#: admin/class-admin.php:3421
+#: admin/class-admin.php:3611
 msgid "To:"
 msgstr ""
 
-#: admin/class-admin.php:3434 admin/class-admin.php:3558
+#: admin/class-admin.php:3624 admin/class-admin.php:3748
 msgid "Source Term"
 msgstr ""
 
-#: admin/class-admin.php:3435 admin/class-admin.php:3562
+#: admin/class-admin.php:3625 admin/class-admin.php:3752
 msgid "Translation"
 msgstr ""
 
-#: admin/class-admin.php:3436 admin/class-admin.php:3566
+#: admin/class-admin.php:3626 admin/class-admin.php:3756
 msgid "Description"
 msgstr ""
 
-#: admin/class-admin.php:3437
+#: admin/class-admin.php:3627
 msgid "Do Not Translate"
 msgstr ""
 
-#: admin/class-admin.php:3438
+#: admin/class-admin.php:3628
 msgid "When ON, matching is exact (Foo ≠ foo). When OFF, any casing matches."
 msgstr ""
 
-#: admin/class-admin.php:3438
+#: admin/class-admin.php:3628
 msgid "Case Sensitive"
 msgstr ""
 
-#: admin/class-admin.php:3439
+#: admin/class-admin.php:3629
 msgid "Actions"
 msgstr ""
 
-#: admin/class-admin.php:3444
+#: admin/class-admin.php:3634
 msgid "No glossary terms yet."
 msgstr ""
 
-#: admin/class-admin.php:3454 admin/class-admin.php:3538
-#: assets/js/gutenberg-sidebar.js:154
-msgid "Edit"
-msgstr ""
-
-#: admin/class-admin.php:3455 admin/class-admin.php:3539
+#: admin/class-admin.php:3645 admin/class-admin.php:3729
 msgid "Delete"
 msgstr ""
 
-#: admin/class-admin.php:3471
+#: admin/class-admin.php:3661
 msgid "Delete this glossary term?"
 msgstr ""
 
-#: admin/class-admin.php:3508
+#: admin/class-admin.php:3698
 msgid "Save"
 msgstr ""
 
-#: admin/class-admin.php:3553 admin/class-admin.php:3586
+#: admin/class-admin.php:3743 admin/class-admin.php:3776
 msgid "Add Term"
 msgstr ""
 
-#: admin/class-admin.php:3571
+#: admin/class-admin.php:3761
 msgid "Do not translate (keep as-is)"
 msgstr ""
 
-#: admin/class-admin.php:3578
+#: admin/class-admin.php:3768
 msgid "Case sensitive"
 msgstr ""
 
-#: admin/class-admin.php:3581
+#: admin/class-admin.php:3771
 msgid ""
 "When ON, only the exact casing matches (e.g. \"iPhone\" matches but "
 "\"iphone\" does not). When OFF, the term is matched regardless of casing. "
@@ -1365,14 +1421,14 @@ msgid ""
 msgstr ""
 
 #. translators: %1$s = source language, %2$s = target language
-#: admin/class-admin.php:3600
+#: admin/class-admin.php:3790
 #, php-format
 msgid ""
 "CSV operations apply to the current language pair: %1$s → %2$s. Change the "
 "pair above before importing or exporting."
 msgstr ""
 
-#: admin/class-admin.php:3606
+#: admin/class-admin.php:3796
 msgid ""
 "CSV columns: source_term, translated_term, description, do_not_translate "
 "(0/1), case_sensitive (0/1). The first row may be a header. Older 4-column "
@@ -1380,99 +1436,99 @@ msgid ""
 "case_sensitive=0."
 msgstr ""
 
-#: admin/class-admin.php:3615
+#: admin/class-admin.php:3805
 msgid "Import CSV"
 msgstr ""
 
-#: admin/class-admin.php:3623 includes/class-forge-dashboard-cards.php:1130
+#: admin/class-admin.php:3813 includes/class-forge-dashboard-cards.php:1132
 msgid "Export CSV"
 msgstr ""
 
-#: admin/class-admin.php:3836
+#: admin/class-admin.php:4026
 msgid "Orphaned translations"
 msgstr ""
 
-#: admin/class-admin.php:3838
+#: admin/class-admin.php:4028
 msgid ""
 "You removed languages from the active list, but the following translations "
 "are still published. What should happen to them?"
 msgstr ""
 
 #. translators: %d: number of published posts in this language.
-#: admin/class-admin.php:3847
+#: admin/class-admin.php:4037
 #, php-format
 msgid "%d published post"
 msgid_plural "%d published posts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/class-admin.php:3850
+#: admin/class-admin.php:4040
 msgid "Leave published"
 msgstr ""
 
-#: admin/class-admin.php:3851
+#: admin/class-admin.php:4041
 msgid "Move to Draft"
 msgstr ""
 
-#: admin/class-admin.php:3852
+#: admin/class-admin.php:4042
 msgid "Delete permanently"
 msgstr ""
 
-#: admin/class-admin.php:3866
+#: admin/class-admin.php:4056
 msgid "Permanently delete all posts in this language? This cannot be undone."
 msgstr ""
 
-#: admin/class-admin.php:3933
+#: admin/class-admin.php:4123
 msgid "WPML and Lang Forge are both active"
 msgstr ""
 
-#: admin/class-admin.php:3934
+#: admin/class-admin.php:4124
 msgid ""
 "Two multilingual plugins running at the same time conflict on language "
 "routing and HTML meta — frontend output may be unpredictable."
 msgstr ""
 
 #. translators: %s: URL to Lang Forge → Migration page
-#: admin/class-admin.php:3939
+#: admin/class-admin.php:4129
 #, php-format
 msgid ""
 "To use Lang Forge, deactivate WPML on the Plugins page. To migrate WPML "
 "content into Lang Forge, run %s."
 msgstr ""
 
-#: admin/class-admin.php:3940 admin/class-admin.php:3980
+#: admin/class-admin.php:4130 admin/class-admin.php:4170
 msgid "Lang Forge → Migration → WPML"
 msgstr ""
 
-#: admin/class-admin.php:3964
+#: admin/class-admin.php:4154
 msgid "WPML is active on this site — language routing will conflict"
 msgstr ""
 
-#: admin/class-admin.php:3967
+#: admin/class-admin.php:4157
 msgid ""
 "Both plugins resolve the current language, register the same query var, and "
 "write language meta to the same posts. Concretely:"
 msgstr ""
 
-#: admin/class-admin.php:3970
+#: admin/class-admin.php:4160
 msgid ""
 "WPML's `wp_icl_translations` and Lang Forge's `wp_lf_translations` both "
 "answer translation queries — frontend output is unpredictable."
 msgstr ""
 
-#: admin/class-admin.php:3971
+#: admin/class-admin.php:4161
 msgid ""
 "WPML's rewrite rules for /{lang}/ collide with Lang Forge's URL format."
 msgstr ""
 
-#: admin/class-admin.php:3972
+#: admin/class-admin.php:4162
 msgid ""
 "`<html lang>` and `is_rtl()` may flip-flop between the two plugins on each "
 "request."
 msgstr ""
 
 #. translators: 1: link to Plugins page, 2: link to Migration page
-#: admin/class-admin.php:3978
+#: admin/class-admin.php:4168
 #, php-format
 msgid ""
 "To run only Lang Forge, deactivate WPML on the %1$s. To bring WPML data "
@@ -1480,33 +1536,33 @@ msgid ""
 "translations safely."
 msgstr ""
 
-#: admin/class-admin.php:3979
+#: admin/class-admin.php:4169
 msgid "Plugins page"
 msgstr ""
 
-#: admin/class-admin.php:3991 includes/class-forge-dashboard-health.php:116
-#: includes/class-forge-dashboard-health.php:132
-#: includes/class-forge-telemetry.php:560
-#: includes/class-forge-telemetry.php:588 includes/class-migration.php:1232
-#: includes/class-post-translation.php:1469
-#: includes/class-post-translation.php:1761
-#: includes/class-post-translation.php:1786
-#: includes/class-post-translation.php:1952
+#: admin/class-admin.php:4181 includes/class-forge-dashboard-health.php:125
+#: includes/class-forge-dashboard-health.php:141
+#: includes/class-forge-telemetry.php:576
+#: includes/class-forge-telemetry.php:604 includes/class-migration.php:1234
+#: includes/class-post-translation.php:1942
+#: includes/class-post-translation.php:2238
+#: includes/class-post-translation.php:2263
+#: includes/class-post-translation.php:2447
 msgid "Forbidden"
 msgstr ""
 
-#: admin/class-admin.php:4038
+#: admin/class-admin.php:4228
 msgid "Left published. They stay in DB but not linked from the switcher."
 msgstr ""
 
 #. translators: %d: number of posts moved to Draft.
-#: admin/class-admin.php:4040
+#: admin/class-admin.php:4230
 #, php-format
 msgid "Moved %d post(s) to Draft."
 msgstr ""
 
 #. translators: %d: number of posts deleted.
-#: admin/class-admin.php:4042
+#: admin/class-admin.php:4232
 #, php-format
 msgid "Deleted %d post(s)."
 msgstr ""
@@ -1520,7 +1576,7 @@ msgid "Should this field be translated?"
 msgstr ""
 
 #: includes/class-admin-tabs.php:79 includes/class-migration.php:55
-#: includes/class-migration.php:56 includes/class-migration.php:1256
+#: includes/class-migration.php:56 includes/class-migration.php:1258
 msgid "Migration"
 msgstr ""
 
@@ -1531,8 +1587,15 @@ msgstr ""
 msgid "%s sections"
 msgstr ""
 
-#: includes/class-core.php:562
+#: includes/class-core.php:568
 msgid "Lang"
+msgstr ""
+
+#: includes/class-forge-api.php:734
+#: includes/class-translation-failures.php:151
+msgid ""
+"The AI changed or dropped a shortcode while translating, so the translation "
+"was not saved. Try again, or translate this post by hand."
 msgstr ""
 
 #. translators: %s: the glossary source term that should be kept untranslated.
@@ -1597,43 +1660,43 @@ msgstr ""
 msgid "Show for language"
 msgstr ""
 
-#: includes/class-menu-translation.php:207
+#: includes/class-menu-translation.php:208
 msgid "Menus"
 msgstr ""
 
-#: includes/class-menu-translation.php:230
+#: includes/class-menu-translation.php:231
 msgid "Menu translation"
 msgstr ""
 
-#: includes/class-menu-translation.php:230
+#: includes/class-menu-translation.php:231
 msgid "Assign menus per language or set visibility on menu items."
 msgstr ""
 
-#: includes/class-menu-translation.php:233
+#: includes/class-menu-translation.php:234
 msgid "Menu settings saved."
 msgstr ""
 
-#: includes/class-menu-translation.php:236
+#: includes/class-menu-translation.php:237
 msgid "Configure which menus to display for each language. You can either:"
 msgstr ""
 
-#: includes/class-menu-translation.php:238
+#: includes/class-menu-translation.php:239
 msgid "Create separate menus for each language and assign them below"
 msgstr ""
 
-#: includes/class-menu-translation.php:239
+#: includes/class-menu-translation.php:240
 msgid "Use a single menu and set language visibility on individual menu items"
 msgstr ""
 
-#: includes/class-menu-translation.php:248
+#: includes/class-menu-translation.php:249
 msgid "Menu Location"
 msgstr ""
 
-#: includes/class-menu-translation.php:273
+#: includes/class-menu-translation.php:274
 msgid "— Select Menu —"
 msgstr ""
 
-#: includes/class-menu-translation.php:288
+#: includes/class-menu-translation.php:289
 msgid "Save Menu Settings"
 msgstr ""
 
@@ -1658,206 +1721,198 @@ msgstr ""
 msgid "Found %1$d translated strings across %2$d languages."
 msgstr ""
 
-#: includes/class-migration.php:797
+#: includes/class-migration.php:799
 msgid "TranslatePress settings were not found."
 msgstr ""
 
-#: includes/class-migration.php:810
+#: includes/class-migration.php:812
 msgid "TranslatePress does not have enough configured languages to migrate."
 msgstr ""
 
-#: includes/class-migration.php:1258
+#: includes/class-migration.php:1260
 msgid ""
 "Import your multilingual data from other plugins. Original data is never "
 "modified or deleted."
 msgstr ""
 
-#: includes/class-migration.php:1261
+#: includes/class-migration.php:1263
 msgid "Important:"
 msgstr ""
 
-#: includes/class-migration.php:1262
+#: includes/class-migration.php:1264
 msgid ""
 "Run migration on a staging site first. WPML and Polylang migrations import "
 "existing translated posts; TranslatePress migration creates translated post "
 "copies from its dictionary tables."
 msgstr ""
 
-#: includes/class-migration.php:1290
+#: includes/class-migration.php:1292
 msgid ""
 "No supported multilingual plugins detected. Supported: WPML, Polylang, "
 "TranslatePress."
 msgstr ""
 
-#: includes/class-migration.php:1302
+#: includes/class-migration.php:1304
 msgid "translation records"
 msgstr ""
 
-#: includes/class-migration.php:1306 includes/class-migration.php:1320
+#: includes/class-migration.php:1308 includes/class-migration.php:1322
 msgid "Start Migration"
 msgstr ""
 
-#: includes/class-migration.php:1318
+#: includes/class-migration.php:1320
 msgid ""
 "This will import language assignments and translation groups into LangForge."
 " Continue?"
 msgstr ""
 
-#: includes/class-migration.php:1319
+#: includes/class-migration.php:1321
 msgid "Migrating…"
 msgstr ""
 
-#: includes/class-migration.php:1321
+#: includes/class-migration.php:1323
 msgid "Done"
 msgstr ""
 
-#: includes/class-migration.php:1322
+#: includes/class-migration.php:1324
 msgid "Migrated"
 msgstr ""
 
-#: includes/class-migration.php:1323
+#: includes/class-migration.php:1325
 msgid "Skipped"
 msgstr ""
 
-#: includes/class-migration.php:1324
+#: includes/class-migration.php:1326
 msgid "Errors"
 msgstr ""
 
-#: includes/class-migration.php:1325
+#: includes/class-migration.php:1327
 msgid "Error"
 msgstr ""
 
-#: includes/class-migration.php:1326
+#: includes/class-migration.php:1328
 msgid "Request failed. Try again."
 msgstr ""
 
-#: includes/class-post-translation.php:536
+#: includes/class-post-translation.php:581
 msgid "Post Language:"
 msgstr ""
 
-#: includes/class-post-translation.php:537
+#: includes/class-post-translation.php:582
 msgid "Post language"
 msgstr ""
 
-#: includes/class-post-translation.php:537
+#: includes/class-post-translation.php:582
 msgid ""
 "Set which language this post is written in; switch via its translation link."
 msgstr ""
 
-#: includes/class-post-translation.php:563
+#: includes/class-post-translation.php:608
 msgid "Translations:"
 msgstr ""
 
-#: includes/class-post-translation.php:564
+#: includes/class-post-translation.php:609
 msgid ""
 "Create, link, or open translations of this post in other active languages."
 msgstr ""
 
 #. translators: %s: the source language code (uppercase) the content is
 #. translated from.
-#: includes/class-post-translation.php:575
+#: includes/class-post-translation.php:620
 #, php-format
 msgid "AI Translate from %s"
 msgstr ""
 
-#: includes/class-post-translation.php:590
+#: includes/class-post-translation.php:635
 msgid "Check Quality"
 msgstr ""
 
-#: includes/class-post-translation.php:606
+#: includes/class-post-translation.php:651
 msgid "Content Changed"
 msgstr ""
 
-#: includes/class-post-translation.php:612
+#: includes/class-post-translation.php:657
 msgid "Show Changes"
 msgstr ""
 
-#: includes/class-post-translation.php:616
-#: includes/class-post-translation.php:657
+#: includes/class-post-translation.php:661
+#: includes/class-post-translation.php:702
 msgid "Mark as Current"
 msgstr ""
 
-#: includes/class-post-translation.php:678
+#: includes/class-post-translation.php:721
 msgid "Unlink"
 msgstr ""
 
-#: includes/class-post-translation.php:681
-msgid "—"
-msgstr ""
-
-#: includes/class-post-translation.php:685 assets/js/gutenberg-sidebar.js:176
-msgid "+ Create"
-msgstr ""
-
-#: includes/class-post-translation.php:688
+#: includes/class-post-translation.php:736
 msgid "Link"
 msgstr ""
 
 #. translators: %s: the target language name for which to create a
 #. translation.
-#: includes/class-post-translation.php:892
+#: includes/class-post-translation.php:1008
 #, php-format
 msgid "Create %s translation"
 msgstr ""
 
-#: includes/class-post-translation.php:965
+#: includes/class-post-translation.php:1081
 msgid "This language is not available on the current Lang Forge plan."
 msgstr ""
 
-#: includes/class-post-translation.php:1346
+#: includes/class-post-translation.php:1815
 msgid "Original post not found"
 msgstr ""
 
-#: includes/class-post-translation.php:1485
+#: includes/class-post-translation.php:1959
 msgid "Translation created successfully"
 msgstr ""
 
-#: includes/class-post-translation.php:1776
+#: includes/class-post-translation.php:2253
 msgid "Translation linked successfully"
 msgstr ""
 
-#: includes/class-post-translation.php:1794
+#: includes/class-post-translation.php:2271
 msgid "Translation unlinked successfully"
 msgstr ""
 
-#: includes/class-post-translation.php:1962
+#: includes/class-post-translation.php:2457
 msgid "AI translation not configured. Go to Lang Forge → Settings."
 msgstr ""
 
-#: includes/class-post-translation.php:1976
+#: includes/class-post-translation.php:2471
 msgid "Missing required parameters."
 msgstr ""
 
-#: includes/class-post-translation.php:1982
+#: includes/class-post-translation.php:2477
 msgid "Post not found."
 msgstr ""
 
-#: includes/class-post-translation.php:2133
+#: includes/class-post-translation.php:2651
 msgid ""
 "AI daily translation limit reached. Please try again later or upgrade your "
 "plan."
 msgstr ""
 
 #. translators: %s: the underlying AI error message.
-#: includes/class-post-translation.php:2136
+#: includes/class-post-translation.php:2654
 #, php-format
 msgid "AI translation failed: %s"
 msgstr ""
 
-#: includes/class-post-translation.php:2138
+#: includes/class-post-translation.php:2656
 msgid ""
 "AI translation returned no content — nothing was changed. Check your AI "
 "credits/limits and try again."
 msgstr ""
 
 #. translators: %d: number of fields that were translated.
-#: includes/class-post-translation.php:2145
+#: includes/class-post-translation.php:2663
 #, php-format
 msgid "Translated %d fields successfully."
 msgstr ""
 
-#: includes/class-rest-api.php:158 includes/class-rest-api.php:199
-#: includes/class-rest-api.php:229
+#: includes/class-rest-api.php:158 includes/class-rest-api.php:200
+#: includes/class-rest-api.php:230
 msgid "Post not found"
 msgstr ""
 
@@ -1865,23 +1920,23 @@ msgstr ""
 msgid "You are not allowed to view translations of this post."
 msgstr ""
 
-#: includes/class-rest-api.php:209
+#: includes/class-rest-api.php:210
 msgid "You are not allowed to edit one of these posts."
 msgstr ""
 
-#: includes/class-rest-api.php:217
+#: includes/class-rest-api.php:218
 msgid "Translation linked"
 msgstr ""
 
-#: includes/class-rest-api.php:233 includes/class-rest-api.php:343
+#: includes/class-rest-api.php:234 includes/class-rest-api.php:344
 msgid "You are not allowed to edit this post."
 msgstr ""
 
-#: includes/class-rest-api.php:241
+#: includes/class-rest-api.php:242
 msgid "You are not allowed to edit the linked translation."
 msgstr ""
 
-#: includes/class-rest-api.php:248
+#: includes/class-rest-api.php:249
 msgid "Translation unlinked"
 msgstr ""
 
@@ -1910,25 +1965,56 @@ msgstr ""
 msgid "Term translation unlinked"
 msgstr ""
 
-#: includes/class-woocommerce.php:309
+#: includes/class-translation-failures.php:144
+msgid "Not translated: out of credits"
+msgstr ""
+
+#: includes/class-translation-failures.php:155
+msgid "Translation failed. Press + Create, then AI Translate."
+msgstr ""
+
+#: includes/class-translation-failures.php:484
+msgid "Automatic translation did not finish for:"
+msgstr ""
+
+#. translators: %d: how many more posts/languages were not translated.
+#: includes/class-translation-failures.php:498
+#, php-format
+msgid "and %d more"
+msgstr ""
+
+#: includes/class-translation-failures.php:506
+#: includes/class-translation-failures.php:561
+msgid "Top up credits"
+msgstr ""
+
+#: includes/class-translation-failures.php:554
+msgid "The AI translation did not finish. Press AI Translate to try again."
+msgstr ""
+
+#: includes/class-translation-failures.php:558
+msgid "This page was created, but the AI did not translate it."
+msgstr ""
+
+#: includes/class-woocommerce.php:312
 msgid ""
 "Price, SKU, and stock are automatically synced across all product "
 "translations."
 msgstr ""
 
-#: assets/js/gutenberg-sidebar.js:95
+#: assets/js/gutenberg-sidebar.js:96
 msgid "(New translation)"
 msgstr ""
 
-#: assets/js/gutenberg-sidebar.js:110 assets/js/gutenberg-sidebar.js:189
+#: assets/js/gutenberg-sidebar.js:111 assets/js/gutenberg-sidebar.js:191
 msgid "LangForge"
 msgstr ""
 
-#: assets/js/gutenberg-sidebar.js:192
+#: assets/js/gutenberg-sidebar.js:194
 msgid "Post Language"
 msgstr ""
 
-#: assets/js/gutenberg-sidebar.js:211
+#: assets/js/gutenberg-sidebar.js:213
 msgid "Progress"
 msgstr ""
 
@@ -1985,640 +2071,640 @@ msgstr ""
 msgid "Open the Forge Builder"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:458
+#: includes/class-forge-dashboard-cards.php:460
 msgid "View Field Groups"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:458
+#: includes/class-forge-dashboard-cards.php:460
 msgid "View Dashboard"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:471
+#: includes/class-forge-dashboard-cards.php:473
 #: includes/class-forge-dashboard.php:888
 msgid "Inactive"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:481
+#: includes/class-forge-dashboard-cards.php:483
 msgid "Activate"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:498
+#: includes/class-forge-dashboard-cards.php:500
 #: includes/class-forge-dashboard-license-activation.php:261
 #: includes/class-forge-dashboard.php:888
 msgid "Active"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:507
+#: includes/class-forge-dashboard-cards.php:509
 msgid "Open"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:520
+#: includes/class-forge-dashboard-cards.php:522
 msgid "Not Installed"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:531
+#: includes/class-forge-dashboard-cards.php:533
 msgid "Get it on avakode.com"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:534
+#: includes/class-forge-dashboard-cards.php:536
 msgid "Learn more"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:538
+#: includes/class-forge-dashboard-cards.php:540
 msgid "Install"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:554
+#: includes/class-forge-dashboard-cards.php:556
 msgid "Average Score"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:560
+#: includes/class-forge-dashboard-cards.php:562
 msgid "pages analyzed"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:568
+#: includes/class-forge-dashboard-cards.php:570
 msgid "Total Translations"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:607
+#: includes/class-forge-dashboard-cards.php:609
 msgid "target languages"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:609
+#: includes/class-forge-dashboard-cards.php:611
 msgid "source posts"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:632
+#: includes/class-forge-dashboard-cards.php:634
 msgid "Submissions (30 days)"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:634
+#: includes/class-forge-dashboard-cards.php:636
 msgid "conversion"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:635
+#: includes/class-forge-dashboard-cards.php:637
 msgid "active forms"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:638
+#: includes/class-forge-dashboard-cards.php:640
 msgid "views"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:640
+#: includes/class-forge-dashboard-cards.php:642
 msgid "total forms"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:648
+#: includes/class-forge-dashboard-cards.php:650
 #: includes/class-forge-dashboard.php:734
 msgid "Field Groups"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:650
+#: includes/class-forge-dashboard-cards.php:652
 msgid "values"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:651
+#: includes/class-forge-dashboard-cards.php:653
 msgid "posts"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:654
+#: includes/class-forge-dashboard-cards.php:656
 msgid "field values stored"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:656
+#: includes/class-forge-dashboard-cards.php:658
 msgid "posts with fields"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:666
+#: includes/class-forge-dashboard-cards.php:668
 msgid "IPs locked out (30 days)"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:668
+#: includes/class-forge-dashboard-cards.php:670
 msgid "failed logins"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:672
+#: includes/class-forge-dashboard-cards.php:674
 msgid "files intact"
 msgstr ""
 
 #. translators: %d: number of core/plugin files whose checksum changed.
-#: includes/class-forge-dashboard-cards.php:675
+#: includes/class-forge-dashboard-cards.php:677
 #, php-format
 msgid "%d file changed"
 msgid_plural "%d files changed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-forge-dashboard-cards.php:682
+#: includes/class-forge-dashboard-cards.php:684
 msgid "audit events"
 msgstr ""
 
 #. translators: 1: number of files checked, 2: formatted date of the last
 #. integrity scan.
-#: includes/class-forge-dashboard-cards.php:688
+#: includes/class-forge-dashboard-cards.php:690
 #, php-format
 msgid "%1$d files checked on %2$s"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:694
+#: includes/class-forge-dashboard-cards.php:696
 msgid "no integrity scan yet"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:708
+#: includes/class-forge-dashboard-cards.php:710
 msgid "LCP, 75th percentile"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:710
+#: includes/class-forge-dashboard-cards.php:712
 msgid "active rules"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:712
+#: includes/class-forge-dashboard-cards.php:714
 msgid "safe mode on"
 msgstr ""
 
 #. translators: %d: number of real-user measurements collected in the last
 #. week.
-#: includes/class-forge-dashboard-cards.php:720
+#: includes/class-forge-dashboard-cards.php:722
 #, php-format
 msgid "%d field measurement this week"
 msgid_plural "%d field measurements this week"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-forge-dashboard-cards.php:723
+#: includes/class-forge-dashboard-cards.php:725
 msgid "no field data yet — the beacon reports as visitors arrive"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:732
+#: includes/class-forge-dashboard-cards.php:734
 msgid "posts written (30 days)"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:734
+#: includes/class-forge-dashboard-cards.php:736
 msgid "published"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:735
+#: includes/class-forge-dashboard-cards.php:737
 msgid "topics queued"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:740
+#: includes/class-forge-dashboard-cards.php:742
 msgid "autopilot on — the schedule picks up the queue"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:741
+#: includes/class-forge-dashboard-cards.php:743
 msgid "drafting by hand — Pro puts it on a schedule"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:751
+#: includes/class-forge-dashboard-cards.php:753
 msgid "flow runs (7 days)"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:753
+#: includes/class-forge-dashboard-cards.php:755
 msgid "active flows"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:757
+#: includes/class-forge-dashboard-cards.php:759
 msgid "all completed"
 msgstr ""
 
 #. translators: %d: number of flow runs that failed.
-#: includes/class-forge-dashboard-cards.php:760
+#: includes/class-forge-dashboard-cards.php:762
 #, php-format
 msgid "%d failed"
 msgid_plural "%d failed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-forge-dashboard-cards.php:769
+#: includes/class-forge-dashboard-cards.php:771
 msgid "every run is in the history, step by step"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:770
+#: includes/class-forge-dashboard-cards.php:772
 msgid "no runs yet — a flow fires when its trigger does"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:891
+#: includes/class-forge-dashboard-cards.php:893
 msgid "this tool does not report results yet"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1116
+#: includes/class-forge-dashboard-cards.php:1118
 msgid "Results"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1118
+#: includes/class-forge-dashboard-cards.php:1120
 msgid ""
 "What each installed tool found, decided and confirmed on this site — from "
 "its own data, in its own window."
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1123
+#: includes/class-forge-dashboard-cards.php:1125
 #, php-format
 msgid "All results (%d)"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1126
+#: includes/class-forge-dashboard-cards.php:1128
 #, php-format
 msgid "Needs attention (%d)"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1137
+#: includes/class-forge-dashboard-cards.php:1139
 msgid "No tool on this site reports results yet."
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1139
+#: includes/class-forge-dashboard-cards.php:1141
 msgid "Nothing needs attention in the windows the tools reported."
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1161
+#: includes/class-forge-dashboard-cards.php:1163
 #, php-format
 msgid "Version %s"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1170
+#: includes/class-forge-dashboard-cards.php:1172
 msgid "No result yet."
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1171
+#: includes/class-forge-dashboard-cards.php:1173
 #, php-format
 msgid "No result yet — %s"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1186
+#: includes/class-forge-dashboard-cards.php:1188
 #, php-format
 msgid "%d in window"
 msgstr ""
 
 #. translators: 1: verification status, 2: confidence level, 3: reason for
 #. that confidence, 4: source id inside the tool.
-#: includes/class-forge-dashboard-cards.php:1192
+#: includes/class-forge-dashboard-cards.php:1194
 #, php-format
 msgid "%1$s · confidence %2$s (%3$s) · source %4$s"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1195
+#: includes/class-forge-dashboard-cards.php:1197
 msgid "reason not reported"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1196
-#: includes/class-forge-dashboard-cards.php:1245
-#: includes/class-forge-dashboard-cards.php:1246
+#: includes/class-forge-dashboard-cards.php:1198
 #: includes/class-forge-dashboard-cards.php:1247
+#: includes/class-forge-dashboard-cards.php:1248
+#: includes/class-forge-dashboard-cards.php:1249
 msgid "not reported"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1203
+#: includes/class-forge-dashboard-cards.php:1205
 #, php-format
 msgid "Next: %s"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1205
+#: includes/class-forge-dashboard-cards.php:1207
 msgid "Evidence"
 msgstr ""
 
 #. translators: 1: rows listed on screen, 2: rows in the window.
-#: includes/class-forge-dashboard-cards.php:1216
+#: includes/class-forge-dashboard-cards.php:1218
 #, php-format
 msgid "Showing %1$d of %2$d results — export CSV for all."
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1236
+#: includes/class-forge-dashboard-cards.php:1238
 msgid "Detected"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1236
-#: includes/class-forge-dashboard-cards.php:1277
-#: includes/class-forge-dashboard-cards.php:1285
+#: includes/class-forge-dashboard-cards.php:1238
+#: includes/class-forge-dashboard-cards.php:1279
+#: includes/class-forge-dashboard-cards.php:1287
 msgid "Confirmed"
 msgstr ""
 
 #. translators: 1: results contributing, 2: results in the window, 3: window
 #. start, 4: window end, 5: comma-separated source ids.
-#: includes/class-forge-dashboard-cards.php:1242
+#: includes/class-forge-dashboard-cards.php:1244
 #, php-format
 msgid "from %1$d of %2$d results · %3$s — %4$s · sources: %5$s"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1262
+#: includes/class-forge-dashboard-cards.php:1264
 msgid "Window not reported by the tool."
 msgstr ""
 
 #. translators: 1: window start date, 2: window end date.
-#: includes/class-forge-dashboard-cards.php:1265
+#: includes/class-forge-dashboard-cards.php:1267
 #, php-format
 msgid "Window %1$s — %2$s · completeness not reported"
 msgstr ""
 
 #. translators: 1: window start, 2: window end, 3: records read, 4: records in
 #. the window.
-#: includes/class-forge-dashboard-cards.php:1269
+#: includes/class-forge-dashboard-cards.php:1271
 #, php-format
 msgid "Window %1$s — %2$s · read %3$d of %4$d records"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1276
+#: includes/class-forge-dashboard-cards.php:1278
 msgid "Decided"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1279
+#: includes/class-forge-dashboard-cards.php:1281
 msgid "Found"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1284
+#: includes/class-forge-dashboard-cards.php:1286
 msgid "Estimated"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1286
+#: includes/class-forge-dashboard-cards.php:1288
 msgid "Verified"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1288
+#: includes/class-forge-dashboard-cards.php:1290
 msgid "Not checked"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1293
+#: includes/class-forge-dashboard-cards.php:1295
 msgid "high"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1294
+#: includes/class-forge-dashboard-cards.php:1296
 msgid "medium"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1296
+#: includes/class-forge-dashboard-cards.php:1298
 msgid "low"
 msgstr ""
 
-#: includes/class-forge-dashboard-cards.php:1333
+#: includes/class-forge-dashboard-cards.php:1335
 msgid "You are not allowed to export results."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:58
+#: includes/class-forge-dashboard-health.php:67
 msgid "Setup & Health"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:60
+#: includes/class-forge-dashboard-health.php:69
 msgid ""
 "Check activation, credits, API reachability, and migration readiness before "
 "you start deeper plugin work."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:65
-#: includes/class-forge-dashboard-health.php:274
+#: includes/class-forge-dashboard-health.php:74
+#: includes/class-forge-dashboard-health.php:283
 msgid "Run diagnostics"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:69
+#: includes/class-forge-dashboard-health.php:78
 #: includes/class-forge-dashboard.php:138
 msgid "Support package"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:139
+#: includes/class-forge-dashboard-health.php:148
 msgid "Permalink rewrite rules refreshed."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:159
+#: includes/class-forge-dashboard-health.php:168
 msgid "Support package generated. Copy it into your Avakode support message."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:169
+#: includes/class-forge-dashboard-health.php:178
 msgid "Diagnostic history cleared."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:175
+#: includes/class-forge-dashboard-health.php:184
 msgid "Unknown health action."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:191
+#: includes/class-forge-dashboard-health.php:200
 msgid "Activate Forge plugins"
 msgstr ""
 
 #. translators: 1: active tool count, 2: tools in the Forge line-up, 3: tools
 #. installed on this site
-#: includes/class-forge-dashboard-health.php:194
-#: includes/class-forge-dashboard-health.php:330
+#: includes/class-forge-dashboard-health.php:203
+#: includes/class-forge-dashboard-health.php:339
 #, php-format
 msgid "%1$d of %2$d tools active · %3$d installed here"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:203
+#: includes/class-forge-dashboard-health.php:212
 msgid "Connect to Avakode"
 msgstr ""
 
 #. translators: %d: connected license count
-#: includes/class-forge-dashboard-health.php:207
+#: includes/class-forge-dashboard-health.php:216
 #, php-format
 msgid "%d plugin license records found"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:210
+#: includes/class-forge-dashboard-health.php:219
 msgid "No local license record found yet"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:215
+#: includes/class-forge-dashboard-health.php:224
 msgid "Verify credits"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:217
+#: includes/class-forge-dashboard-health.php:226
 msgid "Credits widget can read the connected license."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:218
+#: includes/class-forge-dashboard-health.php:227
 msgid "Connect a license before checking AI credits."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:223
+#: includes/class-forge-dashboard-health.php:232
 msgid "Review migrations and integrations"
 msgstr ""
 
 #. translators: %d: detected migration source count
-#: includes/class-forge-dashboard-health.php:227
+#: includes/class-forge-dashboard-health.php:236
 #, php-format
 msgid "%d migration source plugins detected"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:230
+#: includes/class-forge-dashboard-health.php:239
 msgid "No known migration source plugins detected."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:246
+#: includes/class-forge-dashboard-health.php:255
 msgid "Next best action: connect your Avakode account"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:247
+#: includes/class-forge-dashboard-health.php:256
 msgid ""
 "Connect first so licenses, credits, and paid integrations can be checked "
 "against the right site."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:248
-#: includes/class-forge-dashboard-health.php:357
+#: includes/class-forge-dashboard-health.php:257
+#: includes/class-forge-dashboard-health.php:366
 msgid "Open Connect"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:257
+#: includes/class-forge-dashboard-health.php:266
 msgid "Next best action: activate the remaining Forge plugins"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:258
+#: includes/class-forge-dashboard-health.php:267
 msgid ""
 "The dashboard works best when all installed Forge plugins are active and can"
 " share license state."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:259
-#: includes/class-forge-dashboard-health.php:338
+#: includes/class-forge-dashboard-health.php:268
+#: includes/class-forge-dashboard-health.php:347
 msgid "Open plugins"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:268
+#: includes/class-forge-dashboard-health.php:277
 msgid "Next best action: review migration sources"
 msgstr ""
 
 #. translators: %s: comma-separated migration source plugin names
-#: includes/class-forge-dashboard-health.php:271
+#: includes/class-forge-dashboard-health.php:280
 #, php-format
 msgid ""
 "Detected %s. Run the matching Forge migration tool before disabling the "
 "source plugin."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:282
+#: includes/class-forge-dashboard-health.php:291
 msgid "Next best action: run a final health check"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:283
+#: includes/class-forge-dashboard-health.php:292
 msgid ""
 "Everything local looks ready. Run diagnostics to verify the API, credits, "
 "and integration prerequisites."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:284
-#: includes/class-forge-dashboard-health.php:392
-#: includes/class-forge-dashboard-health.php:415
-#: includes/class-forge-dashboard-health.php:434
-#: includes/class-forge-dashboard-health.php:520
+#: includes/class-forge-dashboard-health.php:293
+#: includes/class-forge-dashboard-health.php:401
+#: includes/class-forge-dashboard-health.php:425
+#: includes/class-forge-dashboard-health.php:444
+#: includes/class-forge-dashboard-health.php:530
 msgid "Generate support package"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:294
+#: includes/class-forge-dashboard-health.php:303
 msgid "WordPress runtime"
 msgstr ""
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/class-forge-dashboard-health.php:298
+#: includes/class-forge-dashboard-health.php:307
 #, php-format
 msgid "WordPress %1$s, PHP %2$s"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:307
+#: includes/class-forge-dashboard-health.php:316
 msgid "Permalinks"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:310
+#: includes/class-forge-dashboard-health.php:319
 msgid "Pretty permalinks are enabled."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:311
+#: includes/class-forge-dashboard-health.php:320
 msgid ""
 "Pretty permalinks are disabled; language and SEO routes may need plain-link "
 "fallbacks."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:315
+#: includes/class-forge-dashboard-health.php:324
 msgid "Refresh permalink rules"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:326
+#: includes/class-forge-dashboard-health.php:335
 msgid "Forge plugins"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:345
+#: includes/class-forge-dashboard-health.php:354
 msgid "License connection"
 msgstr ""
 
 #. translators: %d: connected license count
-#: includes/class-forge-dashboard-health.php:350
+#: includes/class-forge-dashboard-health.php:359
 #, php-format
 msgid "%d local license records found."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:353
+#: includes/class-forge-dashboard-health.php:362
 msgid "No local Avakode license records found. Use Connect to Avakode."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:365
+#: includes/class-forge-dashboard-health.php:374
 msgid "Credits readiness"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:368
+#: includes/class-forge-dashboard-health.php:377
 msgid ""
 "Credits widget is loaded and a license is available for balance refresh."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:369
+#: includes/class-forge-dashboard-health.php:378
 msgid ""
 "Credits need an active license before balance refresh or checkout can work."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:373
+#: includes/class-forge-dashboard-health.php:382
 msgid "Refresh credits now"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:380
+#: includes/class-forge-dashboard-health.php:389
 msgid "Migrations and integrations"
 msgstr ""
 
 #. translators: %s: comma-separated plugin names
-#: includes/class-forge-dashboard-health.php:385
+#: includes/class-forge-dashboard-health.php:394
 #, php-format
 msgid "Detected migration/integration sources: %s."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:388
+#: includes/class-forge-dashboard-health.php:397
 msgid "No known migration source plugins are active on this site."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:409
-#: includes/class-forge-dashboard-health.php:423
+#: includes/class-forge-dashboard-health.php:419
+#: includes/class-forge-dashboard-health.php:433
 msgid "Avakode API"
 msgstr ""
 
 #. translators: 1: API base URL, 2: HTTP status code
-#: includes/class-forge-dashboard-health.php:427
+#: includes/class-forge-dashboard-health.php:437
 #, php-format
 msgid "%1$s returned HTTP %2$d."
 msgstr ""
 
 #. translators: %s: diagnostic label
-#: includes/class-forge-dashboard-health.php:504
+#: includes/class-forge-dashboard-health.php:514
 #, php-format
 msgid "Review %s"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:505
+#: includes/class-forge-dashboard-health.php:515
 msgid "diagnostic item"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:515
+#: includes/class-forge-dashboard-health.php:525
 msgid "All checks passed"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:516
+#: includes/class-forge-dashboard-health.php:526
 msgid ""
 "Generate a support package if you want a copy of the current environment "
 "snapshot."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:556
+#: includes/class-forge-dashboard-health.php:566
 #: includes/class-forge-dashboard.php:135
 msgid "Diagnostic history"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:557
+#: includes/class-forge-dashboard-health.php:567
 #: includes/class-forge-dashboard.php:136
 msgid "Clear history"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:561
+#: includes/class-forge-dashboard-health.php:571
 #: includes/class-forge-dashboard.php:137
 msgid "No diagnostic runs yet."
 msgstr ""
@@ -2626,26 +2712,26 @@ msgstr ""
 #. translators: 1: ok count, 2: warning count, 3: error count
 #. translators: %1$d: number of OK checks, %2$d: number of warnings, %3$d:
 #. number of errors.
-#: includes/class-forge-dashboard-health.php:568
+#: includes/class-forge-dashboard-health.php:578
 #: includes/class-forge-dashboard.php:140
 #, php-format
 msgid "%1$d ok, %2$d warnings, %3$d errors"
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:583
+#: includes/class-forge-dashboard-health.php:593
 msgid "Credits widget is not loaded."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:588
+#: includes/class-forge-dashboard-health.php:598
 msgid "Connect a license before refreshing credits."
 msgstr ""
 
-#: includes/class-forge-dashboard-health.php:598
+#: includes/class-forge-dashboard-health.php:608
 msgid "Credits refresh requires a Pro plugin to be active."
 msgstr ""
 
 #. translators: %d: refreshed product count
-#: includes/class-forge-dashboard-health.php:616
+#: includes/class-forge-dashboard-health.php:626
 #, php-format
 msgid "Credit balance refreshed for %d plugin(s)."
 msgstr ""
@@ -3354,87 +3440,87 @@ msgstr ""
 msgid "Support"
 msgstr ""
 
-#: includes/class-forge-telemetry.php:385
+#: includes/class-forge-telemetry.php:52
+msgid "Share anonymous usage signals"
+msgstr ""
+
+#: includes/class-forge-telemetry.php:56
+msgid "Also include sanitised error context"
+msgstr ""
+
+#: includes/class-forge-telemetry.php:401
 msgid "Help shape the roadmap"
 msgstr ""
 
-#: includes/class-forge-telemetry.php:388
+#: includes/class-forge-telemetry.php:404
 msgid ""
 "Forge can send anonymous usage signals so we can prioritise the features you"
 " actually rely on and catch regressions before they reach everyone. "
 "Participation is optional, off by default, and fully private."
 msgstr ""
 
-#: includes/class-forge-telemetry.php:391
+#: includes/class-forge-telemetry.php:407
 msgid ""
 "No personal data: no emails, no post content, no site URL, no visitor "
 "identifiers."
 msgstr ""
 
-#: includes/class-forge-telemetry.php:392
+#: includes/class-forge-telemetry.php:408
 msgid ""
 "A random install ID (not derived from your site) and bucketed WP/PHP "
 "versions only."
 msgstr ""
 
-#: includes/class-forge-telemetry.php:393
+#: includes/class-forge-telemetry.php:409
 msgid ""
 "Only event names and counters by default. Change your mind any time in the "
 "plugin Settings."
 msgstr ""
 
-#: includes/class-forge-telemetry.php:401
+#: includes/class-forge-telemetry.php:417
 msgid ""
 "Event names and bucketed counters only (feature opened, settings saved, "
 "etc.)."
 msgstr ""
 
-#: includes/class-forge-telemetry.php:410
+#: includes/class-forge-telemetry.php:426
 msgid ""
 "When a Forge plugin hits an error, send a sanitised sample (emails, URLs and"
 " large numeric IDs stripped) so we can fix recurring issues on your install "
 "sooner."
 msgstr ""
 
-#: includes/class-forge-telemetry.php:417
+#: includes/class-forge-telemetry.php:433
 msgid "Save choices"
 msgstr ""
 
-#: includes/class-forge-telemetry.php:420
+#: includes/class-forge-telemetry.php:436
 msgid "No thanks"
 msgstr ""
 
-#: includes/class-forge-telemetry.php:423
+#: includes/class-forge-telemetry.php:439
 msgid "Ask me later"
 msgstr ""
 
-#: includes/class-forge-telemetry.php:461
+#: includes/class-forge-telemetry.php:477
 msgid "Usage analytics (privacy-friendly)"
 msgstr ""
 
-#: includes/class-forge-telemetry.php:464
+#: includes/class-forge-telemetry.php:480
 msgid ""
 "Optional, off by default. Sends an anonymous random install ID, bucketed "
 "WP/PHP versions, and event counters — never your site URL, emails, content, "
 "or license. Helps us prioritise the right features."
 msgstr ""
 
-#: includes/class-forge-telemetry.php:468
-msgid "Share anonymous usage signals"
-msgstr ""
-
-#: includes/class-forge-telemetry.php:472
-msgid "Also include sanitised error context"
-msgstr ""
-
-#: includes/class-forge-telemetry.php:476
+#: includes/class-forge-telemetry.php:492
 msgid "Save privacy settings"
 msgstr ""
 
-#: includes/class-forge-telemetry.php:478
+#: includes/class-forge-telemetry.php:494
 msgid "Saved."
 msgstr ""
 
-#: includes/class-forge-telemetry.php:592
+#: includes/class-forge-telemetry.php:608
 msgid "Event not allowed"
 msgstr ""

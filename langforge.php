@@ -3,7 +3,7 @@
  * Plugin Name: Lang Forge – Multilingual, Translation & hreflang SEO
  * Plugin URI: https://langforgewp.com
  * Description: Multilingual plugin for WordPress — language routing (4 URL formats), manual translation, language switcher, string translation, hreflang SEO, Glossary, WooCommerce, unlimited languages, REST/WP-CLI, WPML compatibility, and one-click migration. AI translation available via the Lang Forge Pro add-on.
- * Version: 1.0.41
+ * Version: 1.1.0
  * Author: Avakode
  * Author URI: https://avakode.com
  * Text Domain: langforge
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LANGFORGE_VERSION', '1.0.41');
+define('LANGFORGE_VERSION', '1.1.0');
 // Schema version is independent from plugin version. Bump only when one of
 // the langforge_* tables changes shape; LANGFORGE_Schema::maybe_upgrade compares
 // this against the `langforge_db_version` option on every plugins_loaded.
@@ -361,7 +361,8 @@ function langforge_wpml_compatibility() { // phpcs:ignore WordPress.NamingConven
 
     if (!function_exists('icl_object_id')) {
         function icl_object_id($element_id, $element_type = 'post', $return_original = false, $ulanguage_code = null) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- intentional ACF/WPML/core compatibility
-            return LANGFORGE_Post_Translation::instance()->get_translation_id($element_id, $element_type, $ulanguage_code, $return_original);
+            // Front of the site: a draft translation is no translation (get_translation_id stays the raw lookup).
+            return LANGFORGE_Post_Translation::instance()->get_translation_id_for_request($element_id, $element_type, $ulanguage_code, $return_original);
         }
     }
 
@@ -401,11 +402,7 @@ function langforge_wpml_compatibility() { // phpcs:ignore WordPress.NamingConven
         // first. Fall back to the WPML legacy table only when LF has no row
         // (covers half-migrated sites).
         global $wpdb;
-        $is_term_type = is_string($element_type) && (
-            strpos($element_type, 'tax_') === 0
-            || in_array($element_type, ['category', 'post_tag', 'nav_menu'], true)
-            || taxonomy_exists($element_type)
-        );
+        $is_term_type = LANGFORGE_Post_Translation::is_term_element_type($element_type);
 
         $wpml_lookup = function ($id, $type) use ($wpdb, $language_code) {
             if (!$wpdb) return null;
@@ -432,12 +429,13 @@ function langforge_wpml_compatibility() { // phpcs:ignore WordPress.NamingConven
             $found = $wpml_lookup($element_id, $wpml_type);
             if ($found !== null) return $found;
         } else {
-            $tr = LANGFORGE_Post_Translation::instance()->get_translation_id($element_id, $element_type, $language_code, false);
+            // Front of the site: a draft translation is no translation, whichever table names it.
+            $tr = LANGFORGE_Post_Translation::instance()->get_translation_id_for_request($element_id, $element_type, $language_code, false);
             if ($tr !== null) return $tr;
             // Post fallback to WPML legacy table for half-migrated sites.
             $wpml_type = (strpos($element_type, 'post_') === 0) ? $element_type : 'post_' . $element_type;
             $found = $wpml_lookup($element_id, $wpml_type);
-            if ($found !== null) return $found;
+            if ($found !== null && LANGFORGE_Post_Translation::instance()->request_may_see_member($element_id, $found)) return $found;
         }
 
         return $return_original ? $element_id : null;
@@ -550,11 +548,13 @@ function langforge_get_post_language($post_id) {
 }
 
 function langforge_get_post_translations($post_id) {
-    return LANGFORGE_Post_Translation::instance()->get_translations($post_id);
+    // What the request may see: on the front of the site a draft translation is not listed.
+    return LANGFORGE_Post_Translation::instance()->get_translations_for_request($post_id);
 }
 
 function langforge_get_translation($post_id, $language) {
-    return LANGFORGE_Post_Translation::instance()->get_translation($post_id, $language);
+    // On the front of the site a draft translation is no translation (null).
+    return LANGFORGE_Post_Translation::instance()->get_translation_for_request($post_id, $language);
 }
 
 /*

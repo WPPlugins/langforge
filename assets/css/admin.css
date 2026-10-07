@@ -280,7 +280,8 @@ body.post-type-sfwd-courses[data-active-tab]:not([data-active-tab="post-body-con
     transition: color 0.2s var(--ease-out);
 }
 
-.lf-edit-translation:hover {
+/* a only: a <span> in the place of a link does not react to the pointer (see "Not-links" in section 21). */
+a.lf-edit-translation:hover {
     color: var(--accent-hover);
     text-decoration: underline;
 }
@@ -1294,7 +1295,8 @@ body.post-type-product .lf-lang-cell .lf-col-trans--create {
     color: var(--accent);
 }
 
-.lf-col-trans--exists:hover {
+/* a only: a <span> in the place of a link is not filled on hover (see "Not-links" below). */
+a.lf-col-trans--exists:hover {
     background: var(--accent);
     color: var(--on-accent);
 }
@@ -1310,6 +1312,21 @@ body.post-type-product .lf-lang-cell .lf-col-trans--create {
     background: var(--status-success-light);
     color: var(--status-success);
     border-color: var(--status-success);
+}
+
+/* ---------------------------------------------
+ Not-links: a <span> in the place of a link
+ (.lf-edit-translation in the Language box, .lf-col-trans--exists in the Language column)
+ ---------------------------------------------
+ LANGFORGE_Post_Translation::edit_link_html prints <a href> where the user has an edit screen to go to and,
+ where there is none, the same label as <span> with the same classes. The look of a link is the <a>'s alone:
+ its accent colour is overridden here, its hover rules are written for a.<class> (above and in the inline block
+ of the Language box), and a span is text: the text colour, nothing on hover, the ordinary arrow cursor.
+ The pill keeps its light tint, which says "a translation exists", not "click". */
+span.lf-edit-translation,
+span.lf-col-trans--exists {
+    color: var(--text-primary);
+    cursor: default;
 }
 
 /* =============================================
@@ -2443,4 +2460,52 @@ button .lf-credits-badge,.button .lf-credits-badge,a.button .lf-credits-badge{ba
   background: #fef2f2 !important;
   border-color: #fca5a5 !important;
   color: #ef4444 !important;
+}
+
+/* Failed background machine translation (includes/class-translation-failures.php): the note in the
+ Translations box of the source post, the mark in the Language column of the posts list, the notice. */
+.lf-failure-note {
+    display: block;
+    color: #b45309;
+    font-size: 12px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.lf-missing--failed {
+    min-width: 0;
+    opacity: 1; /* the plain .lf-missing dash is dimmed; the note beside the create button is not */
+}
+/* Two classes: the amber has to win over span.lf-col-trans--exists ("Not-links", section 21) when the user has no
+ edit screen for the kept draft. The fill on hover is the look of a link, so it is written for a.* only. */
+.lf-col-trans.lf-col-trans--failed {
+    background: var(--status-warning-light);
+    color: #b45309;
+    border: 1px solid var(--status-warning);
+    cursor: help;
+}
+a.lf-col-trans.lf-col-trans--failed {
+    cursor: pointer;
+}
+a.lf-col-trans.lf-col-trans--failed:hover {
+    background: var(--status-warning);
+    color: #fff;
+}
+.lf-col-trans__mark {
+    margin-left: 2px;
+    font-weight: 700;
+}
+.langforge-translate-failures__list {
+    margin: 0.4em 0 0.8em 1.4em;
+    list-style: disc;
+}
+.langforge-translate-failures__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0.5em 0;
+}
+.langforge-translate-failures__dismiss {
+    margin: 0;
 }

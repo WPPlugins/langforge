@@ -9,6 +9,9 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// The failure log of the background machine translation: used by the box, the column and the link below.
+require_once __DIR__ . '/class-translation-failures.php';
+
 // IDE hints for autoloaded classes
 if (false) {
     class LANGFORGE_Core {}
@@ -24,6 +27,42 @@ class LANGFORGE_Post_Translation {
  */
     const MT_QUEUE_DELAY   = 30;
     const MT_QUEUE_STAGGER = 15;
+
+    /**
+ * Post meta that holds the canonical URL typed in for a page, in the five SEO plugins
+ * that keep it there: Yoast SEO, Rank Math, SEOPress, The SEO Framework and Rank Forge
+ * (of this suite: it prints that canonical itself and takes this plugin's own canonical
+ * off the page, so a copy would name the source page as the canonical one).
+ *
+ * It is the answer given for the source page. On a translation made from it the same
+ * value says "this page is a copy of the source", and the translation drops out of
+ * the results. Every routine that copies the meta of a source page to a translation
+ * leaves these keys out (see source_only_meta_keys).
+ */
+    const CANONICAL_META_KEYS = [
+        '_yoast_wpseo_canonical',
+        'rank_math_canonical_url',
+        '_seopress_robots_canonical',
+        '_genesis_canonical_uri',
+        '_rankforge_canonical_url',
+    ];
+
+    /**
+ * Post meta in which SEOPress keeps the redirect of a page (the "Redirections" tab of its page
+ * box: on/off, the HTTP code, the target, logged-in users only, the regex and query-string
+ * switches; wp-seopress inc/admin/metaboxes/admin-metaboxes.php). A translation that took them
+ * over from its source would send its visitors to the target of the source. They are SEOPress's
+ * own and narrow, so they stay with the source page on every site, not only where SEOPress is
+ * active (the redirect of The SEO Framework is another case: see source_only_meta_keys).
+ */
+    const SEOPRESS_REDIRECT_META_KEYS = [
+        '_seopress_redirections_enabled',
+        '_seopress_redirections_enabled_regex',
+        '_seopress_redirections_logged_status',
+        '_seopress_redirections_type',
+        '_seopress_redirections_value',
+        '_seopress_redirections_param',
+    ];
 
     private static $instance = null;
     // Reentrancy guard for the permalink-to-current-language remap: set while we
@@ -87,6 +126,10 @@ class LANGFORGE_Post_Translation {
         // manual editor, the AI path, the bulk path and the frontend editor,
         // because every one of them ends in a post moving into 'publish'.
         add_action('transition_post_status', [$this, 'maybe_emit_translation_published'], 10, 3);
+
+        // A background machine translation that failed: the notice on the Lang screens and on the
+        // source post, and its "Dismiss" button.
+        LANGFORGE_Translation_Failures::init();
     }
     
     /**
@@ -514,6 +557,8 @@ class LANGFORGE_Post_Translation {
         
         $languages = LANGFORGE_Core::instance()->get_active_languages();
         $translations = $this->get_translations($post->ID);
+        // Languages whose background machine translation failed (entries of the source post).
+        $failures = LANGFORGE_Translation_Failures::get($post->ID);
         ?>
         <?php
         // AI translation is a Pro feature — class lives in langforge-pro.
@@ -671,14 +716,17 @@ class LANGFORGE_Post_Translation {
                         <li class="lf-translation-item <?php echo $has_translation ? 'is-linked' : 'is-empty'; ?>" data-lang="<?php echo esc_attr($code); ?>">
                             <span class="lf-lang-name" title="<?php echo esc_attr($full_lang_name); ?>" aria-label="<?php echo esc_attr($full_lang_name); ?>"><?php echo esc_html($this->get_metabox_language_label($code, $lang)); ?></span>
                             <?php if ($has_translation): ?>
-                                <a href="<?php echo esc_url(get_edit_post_link($translations[$code])); ?>" class="lf-edit-translation" title="<?php echo esc_attr(get_the_title($translations[$code])); ?>">
-                                    <?php echo esc_html(get_the_title($translations[$code])); ?>
-                                </a>
+                                <?php echo wp_kses_post(self::edit_link_html($translations[$code], esc_html(get_the_title($translations[$code])), ['class' => 'lf-edit-translation', 'title' => get_the_title($translations[$code])])); ?>
                                 <span class="lf-translation-actions">
                                     <button type="button" class="lf-unlink-btn" data-post-id="<?php echo esc_attr($post->ID); ?>" data-lang="<?php echo esc_attr($code); ?>" title="<?php esc_attr_e('Unlink', 'langforge'); ?>">×</button>
                                 </span>
                             <?php else: ?>
+                                <?php if (isset($failures[$code])): ?>
+                                    <?php // The background translation of this language failed: say so next to its create button (it makes the draft; the AI button of the draft translates it). ?>
+                                    <span class="lf-missing lf-missing--failed"><?php echo wp_kses_post(LANGFORGE_Translation_Failures::note_html($failures[$code])); ?></span>
+                                <?php else: ?>
                                 <span class="lf-missing"><?php esc_html_e('—', 'langforge'); ?></span>
+                                <?php endif; ?>
                                 <span class="lf-translation-actions">
                                     <?php if ($is_original): ?>
                                     <button type="button" class="button button-small lf-create-translation" data-post-id="<?php echo esc_attr($post->ID); ?>" data-lang="<?php echo esc_attr($code); ?>">
@@ -713,7 +761,7 @@ class LANGFORGE_Post_Translation {
         .lf-translation-item:hover{background:#F0FDF9;}
         .lf-lang-name{min-width:34px;max-width:46px;font-weight:600;font-size:13px;line-height:1.4;color:#1e293b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .lf-edit-translation{font-size:14px;line-height:1.4;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#0EC49E;text-decoration:none;}
-        .lf-edit-translation:hover{text-decoration:underline;color:#0CB38E;}
+        a.lf-edit-translation:hover{text-decoration:underline;color:#0CB38E;}
         .lf-missing{color:#94a3b8;font-size:14px;line-height:1.4;}
         .lf-translation-actions{display:inline-flex;gap:4px;align-items:center;flex-shrink:0;justify-self:end;min-width:0;}
         .lf-unlink-btn{background:#f1f5f9;color:#94a3b8;border:none;border-radius:4px;cursor:pointer;padding:0 6px;min-height:22px;line-height:20px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box;transition:all 0.15s;}
@@ -844,6 +892,57 @@ CSS
         $this->update_translation_record($post_id, $post->post_type, $default_lang);
     }
 
+    /**
+ * The address of the edit screen of a post, or '' when there is none.
+ *
+ * WordPress answers null when the current user may not edit the post (or the post is gone) and '' when
+ * its post type has no edit screen; a filter may answer anything. All of that means one thing here:
+ * there is nothing to link to. Callers print no link then: never <a href="">, which points at the page
+ * the user is already on, and never esc_url(null), a deprecation on PHP 8.1+.
+ *
+ * The one place Lang Forge and Lang Forge Pro ask WordPress for an edit address to show, and the one rule
+ * for the addresses Lang Forge hands to JavaScript (AJAX and REST answers): a string or '', never null.
+ *
+ * @param int|string $post_id Post ID.
+ * @param string $context 'display' (default): for HTML, with &amp; in the query (pass it through esc_url).
+ * 'raw': for JSON and redirects, with a plain & in the query.
+ * @return string The address as WordPress gives it for that context, or ''.
+ */
+    public static function edit_url($post_id, $context = 'display') {
+        $url = get_edit_post_link((int) $post_id, $context);
+
+        return (is_string($url) && $url !== '') ? $url : '';
+    }
+
+    /**
+ * A label that links to the edit screen of a post: a link when there is a screen, and when there is none
+ * the same label as plain text (or nothing at all, for a button).
+ *
+ * @param int|string $post_id Post ID.
+ * @param string $label_html The label, already escaped.
+ * @param array<string,string> $attrs Attributes, name => raw value (escaped here). The names are literals of the caller.
+ * @param string $when_missing 'text' (default): the label stays, in a <span> with the same attributes
+ * (bare when there are none). 'none': nothing is printed, for a button.
+ * @return string HTML; print it through wp_kses_post.
+ */
+    public static function edit_link_html($post_id, $label_html, array $attrs = [], $when_missing = 'text') {
+        $url = self::edit_url($post_id);
+        if ($url === '' && $when_missing === 'none') {
+            return '';
+        }
+
+        $attr_html = '';
+        foreach ($attrs as $name => $value) {
+            $attr_html .= ' ' . $name . '="' . esc_attr($value) . '"';
+        }
+
+        if ($url !== '') {
+            return '<a href="' . esc_url($url) . '"' . $attr_html . '>' . $label_html . '</a>';
+        }
+
+        return $attr_html === '' ? $label_html : '<span' . $attr_html . '>' . $label_html . '</span>';
+    }
+
     public function add_language_column($columns) {
         $new_columns = [];
         foreach ($columns as $key => $value) {
@@ -867,6 +966,8 @@ CSS
 
         $languages = LANGFORGE_Core::instance()->get_active_languages();
         $translations = $this->get_translations($post_id);
+        // Languages whose background machine translation failed (entries of this source post).
+        $failures = LANGFORGE_Translation_Failures::get($post_id);
 
         // wrap pills in an inline-flex container so WooCommerce's
         // narrow product-list column doesn't collapse them into a single
@@ -880,7 +981,22 @@ CSS
         foreach ($languages as $code => $info) {
             if ($code === $lang) continue;
             if (isset($translations[$code])) {
-                echo '<a href="' . esc_url(get_edit_post_link($translations[$code])) . '" class="lf-col-trans lf-col-trans--exists" title="' . esc_attr($info['native_name']) . ': ' . esc_attr(get_the_title($translations[$code])) . '">' . esc_html(strtoupper($code)) . '</a>';
+                // No edit screen for the translation (the user may not edit it): the language stays, not as a link.
+                $failure = isset($failures[$code]) ? $failures[$code] : null;
+                $title   = $info['native_name'] . ': ' . get_the_title($translations[$code]);
+                if ($failure) {
+                    // A draft kept after a failed machine translation: still a link to it, with the reason on its mark.
+                    $title .= ' — ' . LANGFORGE_Translation_Failures::reason_text($failure['code']);
+                }
+                echo wp_kses_post(self::edit_link_html($translations[$code], esc_html(strtoupper($code)) . ($failure ? LANGFORGE_Translation_Failures::mark_html($failure['code']) : ''), [
+                    'class' => 'lf-col-trans lf-col-trans--exists' . ($failure ? ' lf-col-trans--failed' : ''),
+                    'title' => $title,
+                ]));
+            } elseif (isset($failures[$code])) {
+                // Not translated, and it is known why: a mark with the reason, not a link. There is nothing to open;
+                // the create button of the Translations box of the post makes the draft.
+                $why = LANGFORGE_Translation_Failures::reason_text($failures[$code]['code']);
+                echo '<span class="lf-col-trans lf-col-trans--failed" title="' . esc_attr($info['native_name'] . ': ' . $why) . '">' . esc_html(strtoupper($code)) . wp_kses_post(LANGFORGE_Translation_Failures::mark_html($failures[$code]['code'])) . '</span>';
             } else {
                 $nonce = wp_create_nonce('langforge_admin_nonce');
                 $create_url = add_query_arg([
@@ -1153,7 +1269,326 @@ CSS
         $translations = $this->get_translations($post_id);
         return $translations[$language] ?? null;
     }
-    
+
+    /**
+ * The translation of a post in a language, but only when a visitor can open
+ * it: published. A draft, pending, scheduled, private or trashed translation
+ * is "no translation" here, so the caller falls back to the original exactly
+ * as it does when none exists.
+ *
+ * get_translation answers "what is linked" and has to keep doing so: the
+ * metabox, the Translation Status counters and the create/duplicate guards
+ * need the drafts. Everything that puts a translation in front of a visitor
+ * (homepage and WooCommerce page ids, menus, the language switcher, the cart,
+ * hreflang) asks here.
+ *
+ * The status read goes through the post object cache, and the caller
+ * normally loads the post right after (get_permalink, get_post), so
+ * this costs no extra query in practice.
+ *
+ * @param int $post_id Any post of the translation group.
+ * @param string $language Language code.
+ * @return int|null Translation post ID, or null.
+ */
+    public function get_published_translation($post_id, $language) {
+        $translation_id = $this->get_translation($post_id, $language);
+        if (!$translation_id) {
+            return null;
+        }
+        return get_post_status((int) $translation_id) === 'publish' ? (int) $translation_id : null;
+    }
+
+    /**
+ * The group as get_translations returns it, minus every member that is not
+ * published. For listing alternates to machines (hreflang): a draft must not
+ * be announced to search engines.
+ *
+ * @param int $post_id Any post of the translation group.
+ * @return array<string,int> language code => post ID.
+ */
+    public function get_published_translations($post_id) {
+        $published = [];
+        foreach ((array) $this->get_translations($post_id) as $language => $translation_id) {
+            if (get_post_status((int) $translation_id) === 'publish') {
+                $published[$language] = $translation_id;
+            }
+        }
+        return $published;
+    }
+
+    /**
+ * The translation a front resolver of a key page (homepage, Shop, Cart,
+ * Checkout, My account) may put on screen: the published one or, for an
+ * editor previewing it, the unpublished one.
+ *
+ * The Preview link of a draft translation of the homepage is the language
+ * root with ?preview=true (filter_permalink folds a front page translation
+ * into "/de/"). With get_published_translation alone that URL showed the
+ * editor the original instead of their draft. Here a translation that is
+ * not published still counts when the request carries ?preview and the user
+ * can edit that very translation; a visitor, or an editor on a plain URL,
+ * gets exactly what get_published_translation gives.
+ *
+ * Only the resolvers that build the page being previewed ask here. The
+ * hreflang list, the language switcher, the menus and the sitemaps describe
+ * the site to everybody and stay on get_published_translation(s).
+ *
+ * Preview is read from $_GET, not is_preview: these resolvers run on
+ * option_page_on_front, long before the main query is parsed.
+ *
+ * @param int $post_id Any post of the translation group.
+ * @param string $language Language code.
+ * @return int|null Translation post ID, or null.
+ */
+    public function get_previewable_translation($post_id, $language) {
+        $translation_id = $this->get_translation($post_id, $language);
+        if (!$translation_id) {
+            return null;
+        }
+        $translation_id = (int) $translation_id;
+        $status         = get_post_status($translation_id);
+        if ($status === 'publish') {
+            return $translation_id;
+        }
+        return $this->may_preview($translation_id, $status) ? $translation_id : null;
+    }
+
+    /**
+ * May this request see the unpublished translation as a preview? Only the
+ * states WordPress itself opens in a preview for someone who can edit the
+ * post (a trashed, auto-draft or deleted post is a 404 there too), and only
+ * for a request that carries ?preview from a user who can edit it.
+ *
+ * @param int $translation_id Post ID of the translation.
+ * @param string|false $status Its post status.
+ * @return bool
+ */
+    private function may_preview($translation_id, $status) {
+        return in_array($status, ['draft', 'pending', 'future', 'private'], true) && $this->editor_is_previewing($translation_id);
+    }
+
+    /**
+ * Does this request carry a preview flag and belong to a user who can edit
+ * the translation? Both are needed: a flag alone is a link anybody can type.
+ *
+ * Two flags count. ?preview is WordPress's own (the Preview button of the
+ * editor). ?lf_preview is the one Lang Forge Pro's Live Preview puts on its
+ * links (lf_preview=1&lf_preview_post=<id>&lf_preview_nonce=<nonce>): the
+ * permalink of a draft translation of the homepage folds into /de/, and with
+ * only ?preview recognised the editor opened that link and saw the original.
+ * The capability is asked on the translation itself in both cases. A
+ * Live Preview link that carries its nonce must carry a valid one (a stale or
+ * forged link opens nothing); one without a nonce is judged by the capability
+ * alone, as ?preview is.
+ *
+ * @param int $translation_id Post ID of the unpublished translation.
+ * @return bool
+ */
+    private function editor_is_previewing($translation_id) {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only flags; the capability check below is what grants anything, and a Live Preview nonce, when the link has one, is verified below.
+        $core_flag = isset($_GET['preview']);
+        $live_flag = isset($_GET['lf_preview']);
+        if (!$core_flag && !$live_flag) {
+            return false;
+        }
+        // The page options are also read while plugins load, before pluggable.php
+        // defines wp_get_current_user; current_user_can would be a fatal error.
+        if (!function_exists('wp_get_current_user')) {
+            return false;
+        }
+        if (!$this->translation_type_is_registered($translation_id)) {
+            return false;
+        }
+        if (!current_user_can('edit_post', (int) $translation_id)) {
+            return false;
+        }
+        if (!$core_flag && isset($_GET['lf_preview_nonce'])) {
+            return (bool) wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['lf_preview_nonce'])), 'langforge_live_preview');
+        }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+        return true;
+    }
+
+    /**
+ * May the request being served be handed this translation?
+ *
+ * Published: always. Not published: not on the front of the site. The
+ * exceptions are the requests that are not the front:
+ * - WP-CLI;
+ * - the admin side: an admin screen, admin-post.php, REST, admin-ajax.php.
+ * These are judged by capability: the user must be able to edit that very
+ * translation (edit_post on its ID). Being signed in is not a right, and
+ * neither is is_admin: admin-post.php and admin-ajax.php are is_admin
+ * for visitors and for a subscriber too (admin_post_nopriv_*,
+ * wp_ajax_nopriv_*);
+ * - an editor previewing it (see get_previewable_translation).
+ *
+ * For theme and third-party code that asks "what is the translation of this
+ * post" (icl_object_id, wpml_object_id, langforge_get_translation(s)):
+ * the raw get_translation(s) answers "what is linked" and keeps doing so
+ * for the metabox, the counters and the create/duplicate guards.
+ *
+ * @param int $translation_id Post ID of a member of a translation group.
+ * @return bool
+ */
+    public function request_may_see_translation($translation_id) {
+        $translation_id = (int) $translation_id;
+        $status         = get_post_status($translation_id);
+        if ($status === 'publish') {
+            return true;
+        }
+        if (defined('WP_CLI') && WP_CLI) {
+            return true;
+        }
+        $async = (defined('REST_REQUEST') && REST_REQUEST) || (function_exists('wp_doing_ajax') && wp_doing_ajax());
+        if ($async || is_admin()) {
+            // Not is_user_logged_in: a subscriber is signed in too, and
+            // admin-post.php / admin-ajax.php are is_admin for them.
+            return function_exists('wp_get_current_user')
+                && $this->translation_type_is_registered($translation_id)
+                && current_user_can('edit_post', $translation_id);
+        }
+        return $this->may_preview($translation_id, $status);
+    }
+
+    /**
+ * Is the post type of this translation registered right now?
+ *
+ * current_user_can('edit_post', $id) for a post whose type does not exist
+ * makes WordPress say _doing_it_wrong (map_meta_cap) and judge by
+ * edit_others_posts instead, so an editor was handed a draft on the way.
+ * The window is wider than "before init": post, page and attachment are
+ * registered on init:0, the types of other plugins later (WooCommerce's
+ * product on init:5), and a post of a type whose plugin is deactivated stays
+ * in the database. Whoever asks - icl_object_id, langforge_get_translation
+ * - may do so on plugins_loaded or early on init. No type, no right to ask.
+ *
+ * Public for the REST field, which asks the same question before it asks
+ * current_user_can('read_post') about a member of a translation group.
+ *
+ * @param int $translation_id Post ID of the translation.
+ * @return bool
+ */
+    public function translation_type_is_registered($translation_id) {
+        return post_type_exists((string) get_post_type((int) $translation_id));
+    }
+
+    /**
+ * May the request be handed $member_id as an answer about $element_id?
+ *
+ * The element itself: always. Asked about its own language, the element is
+ * the answer whatever its status (WPML does the same), so a private page an
+ * editor opens on a plain URL does not lose itself. Any other member of the
+ * group: as request_may_see_translation says.
+ *
+ * @param int $element_id Post the question is about.
+ * @param int $member_id Post ID of a member of its translation group.
+ * @return bool
+ */
+    public function request_may_see_member($element_id, $member_id) {
+        return (int) $member_id === (int) $element_id || $this->request_may_see_translation($member_id);
+    }
+
+    /**
+ * Loads the posts of a translation group into the object cache with one
+ * query, so that the status reads of request_may_see_translation (one
+ * get_post_status per member) do not cost one query per uncached member.
+ * Language loops - the switcher, a menu - ask the same group again and find
+ * it cached.
+ *
+ * @param int $post_id Any post of the translation group.
+ * @return void
+ */
+    private function prime_group($post_id) {
+        $ids = array_values(array_unique(array_map('intval', (array) $this->get_translations($post_id))));
+        // function_exists: a WordPress internal, guarded where the plugin calls it
+        // elsewhere (the hreflang sitemap, the admin lists); without it the lookups
+        // answer as before, minus the warm-up.
+        if (count($ids) > 1 && function_exists('_prime_post_caches')) {
+            _prime_post_caches($ids, false, false);
+        }
+    }
+
+    /**
+ * get_translations for code that serves the request: members the request
+ * may not see (see request_may_see_member) are left out; the element
+ * asked about stays.
+ *
+ * @param int $post_id Any post of the translation group.
+ * @return array<string,int> language code => post ID.
+ */
+    public function get_translations_for_request($post_id) {
+        $group = (array) $this->get_translations($post_id);
+        $this->prime_group($post_id);
+        foreach ($group as $language => $translation_id) {
+            if (!$this->request_may_see_member($post_id, $translation_id)) {
+                unset($group[$language]);
+            }
+        }
+        return $group;
+    }
+
+    /**
+ * get_translation for code that serves the request: a translation the
+ * request may not see is "no translation" (null). The element itself is
+ * always found.
+ *
+ * @param int $post_id Any post of the translation group.
+ * @param string $language Language code.
+ * @return int|null
+ */
+    public function get_translation_for_request($post_id, $language) {
+        $translation_id = $this->get_translation($post_id, $language);
+        if (!$translation_id) {
+            return null;
+        }
+        $this->prime_group($post_id);
+        return $this->request_may_see_member($post_id, $translation_id) ? $translation_id : null;
+    }
+
+    /**
+ * get_translation_id for code that serves the request (icl_object_id):
+ * a translation the request may not see is answered as when there is none,
+ * that is null or, with $return_original, the element itself.
+ *
+ * Terms are not posts and have no status: for a term type the answer is the
+ * raw one.
+ *
+ * @param int $element_id Post or term ID.
+ * @param string $element_type 'post', a post type, or a taxonomy.
+ * @param string|null $language Language code; the current one when empty.
+ * @param bool $return_original Return $element_id when there is no translation.
+ * @return int|null
+ */
+    public function get_translation_id_for_request($element_id, $element_type = 'post', $language = null, $return_original = false) {
+        $translation_id = $this->get_translation_id($element_id, $element_type, $language, false);
+        if ($translation_id !== null) {
+            if (self::is_term_element_type($element_type)) {
+                return $translation_id;
+            }
+            $this->prime_group($element_id);
+            if ($this->request_may_see_member($element_id, $translation_id)) {
+                return $translation_id;
+            }
+        }
+        return $return_original ? $element_id : null;
+    }
+
+    /**
+ * Is this WPML element type a taxonomy term (category, post_tag, a custom
+ * taxonomy, "tax_*", a nav menu) rather than a post?
+ *
+ * @param mixed $element_type
+ * @return bool
+ */
+    public static function is_term_element_type($element_type) {
+        return is_string($element_type) && (
+            strpos($element_type, 'tax_') === 0
+            || in_array($element_type, ['category', 'post_tag', 'nav_menu'], true)
+            || taxonomy_exists($element_type)
+        );
+    }
+
     public function get_translation_id($element_id, $element_type = 'post', $language = null, $return_original = false) {
         if (!$language) {
             $language = LANGFORGE_Core::instance()->get_current_language();
@@ -1292,6 +1727,9 @@ CSS
         // both groups, not just post_id_1 / post_id_2. Nuke the whole cache
         // so subsequent get_translations calls see the fresh topology.
         $this->invalidate_all_cache();
+
+        // A translation of that language exists now: the failed background translation is no longer news.
+        LANGFORGE_Translation_Failures::on_linked($post_id_1, $post_id_2);
     }
     
     public function unlink_translation($post_id, $language) {
@@ -1313,6 +1751,37 @@ CSS
         $this->invalidate_all_cache();
     }
     
+    /**
+ * Post meta keys a translation does not take over from its source page, because
+ * their value is about the source page's URL and says something else about a
+ * translation: the canonical URL typed in for it in Yoast SEO, Rank Math, SEOPress,
+ * The SEO Framework or Rank Forge (CANONICAL_META_KEYS), the redirect of the page set in
+ * SEOPress (SEOPRESS_REDIRECT_META_KEYS), and, where The SEO Framework is active, its
+ * `redirect` (the 301 target of the page: a translation made from a page that
+ * redirects would send its visitors to the same place).
+ *
+ * `redirect` is held back only for The SEO Framework: as a key it is too common a
+ * name (a custom field of a site, an ACF field) to leave out of the copy everywhere.
+ *
+ * The one list for every routine that copies a source page's meta in bulk:
+ * create_translation here, and the copying routines of Lang Forge Pro (bulk
+ * actions, the frontend editor).
+ *
+ * @return string
+ */
+    public static function source_only_meta_keys() {
+        $keys = array_merge(
+            self::CANONICAL_META_KEYS,
+            self::SEOPRESS_REDIRECT_META_KEYS,
+            // The failure log of a source page (one entry per language) and the fingerprint of a queued stub draft.
+            [LANGFORGE_Translation_Failures::META_KEY, LANGFORGE_Translation_Failures::STUB_META_KEY]
+        );
+        if (defined('THE_SEO_FRAMEWORK_VERSION') || defined('THE_SEO_FRAMEWORK_PRESENT')) {
+            $keys[] = 'redirect';
+        }
+        return $keys;
+    }
+
     /**
  * Create a translation draft of $post_id in $target_lang.
  *
@@ -1395,6 +1864,10 @@ CSS
             '_pingme', '_encloseme',
             '_elementor_data',
         ],
+        // What belongs to the source page alone (the canonical URL typed in for it, ...). The
+        // integrations that copy SEO fields later leave these out too, but this loop runs first
+        // and takes everything, so the keys have to be held back here.
+        self::source_only_meta_keys(),
         // v9: relationship keys MUST be sourced from
         // LANGFORGE_LearnDash_Mapper::skip_keys_for_generic_copy so the
         // gen-copy paths can't drift from the mapper's contract.
@@ -1481,7 +1954,8 @@ CSS
 
         wp_send_json_success([
             'post_id' => $new_post_id,
-            'edit_url' => get_edit_post_link($new_post_id, 'raw'),
+            // '' (never null) when this user has no edit screen for the new post: the script then reloads instead of jumping.
+            'edit_url' => self::edit_url($new_post_id, 'raw'),
             'message' => __('Translation created successfully', 'langforge'),
         ]);
     }
@@ -1604,7 +2078,10 @@ CSS
                 continue;
             }
 
-            $this->queue_machine_translation($post_id, (int) $target_id, $source_lang, $target_lang, $queued);
+            if ($this->queue_machine_translation($post_id, (int) $target_id, $source_lang, $target_lang, $queued)) {
+                // The job may throw this draft away if it cannot translate it, but only while the draft is still as it is now.
+                LANGFORGE_Translation_Failures::stamp_stub((int) $target_id);
+            }
             $queued++;
         }
     }
@@ -1941,6 +2418,30 @@ CSS
         return false;
     }
 
+    /**
+ * Ends the request with the error of the AI that lost a shortcode (LANGFORGE_Forge_API::SHORTCODES_LOST), if
+ * that is what $result is: the person reads what the error says (it names what vanished, that nothing was
+ * saved, and what to do), and the screens can tell it from the credits error by 'error'. Anything else is left
+ * to the caller.
+ *
+ * @param mixed $result The answer of the AI client for one text.
+ * @param int $created_id The page that "Create + AI translate" has just made and this request translates (0 for the AI
+ * button of a page that already exists): it is flagged, so that its edit screen says why it is
+ * not translated.
+ */
+    private static function refuse_lost_shortcodes($result, $created_id = 0) {
+        // The code as a string: the add-on's copy of the client (which has the constant) may not be the one that is loaded.
+        if (is_wp_error($result) && $result->get_error_code() === 'langforge_ai_shortcodes_lost') {
+            if ($created_id) {
+                LANGFORGE_Translation_Failures::flag_created($created_id, LANGFORGE_Translation_Failures::CODE_SHORTCODES);
+            }
+            wp_send_json_error([
+                'message' => $result->get_error_message(),
+                'error'   => 'shortcodes_lost',
+            ]);
+        }
+    }
+
     public function ajax_ai_translate_post() {
         check_ajax_referer('langforge_admin_nonce', 'nonce');
 
@@ -1950,6 +2451,17 @@ CSS
             || !current_user_can('edit_post', $source_id)
             || !current_user_can('edit_post', $target_id)) {
             wp_send_json_error(['message' => __('Forbidden', 'langforge')], 403);
+        }
+
+        // The second step of "Create + AI translate" says so (admin.js). The button then leaves for the edit screen of
+        // the page it made, and whatever failed must be told there, once, from here: the screen reads the flag, not the
+        // address (LANGFORGE_Translation_Failures::render_created_notice). Until a good answer takes the flag back,
+        // the page counts as one the AI did not translate, so every way out below is covered, and a request that ends
+        // with no answer at all (a fatal error, a timeout) too; a refusal that knows its reason replaces it. The AI
+        // button of a page that already exists does not ask: its person stays on the screen and reads the toast.
+        $created_id = !empty($_POST['after_create']) ? $target_id : 0;
+        if ($created_id) {
+            LANGFORGE_Translation_Failures::flag_created($created_id, LANGFORGE_Translation_Failures::CREATED_OTHER);
         }
 
         // AI translation lives in langforge-pro. On Free-only sites the
@@ -1988,9 +2500,18 @@ CSS
         // a false "Translated 0 fields successfully".
         $ai_error = null;
 
+        // The three texts are translated first and written afterwards. A text in which the AI lost or changed a
+        // shortcode comes back as the error LANGFORGE_Forge_API::SHORTCODES_LOST, and that refuses the whole
+        // translation (self::refuse_lost_shortcodes): a title in the language of the translation over a content
+        // that is not, or a green "Translated 1 fields successfully" about a page whose form or gallery is broken,
+        // would be worse than telling the person and leaving the translation as it was.
+
         // Translate title
         $title_result = $ai->translate($source->post_title, $source_lang, $target_lang, 'page/post title');
         if (is_wp_error($title_result) && $title_result->get_error_code() === 'credits_exhausted') {
+            if ($created_id) {
+                LANGFORGE_Translation_Failures::flag_created($created_id, LANGFORGE_Translation_Failures::CODE_CREDITS);
+            }
             $err_data = $title_result->get_error_data();
             wp_send_json_error([
                 'message'    => $title_result->get_error_message(),
@@ -1999,6 +2520,23 @@ CSS
                 'reset_date' => $err_data['reset_date'] ?? '',
             ]);
         }
+        self::refuse_lost_shortcodes($title_result, $created_id);
+
+        // Translate content
+        $content_result = null;
+        if (!empty($source->post_content)) {
+            $content_result = $ai->translate($source->post_content, $source_lang, $target_lang, 'blog post/page content with HTML');
+            self::refuse_lost_shortcodes($content_result, $created_id);
+        }
+
+        // Translate excerpt
+        $excerpt_result = null;
+        if (!empty($source->post_excerpt)) {
+            $excerpt_result = $ai->translate($source->post_excerpt, $source_lang, $target_lang, 'post excerpt/summary');
+            self::refuse_lost_shortcodes($excerpt_result, $created_id);
+        }
+
+        // Nothing was refused: write what came through.
         if (!is_wp_error($title_result) && !empty($title_result)) {
             wp_update_post(['ID' => $target_id, 'post_title' => $title_result]);
             $translated_count++;
@@ -2006,9 +2544,7 @@ CSS
             $ai_error = $ai_error ?: $title_result;
         }
 
-        // Translate content
-        if (!empty($source->post_content)) {
-            $content_result = $ai->translate($source->post_content, $source_lang, $target_lang, 'blog post/page content with HTML');
+        if ($content_result !== null) {
             if (!is_wp_error($content_result) && !empty($content_result)) {
                 wp_update_post(['ID' => $target_id, 'post_content' => $content_result]);
                 $translated_count++;
@@ -2017,13 +2553,9 @@ CSS
             }
         }
 
-        // Translate excerpt
-        if (!empty($source->post_excerpt)) {
-            $excerpt_result = $ai->translate($source->post_excerpt, $source_lang, $target_lang, 'post excerpt/summary');
-            if (!is_wp_error($excerpt_result) && !empty($excerpt_result)) {
-                wp_update_post(['ID' => $target_id, 'post_excerpt' => $excerpt_result]);
-                $translated_count++;
-            }
+        if ($excerpt_result !== null && !is_wp_error($excerpt_result) && !empty($excerpt_result)) {
+            wp_update_post(['ID' => $target_id, 'post_excerpt' => $excerpt_result]);
+            $translated_count++;
         }
 
         // Translate ALL text postmeta in ONE batch API call
@@ -2034,6 +2566,10 @@ CSS
                        '_wpml_word_count', '_wpml_media_featured', '_wpml_media_duplicate',
                        '_thumbnail_id', '_wp_attached_file', '_wp_attachment_metadata',
                        '_wp_old_date', '_wp_old_slug'];
+        // What belongs to the source page alone (the canonical typed in for it, its redirect) is no text to
+        // translate either: a relative target such as /page/ passes looks_non_translatable, and the AI would
+        // turn it into words of the other language and write them into the translation.
+        $skip_meta = array_merge($skip_meta, self::source_only_meta_keys());
 
         $meta_to_translate = [];
         foreach ($source_meta as $key => $values) {
@@ -2121,6 +2657,8 @@ CSS
                 ]);
             }
             delete_post_meta($target_id, '_langforge_needs_update');
+            // This language is translated now: a failed background translation of it is no longer news.
+            LANGFORGE_Translation_Failures::clear($source_id, $target_lang);
         }
 
         // never report a failed/empty run as success. If nothing was
@@ -2140,11 +2678,15 @@ CSS
             wp_send_json_error(['message' => $msg]);
         }
 
+        if ($created_id) {
+            LANGFORGE_Translation_Failures::unflag_created($created_id);
+        }
+
         wp_send_json_success([
             /* translators: %d: number of fields that were translated. */
             'message'    => sprintf(__('Translated %d fields successfully.', 'langforge'), $translated_count),
             'target_id'  => $target_id,
-            'edit_url'   => get_edit_post_link($target_id, 'raw'),
+            'edit_url'   => self::edit_url($target_id, 'raw'),
         ]);
     }
 }

@@ -767,7 +767,9 @@ class LANGFORGE_Migration {
 
     private function copy_translatepress_post_meta(int $source_id, int $target_id): void {
         $skip_prefixes = ['_lf_'];
-        $skip_keys = ['_edit_lock', '_edit_last', '_wp_old_slug'];
+        // Not what belongs to the original page alone (the canonical URL typed in for it, ...):
+        // on the copy in another language it would call the copy a copy of the original.
+        $skip_keys = array_merge(['_edit_lock', '_edit_last', '_wp_old_slug'], LANGFORGE_Post_Translation::source_only_meta_keys());
         $meta = get_post_meta($source_id);
 
         foreach ($meta as $key => $values) {

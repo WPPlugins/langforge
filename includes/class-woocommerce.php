@@ -129,7 +129,8 @@ class LANGFORGE_WooCommerce {
         $product_lang = get_post_meta($product_id, '_langforge_language', true);
 
         if ($product_lang && $product_lang !== $current_lang) {
-            $translation_id = LANGFORGE_Post_Translation::instance()->get_translation($product_id, $current_lang);
+            // Published only: a draft product cannot be added to the cart.
+            $translation_id = LANGFORGE_Post_Translation::instance()->get_published_translation($product_id, $current_lang);
             if ($translation_id) {
                 return $translation_id;
             }
@@ -144,7 +145,7 @@ class LANGFORGE_WooCommerce {
     public function translate_cart_item_permalink($permalink, $cart_item, $cart_item_key) {
         $product_id = $cart_item['product_id'];
         $current_lang = LANGFORGE_Core::instance()->get_current_language();
-        $translation_id = LANGFORGE_Post_Translation::instance()->get_translation($product_id, $current_lang);
+        $translation_id = LANGFORGE_Post_Translation::instance()->get_published_translation($product_id, $current_lang);
 
         if ($translation_id) {
             return get_permalink($translation_id);
@@ -163,7 +164,7 @@ class LANGFORGE_WooCommerce {
 
         $current_lang = LANGFORGE_Core::instance()->get_current_language();
         $product_id = $product->get_id();
-        $translation_id = LANGFORGE_Post_Translation::instance()->get_translation($product_id, $current_lang);
+        $translation_id = LANGFORGE_Post_Translation::instance()->get_published_translation($product_id, $current_lang);
 
         if ($translation_id && $translation_id != $product_id) {
             return get_permalink($translation_id);
@@ -218,7 +219,9 @@ class LANGFORGE_WooCommerce {
         }
 
         $current_lang = LANGFORGE_Core::instance()->get_current_language();
-        $translation_id = LANGFORGE_Post_Translation::instance()->get_translation($page_id, $current_lang);
+        // Published only: Shop, Cart, Checkout and My account must never resolve to a draft
+        // for a visitor. An editor previewing the draft of one of them gets the draft.
+        $translation_id = LANGFORGE_Post_Translation::instance()->get_previewable_translation($page_id, $current_lang);
 
         return $translation_id ?: $page_id;
     }
@@ -324,7 +327,7 @@ class LANGFORGE_WooCommerce {
     public function translate_cart_item_name($name, $cart_item, $cart_item_key) {
         $product_id = $cart_item['product_id'];
         $current_lang = LANGFORGE_Core::instance()->get_current_language();
-        $translation_id = LANGFORGE_Post_Translation::instance()->get_translation($product_id, $current_lang);
+        $translation_id = LANGFORGE_Post_Translation::instance()->get_published_translation($product_id, $current_lang);
 
         if ($translation_id && $translation_id != $product_id) {
             $translated_product = wc_get_product($translation_id);

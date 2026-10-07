@@ -149,8 +149,8 @@ class LANGFORGE_ACF_Integration {
         $post_lang = get_post_meta($post_id, '_langforge_language', true);
         
         if ($post_lang && $post_lang !== $current_lang) {
-            // Try to get translation
-            $translation_id = LANGFORGE_Post_Translation::instance()->get_translation($post_id, $current_lang);
+            // Try to get translation (published only: a draft's field values must not show on the page)
+            $translation_id = LANGFORGE_Post_Translation::instance()->get_published_translation($post_id, $current_lang);
             if ($translation_id) {
                 $translated_value = get_field($field['name'], $translation_id, false);
                 if ($translated_value !== null) {

@@ -826,7 +826,6 @@ CSS);
                     'formatting_lost'    => __('Formatting', 'langforge'),
                 ],
                 'cannotRemoveDefault'    => __('Cannot remove the default language.', 'langforge'),
-                'noLanguagesAdded'       => __('No languages added yet.', 'langforge'),
                 'noMatchingLanguages'    => __('No matching languages', 'langforge'),
                 'creatingTranslating'    => __('Creating + Translating...', 'langforge'),
                 'failedToCreate'         => __('Failed to create translation.', 'langforge'),
@@ -931,7 +930,7 @@ CSS);
                                 </tr>
                                 <?php endforeach; ?>
                                 <?php if (empty($active_languages)): ?>
-                                <tr id="lf-no-languages-row"><td colspan="6" class="lf-empty"><?php esc_html_e('No languages added yet.', 'langforge'); ?></td></tr>
+                                <?php $this->render_no_languages_row(); ?>
                                 <?php endif; ?>
                             </tbody>
                         </table>
@@ -1443,15 +1442,20 @@ CSS);
             "(function(){\n" .
             "                var allLangs=" . wp_json_encode($all_languages) . ";\n" .
             "                var flagMap=" . wp_json_encode(self::get_flag_map()) . ";\n" .
+            "                var noLangsRow=" . wp_json_encode($this->no_languages_row_html()) . ";\n" .
+            // The texts come in here, as JSON, and not from PHP tags inside the
+            // nowdoc below: a nowdoc is not parsed, so a tag there reaches the
+            // browser as text and the whole script dies with a SyntaxError.
+            "                var noMatchText=" . wp_json_encode(__('No matching languages', 'langforge')) . ";\n" .
+            "                var cannotRemoveText=" . wp_json_encode(__('Cannot remove the default language.', 'langforge')) . ";\n" .
             <<<'JS'
                 var activeSet={};
                 document.querySelectorAll('#lf-active-languages-body tr[data-code]').forEach(function(r){activeSet[r.dataset.code]=true;});
                 var input=document.getElementById('lf-add-language-input'),dd=document.getElementById('lf-language-dropdown'),tbody=document.getElementById('lf-active-languages-body');
                 if (input && dd && tbody) {
 
-                var _noMatch = (window.langforgeAdmin && langforgeAdmin.strings && langforgeAdmin.strings.noMatchingLanguages) || '<?php echo esc_js(__('No matching languages', 'langforge')); ?>';
-                var _cannotRemove = (window.langforgeAdmin && langforgeAdmin.strings && langforgeAdmin.strings.cannotRemoveDefault) || '<?php echo esc_js(__('Cannot remove the default language.', 'langforge')); ?>';
-                var _noLangs = (window.langforgeAdmin && langforgeAdmin.strings && langforgeAdmin.strings.noLanguagesAdded) || '<?php echo esc_js(__('No languages added yet.', 'langforge')); ?>';
+                var _noMatch = (window.langforgeAdmin && langforgeAdmin.strings && langforgeAdmin.strings.noMatchingLanguages) || noMatchText;
+                var _cannotRemove = (window.langforgeAdmin && langforgeAdmin.strings && langforgeAdmin.strings.cannotRemoveDefault) || cannotRemoveText;
                 function renderDD(q){q=(q||'').toLowerCase();var html='';for(var c in allLangs){if(activeSet[c])continue;var L=allLangs[c];if(q&&(L.native_name+' '+L.name+' '+c).toLowerCase().indexOf(q)===-1)continue;var f=flagMap[L.flag||c]||'';html+='<div class="lf-lang-option" data-code="'+c+'"><span class="lf-opt-flag">'+f+'</span><span class="lf-opt-name"><strong>'+L.native_name+'</strong> <span>('+L.name+')</span></span><code>'+c+'</code></div>';}if(!html)html='<div class="lf-lang-option lf-lang-no-results">'+_noMatch+'</div>';dd.innerHTML=html;dd.classList.add('visible');}
                 function hideDD(){dd.classList.remove('visible');}
                 input.addEventListener('focus',function(){renderDD(this.value);});
@@ -1461,7 +1465,7 @@ CSS);
 
                 function addLang(c){if(activeSet[c])return;activeSet[c]=true;var L=allLangs[c],f=flagMap[L.flag||c]||'';var noR=document.getElementById('lf-no-languages-row');if(noR)noR.remove();var tr=document.createElement('tr');tr.dataset.code=c;tr.className='lf-lang-added';tr.innerHTML='<td><input type="hidden" name="lf_languages[]" value="'+c+'"><span class="lf-flag">'+f+'</span><strong>'+L.native_name+'</strong> <span class="lf-english">'+L.name+'</span></td><td><code>'+c+'</code></td><td><input type="text" name="lf_display_name['+c+']" value="'+c+'" class="lf-inp-sm" placeholder="'+c+'"></td><td class="lf-col-center"><input type="checkbox" name="lf_show_in_switcher['+c+']" value="1" checked></td><td class="lf-col-center"><input type="radio" name="langforge_default_language" value="'+c+'"></td><td class="lf-col-center"><button type="button" class="lf-btn-remove" data-code="'+c+'"><span class="dashicons dashicons-no-alt"></span></button></td>';tbody.appendChild(tr);setTimeout(function(){tr.classList.remove('lf-lang-added');},400);}
 
-                tbody.addEventListener('click',function(e){var btn=e.target.closest('.lf-btn-remove');if(!btn)return;var c=btn.dataset.code,row=btn.closest('tr');if(row.querySelector('input[type=radio]:checked')){alert(_cannotRemove);return;}row.style.opacity='0';row.style.transform='translateX(20px)';setTimeout(function(){row.remove();delete activeSet[c];if(!tbody.querySelector('tr[data-code]'))tbody.innerHTML='<tr id="lf-no-languages-row"><td colspan="6" class="lf-empty">'+_noLangs+'</td></tr>';},200);});
+                tbody.addEventListener('click',function(e){var btn=e.target.closest('.lf-btn-remove');if(!btn)return;var c=btn.dataset.code,row=btn.closest('tr');if(row.querySelector('input[type=radio]:checked')){alert(_cannotRemove);return;}row.style.opacity='0';row.style.transform='translateX(20px)';setTimeout(function(){row.remove();delete activeSet[c];if(!tbody.querySelector('tr[data-code]'))tbody.innerHTML=noLangsRow;},200);});
                 }
 
                 /* URL option cards toggle */
@@ -2653,6 +2657,190 @@ echo esc_html__('Read more', 'your-theme');
     }
 
     /**
+ * The row of the languages table while no language is active.
+ *
+ * "No languages added yet." said what was missing and not what to do. The
+ * steps below are the ones the code has: a language picked in the field under
+ * the table joins the list and is saved by "Save Settings"; the "+ Create"
+ * button of a post's Language box appears next to a language only once there
+ * are two or more. The labels come from the catalogue strings those screens
+ * use, so this sentence cannot drift from the buttons it names. The row keeps
+ * its id: admin JS removes it when the first language is added.
+ */
+    private function render_no_languages_row(): void {
+        ?>
+        <tr id="lf-no-languages-row"><td colspan="6" class="lf-empty">
+            <?php esc_html_e('No languages added yet.', 'langforge'); ?>
+            <span class="lf-empty-hint" style="display:block;margin-top:8px;">
+                <?php
+                printf(
+                    /* translators: %s: label of the button that saves the settings page, shown in bold. */
+                    esc_html__('Add a language in the field below, then click %s.', 'langforge'),
+                    '<strong>' . esc_html__('Save Settings', 'langforge') . '</strong>'
+                );
+                ?><br>
+                <?php
+                printf(
+                    /* translators: 1: label of the "+ Create" button, 2: title of the Language box on the post screen; both are shown in bold. */
+                    esc_html__('With two or more languages, open a post or page and click %1$s next to a language in the %2$s box.', 'langforge'),
+                    '<strong>' . esc_html__('+ Create', 'langforge') . '</strong>',
+                    '<strong>' . esc_html__('Language', 'langforge') . '</strong>'
+                );
+                ?>
+            </span>
+        </td></tr>
+        <?php
+    }
+
+    /**
+ * The row above as a string, for the settings script: when the last language
+ * is removed in the browser the table must say what a fresh load says, with
+ * the same steps, not a bare "No languages added yet.".
+ */
+    private function no_languages_row_html(): string {
+        ob_start();
+        $this->render_no_languages_row();
+        return trim((string) ob_get_clean());
+    }
+
+    /**
+ * The pages a visitor meets first, as [label, page id|0, note] rows: the
+ * homepage (page_on_front, or a note when it shows latest posts) and, when
+ * WooCommerce is active, the shop and the checkout.
+ *
+ * Options are read plainly: LangForge's own page filters stand down in the
+ * admin, so these are the real (default-language) page ids.
+ *
+ * @return array<int,array{key:string,label:string,id:int,note:string}>
+ */
+    private function key_pages(): array {
+        $rows  = [];
+        $front = (int) get_option('page_on_front');
+        if (get_option('show_on_front') === 'page' && $front > 0) {
+            $rows[] = ['key' => 'homepage', 'label' => __('Homepage', 'langforge'), 'id' => $front, 'note' => ''];
+        } else {
+            $rows[] = ['key' => 'homepage', 'label' => __('Homepage', 'langforge'), 'id' => 0, 'note' => __('Your homepage shows latest posts', 'langforge')];
+        }
+
+        // Code-presence check: the WooCommerce rows exist only where WooCommerce does.
+        if (function_exists('wc_get_page_id')) {
+            foreach (['shop' => __('Shop', 'langforge'), 'checkout' => __('Checkout', 'langforge')] as $key => $label) {
+                $id = (int) wc_get_page_id($key);
+                if ($id > 0) {
+                    $rows[] = ['key' => $key, 'label' => $label, 'id' => $id, 'note' => ''];
+                }
+            }
+        }
+        return $rows;
+    }
+
+    /**
+ * Translation Status, "Key pages": one row per key page, one column per
+ * language other than the default.
+ *
+ * A translation that exists links to its editor; one that does not is the
+ * same "+ Create" button the post's Language box has, served by the existing
+ * admin.js handler (.lf-create-translation -> langforge_create_translation),
+ * so there is no new AJAX. Like the box, it is offered only on the original:
+ * a page that is itself a translation is never the source of another.
+ *
+ * Every row's translations come from one preload_translations call: the
+ * number of queries does not grow with the site.
+ *
+ * @param array $languages Active languages, code => info.
+ * @param string $default_lang Default language code.
+ */
+    private function render_key_pages(array $languages, string $default_lang): void {
+        $targets = [];
+        foreach ($languages as $code => $lang) {
+            if ((string) $code !== $default_lang) {
+                $targets[(string) $code] = $lang;
+            }
+        }
+        if (!$targets || !class_exists('LANGFORGE_Post_Translation')) {
+            return;
+        }
+        // Every key page is a `page`. With pages removed from the translatable
+        // types the "+ Create" below would fail, so there is no block.
+        if (!in_array('page', LANGFORGE_Core::get_translatable_post_types(), true)) {
+            return;
+        }
+
+        $rows  = $this->key_pages();
+        $store = LANGFORGE_Post_Translation::instance();
+        $ids   = [];
+        foreach ($rows as $row) {
+            if ($row['id'] > 0) $ids[] = $row['id'];
+        }
+        $store->preload_translations($ids);
+
+        // get_the_title runs for every row and every translated cell below: one
+        // query for all of them here, instead of one each.
+        $prime = $ids;
+        foreach ($ids as $row_id) {
+            $found = (array) $store->get_translations($row_id);
+            foreach (array_keys($targets) as $code) {
+                if (!empty($found[$code])) {
+                    $prime[] = (int) $found[$code];
+                }
+            }
+        }
+        if ($prime && function_exists('_prime_post_caches')) {
+            _prime_post_caches(array_values(array_unique($prime)), false, true);
+        }
+        ?>
+        <h2><?php esc_html_e('Key pages', 'langforge'); ?></h2>
+        <table class="widefat striped lf-key-pages" style="margin-bottom:30px;">
+            <thead>
+                <tr>
+                    <th scope="col"><?php esc_html_e('Page', 'langforge'); ?></th>
+                    <?php foreach ($targets as $code => $lang): ?>
+                        <th scope="col"><?php echo esc_html($lang['native_name'] ?? $code); ?></th>
+                    <?php endforeach; ?>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($rows as $row): ?>
+                <tr class="lf-key-row" data-key="<?php echo esc_attr($row['key']); ?>">
+                    <th scope="row">
+                        <strong><?php echo esc_html($row['label']); ?></strong>
+                        <?php if ($row['id'] > 0): ?>
+                            <br><span class="description"><?php echo esc_html(get_the_title($row['id'])); ?></span>
+                        <?php endif; ?>
+                    </th>
+                    <?php if ($row['id'] <= 0): ?>
+                        <td colspan="<?php echo esc_attr(count($targets)); ?>"><?php echo esc_html($row['note']); ?></td>
+                    <?php else:
+                        $translations = (array) $store->get_translations($row['id']);
+                        $page_lang    = (string) get_post_meta($row['id'], '_langforge_language', true);
+                        $is_original  = ($page_lang === '' || $page_lang === $default_lang);
+                        $can_create   = $is_original && current_user_can('edit_post', $row['id']);
+                        foreach ($targets as $code => $lang):
+                            $translation_id = isset($translations[$code]) ? (int) $translations[$code] : 0;
+                            // The edit screen of a trashed post is a WordPress error page.
+                            $in_trash       = $translation_id > 0 && get_post_status($translation_id) === 'trash';
+                            $edit_url       = ($translation_id > 0 && !$in_trash) ? get_edit_post_link($translation_id) : '';
+                    ?>
+                        <td class="lf-key-cell" data-lang="<?php echo esc_attr($code); ?>">
+                            <?php if ($in_trash): ?>
+                                <span class="description lf-in-trash"><?php esc_html_e('In Trash', 'langforge'); ?></span>
+                            <?php elseif ($edit_url): ?>
+                                <a href="<?php echo esc_url($edit_url); ?>" class="lf-edit-translation" title="<?php echo esc_attr(get_the_title($translation_id)); ?>"><?php esc_html_e('Edit', 'langforge'); ?></a>
+                            <?php elseif ($translation_id === 0 && $can_create): ?>
+                                <button type="button" class="button button-small lf-create-translation" data-post-id="<?php echo esc_attr($row['id']); ?>" data-lang="<?php echo esc_attr($code); ?>"><?php esc_html_e('+ Create', 'langforge'); ?></button>
+                            <?php else: ?>
+                                <?php esc_html_e('—', 'langforge'); ?>
+                            <?php endif; ?>
+                        </td>
+                    <?php endforeach; endif; ?>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        <?php
+    }
+
+    /**
  * Render translation status page
  */
     public function render_status_page() {
@@ -2767,6 +2955,8 @@ echo esc_html__('Read more', 'your-theme');
                     <input type="submit" class="button" value="<?php esc_attr_e('Filter', 'langforge'); ?>">
                 </form>
             </div>
+
+            <?php $this->render_key_pages($languages, $default_lang); ?>
 
             <!-- Progress overview -->
             <h2><?php esc_html_e('Overview', 'langforge'); ?></h2>
@@ -3066,9 +3256,7 @@ echo esc_html__('Read more', 'your-theme');
                                 data-source-lang="<?php echo esc_attr($default_lang); ?>"
                                 data-target-lang="<?php echo esc_attr($lang_meta); ?>">
                                 <td>
-                                    <a href="<?php echo esc_url(get_edit_post_link($post->ID)); ?>">
-                                        <?php echo esc_html($post->post_title ?: __('(no title)', 'langforge')); ?>
-                                    </a>
+                                    <?php echo wp_kses_post(LANGFORGE_Post_Translation::edit_link_html($post->ID, esc_html($post->post_title ?: __('(no title)', 'langforge')))); ?>
                                 </td>
                                 <td><?php echo esc_html($post->post_type); ?></td>
                                 <td>
@@ -3109,9 +3297,7 @@ echo esc_html__('Read more', 'your-theme');
                                             </span>
                                         </button>
                                     <?php endif; ?>
-                                    <a class="button button-small" href="<?php echo esc_url(get_edit_post_link($post->ID)); ?>">
-                                        <?php esc_html_e('Review', 'langforge'); ?>
-                                    </a>
+                                    <?php echo wp_kses_post(LANGFORGE_Post_Translation::edit_link_html($post->ID, esc_html__('Review', 'langforge'), ['class' => 'button button-small'], 'none')); ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -3246,9 +3432,7 @@ echo esc_html__('Read more', 'your-theme');
                     <?php foreach ($untranslated as $post): ?>
                         <tr>
                             <td>
-                                <a href="<?php echo esc_url(get_edit_post_link($post->ID)); ?>">
-                                    <?php echo esc_html($post->post_title); ?>
-                                </a>
+                                <?php echo wp_kses_post(LANGFORGE_Post_Translation::edit_link_html($post->ID, esc_html($post->post_title))); ?>
                             </td>
                             <td><?php echo esc_html($post->post_type); ?></td>
                             <td><?php echo esc_html(date_i18n(get_option('date_format'), strtotime($post->post_date))); ?></td>

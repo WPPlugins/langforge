@@ -90,6 +90,41 @@
             }, 3000);
         },
 
+        /**
+ * Go to the edit screen of a post the server has just created or changed.
+ *
+ * The server answers '' for the address when this user has no edit screen to go to (no right to edit
+ * the post, or a post type without a screen). There is nowhere to go then: stay on this screen and
+ * reload it, so it shows the new state, after a moment for the toast that was just shown to be read.
+ * Never navigate to '' (the page itself) or to the word "null".
+ */
+        goToEdit: function(url) {
+            if (typeof url === 'string' && url !== '') {
+                window.location.href = url;
+                return;
+            }
+            setTimeout(function() {
+                window.location.reload();
+            }, 1200);
+        },
+
+        /**
+ * The address of the edit screen of a page that was created and not translated, marked so that the
+ * screen looks for the flag the server left for it (LANGFORGE_Translation_Failures::render_created_notice):
+ * the toast that told it goes away with this page when the button leaves for that screen. The mark only asks;
+ * what the screen says comes from the flag, so a mark that nobody asked for says nothing.
+ *
+ * $code is the reason the server gave ('shortcodes_lost', 'credits_exhausted'); any other is 'failed'.
+ * What is no address ('' when this user has no edit screen to go to) goes back as it came, for goToEdit.
+ */
+        failedEditUrl: function(url, code) {
+            if (typeof url !== 'string' || url === '') {
+                return url;
+            }
+            var why = (code === 'shortcodes_lost' || code === 'credits_exhausted') ? code : 'failed';
+            return url + (url.indexOf('?') === -1 ? '?' : '&') + 'langforge_ai_failed=' + why;
+        },
+
         createTranslation: function(e) {
             e.preventDefault();
 
@@ -112,7 +147,7 @@
                 success: function(response) {
                     if (response.success) {
                         LF_Admin.toast(response.data.message || langforgeAdmin.strings.saved);
-                        window.location.href = response.data.edit_url;
+                        LF_Admin.goToEdit(response.data.edit_url);
                     } else {
                         LF_Admin.toast(response.data.message || langforgeAdmin.strings.error, 'error');
                         $btn.prop('disabled', false).text(originalText);
@@ -282,25 +317,28 @@
                                 source_id: postId,
                                 target_id: r.data.post_id,
                                 source_lang: sourceLang,
-                                target_lang: lang
+                                target_lang: lang,
+                                // The page was made a moment ago: if the AI fails, the server flags it for its edit screen,
+                                // which the button leaves for (see failedEditUrl()). The AI button of an existing page does not say it.
+                                after_create: 1
                             },
                             success: function(r2) {
                                 if (r2.success) {
                                     LF_Admin.toast((langforgeAdmin.strings && langforgeAdmin.strings.createdAiTranslated) || 'Created + AI translated! Redirecting...');
                                     setTimeout(function() {
-                                        window.location.href = r.data.edit_url;
+                                        LF_Admin.goToEdit(r.data.edit_url);
                                     }, 1000);
                                 } else if (r2.data && r2.data.error === 'credits_exhausted') {
                                     LF_Admin.showCreditsExhausted(r2.data);
-                                    window.location.href = r.data.edit_url;
+                                    LF_Admin.goToEdit(LF_Admin.failedEditUrl(r.data.edit_url, 'credits_exhausted'));
                                 } else {
                                     LF_Admin.toast(((langforgeAdmin.strings && langforgeAdmin.strings.createdButFailed) || 'Created but translation failed:') + ' ' + (r2.data.message || ''), 'error');
-                                    window.location.href = r.data.edit_url;
+                                    LF_Admin.goToEdit(LF_Admin.failedEditUrl(r.data.edit_url, r2.data && r2.data.error));
                                 }
                             },
                             error: function() {
                                 LF_Admin.toast((langforgeAdmin.strings && langforgeAdmin.strings.createdAiFailed) || 'Created but AI translation failed.', 'error');
-                                window.location.href = r.data.edit_url;
+                                LF_Admin.goToEdit(LF_Admin.failedEditUrl(r.data.edit_url, 'failed'));
                             }
                         });
                     } else {
@@ -337,8 +375,10 @@
                     language: lang
                 },
                 success: function(r) {
-                    if (r.success && r.data.edit_url) {
-                        window.location.href = r.data.edit_url;
+                    if (r.success) {
+                        // Created. Where there is no edit screen to go to ('') the list reloads and shows it.
+                        LF_Admin.toast(r.data.message || (langforgeAdmin.strings && langforgeAdmin.strings.saved) || 'Saved');
+                        LF_Admin.goToEdit(r.data.edit_url);
                     } else {
                         $link.text('+' + lang.toUpperCase()).css('pointer-events', '');
                         LF_Admin.toast(r.data.message || (langforgeAdmin.strings && langforgeAdmin.strings.error) || 'Error', 'error');

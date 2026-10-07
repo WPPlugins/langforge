@@ -415,10 +415,14 @@ class LANGFORGE_Core {
     /**
  * Get translation ID for any post type, with fallback chain support.
  * Delegates to LANGFORGE_Post_Translation cached methods to avoid N+1 queries.
+ *
+ * Frontend lookup (the singular resolver and switch_to_translated_page):
+ * only a published translation counts. A draft is "no translation", so the
+ * chain moves on to the fallback languages and, at the end, the original.
  */
     public function get_translation($post_id, $post_type, $language) {
         // Use the cached LANGFORGE_Post_Translation lookup (no raw SQL)
-        $translation_id = LANGFORGE_Post_Translation::instance()->get_translation((int) $post_id, $language);
+        $translation_id = LANGFORGE_Post_Translation::instance()->get_published_translation((int) $post_id, $language);
 
         if ($translation_id) {
             return (int) $translation_id;
@@ -427,7 +431,7 @@ class LANGFORGE_Core {
         // Try fallback chain
         $fallbacks = self::get_language_fallbacks($language);
         foreach ($fallbacks as $fallback_lang) {
-            $fallback_id = LANGFORGE_Post_Translation::instance()->get_translation((int) $post_id, $fallback_lang);
+            $fallback_id = LANGFORGE_Post_Translation::instance()->get_published_translation((int) $post_id, $fallback_lang);
             if ($fallback_id) {
                 return (int) $fallback_id;
             }
@@ -485,7 +489,9 @@ class LANGFORGE_Core {
             }
 
             // Find the translated front page for the current language
-            $translation_id = LANGFORGE_Post_Translation::instance()->get_translation($front_page_id, $current_lang);
+            // (published only: a draft translation would render a page the visitor cannot open;
+            // an editor previewing the draft is the one exception)
+            $translation_id = LANGFORGE_Post_Translation::instance()->get_previewable_translation($front_page_id, $current_lang);
             $target_id = $translation_id ?: $front_page_id;
             $target_post = get_post($target_id);
 
@@ -1293,8 +1299,9 @@ class LANGFORGE_Core {
             return; // Not a bare language root
         }
 
-        // Find translation of front page
-        $translation_id = LANGFORGE_Post_Translation::instance()->get_translation($front_page_id, $current_lang);
+        // Find translation of front page (published only: a draft would 404 for visitors;
+        // an editor previewing the draft is the one exception, "/de/?preview=true")
+        $translation_id = LANGFORGE_Post_Translation::instance()->get_previewable_translation($front_page_id, $current_lang);
         $target_id = $translation_id ?: $front_page_id;
 
         // Convert to a page query
@@ -1406,7 +1413,9 @@ class LANGFORGE_Core {
         if (!empty($resolving[$page_id])) return $page_id;
         $resolving[$page_id] = true;
 
-        $translation_id = LANGFORGE_Post_Translation::instance()->get_translation((int) $page_id, $current_lang);
+        // Published only: while the translation is a draft the visitor gets the original.
+        // An editor previewing that draft gets the draft.
+        $translation_id = LANGFORGE_Post_Translation::instance()->get_previewable_translation((int) $page_id, $current_lang);
         unset($resolving[$page_id]);
 
         return $translation_id ?: $page_id;
@@ -1954,7 +1963,8 @@ class LANGFORGE_Core {
         // Check if we're on a translated post
         if (is_singular()) {
             $post_id = get_queried_object_id();
-            $translation_id = LANGFORGE_Post_Translation::instance()->get_translation($post_id, $code);
+            // Published only: a switcher link to a draft is a 404 for the visitor.
+            $translation_id = LANGFORGE_Post_Translation::instance()->get_published_translation($post_id, $code);
             if ($translation_id && $translation_id !== $post_id) {
                 $permalink = get_permalink($translation_id);
                 // For host-based modes, rewrite the permalink host to the target language host

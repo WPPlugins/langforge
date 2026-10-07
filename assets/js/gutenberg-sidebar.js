@@ -87,14 +87,15 @@
             .then(function(r) { return r.json(); })
             .then(function(data) {
                 setCreating(null);
-                if (data.success && data.data.edit_url) {
-                    // Add to translations list
+                if (data.success && data.data.post_id) {
+                    // Add to translations list. The translation exists even when this user has no edit
+                    // screen for it: the server then gives '' as the address, and the list has no Edit link.
                     var newTrans = Object.assign({}, translations);
                     newTrans[targetLang] = {
                         id: data.data.post_id,
                         title: __('(New translation)', 'langforge'),
                         status: 'draft',
-                        edit_link: data.data.edit_url,
+                        edit_link: data.data.edit_url || '',
                     };
                     setTranslations(newTrans);
                 }
@@ -148,10 +149,11 @@
                                 color: '#fff'
                             }
                         }, trans.status),
-                        el(ExternalLink, {
+                        // No address ('' from the server: no right to edit it, or no edit screen): no link.
+                        trans.edit_link ? el(ExternalLink, {
                             href: trans.edit_link,
                             style: { fontSize: '12px' }
-                        }, __('Edit', 'langforge'))
+                        }, __('Edit', 'langforge')) : null
                     )
                 );
             }
