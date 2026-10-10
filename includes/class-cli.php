@@ -219,7 +219,8 @@ class LANGFORGE_CLI extends WP_CLI_Command {
  *
  * ## OPTIONS
  * --lang=<language>
- * : Target language code.
+ * : Target language code (letters, digits, "-" and "_" only, for example
+ * de or pt-BR).
  *
  * [--format=<format>]
  * : Export format (xliff or csv). Default: xliff.
@@ -227,7 +228,9 @@ class LANGFORGE_CLI extends WP_CLI_Command {
  * [--output=<file>]
  * : Output file NAME. The export is always written inside the
  * wp-content/uploads/langforge/ folder; any directory component is
- * ignored. Defaults to langforge-export-<source>-<target>.<ext>.
+ * ignored. The name must end in an extension of the chosen format
+ * (.csv for csv; .xliff or .xlf for xliff). Defaults to
+ * langforge-export-<source>-<target>.<ext>.
  *
  * ## EXAMPLES
  * wp langforge export --lang=en --format=xliff --output=export.xliff
@@ -244,29 +247,54 @@ class LANGFORGE_CLI extends WP_CLI_Command {
             WP_CLI::error('--lang is required.');
         }
 
+        // The code becomes part of the generated file name, so it is checked
+        // before the exporter is asked for anything and before any name is built.
+        // "../../x" or "x.php" would otherwise steer the file out of its folder
+        // or give it a script extension.
+        if (!is_string($target) || !preg_match('/^[A-Za-z0-9_-]+$/D', $target)) {
+            WP_CLI::error(sprintf(
+                'Unsupported --lang value "%s": use letters, digits, "-" and "_" only (for example de or pt-BR).',
+                is_string($target) ? $target : ''
+            ));
+        }
+
         if (!class_exists('LANGFORGE_Import_Export')) {
             WP_CLI::error('Import / Export requires the Lang Forge Pro add-on.');
         }
         $exporter = LANGFORGE_Import_Export::instance();
 
+        // The format decides which file extensions --output may carry.
         if ($format === 'csv') {
-            $content = $exporter->export_csv($source, $target);
             $ext = 'csv';
+            $allowed_ext = ['csv'];
         } else {
-            $content = $exporter->export_xliff($source, $target);
             $ext = 'xliff';
+            $allowed_ext = ['xliff', 'xlf'];
         }
 
         $default_name = "langforge-export-{$source}-{$target}.{$ext}";
+
+        // Refuse a bad --output (or a generated name that breaks the same rule)
+        // before any query or write.
+        $filename = self::export_file_name($output, $default_name, $allowed_ext);
+
+        if ($format === 'csv') {
+            $content = $exporter->export_csv($source, $target);
+        } else {
+            $content = $exporter->export_xliff($source, $target);
+        }
 
         // WP.org compliance: the plugin must never write into its own folder
         // (wiped on upgrade, publicly served) and must not default to a bare
         // relative path that lands in the shell's current working directory. The
         // export is therefore ALWAYS written into a plugin-slug folder inside
-        // wp_upload_dir. --output only names the file: any directory component
-        // (absolute, relative, or with ../ traversal) is stripped via basename
-        // and the name is sanitized, so the write can never escape the uploads
-        // folder regardless of the operator's input or current directory.
+        // wp_upload_dir. The file name is built by export_file_name: from
+        // --output with any directory component (absolute, relative, or with ../
+        // traversal) stripped via basename and sanitized, or from the checked
+        // language codes. Either way it must match one pattern (letters, digits,
+        // "-" and "_", one dot, an export extension), so the write can never
+        // escape the uploads folder regardless of the operator's input or
+        // current directory.
         $upload = wp_upload_dir();
         if (!empty($upload['error'])) {
             WP_CLI::error('Uploads directory is not available: ' . $upload['error']);
@@ -277,30 +305,69 @@ class LANGFORGE_CLI extends WP_CLI_Command {
         }
         // Harden the folder against directory listing / accidental exposure.
         if (!file_exists($export_dir . '/index.html')) {
-            file_put_contents($export_dir . '/index.html', ''); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- WP-CLI context; hardening stub inside uploads.
+            file_put_contents($export_dir . '/index.html', ''); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- WP-CLI context; wporg-advisory-ok: hardening stub written only inside wp_upload_dir plus the langforge folder
         }
         if (!file_exists($export_dir . '/.htaccess')) {
-            file_put_contents($export_dir . '/.htaccess', "Options -Indexes\n"); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- WP-CLI context; hardening stub inside uploads.
-        }
-
-        // Reduce --output to a safe filename inside the uploads folder. Discard
-        // any path component, then keep only sane filename characters. A blank
-        // or path-only value falls back to the generated default name.
-        $filename = $default_name;
-        if ($output !== '') {
-            $candidate = preg_replace('/[^A-Za-z0-9._-]/', '', basename($output));
-            if ($candidate !== '' && $candidate !== '.' && $candidate !== '..') {
-                $filename = $candidate;
-            }
+            file_put_contents($export_dir . '/.htaccess', "Options -Indexes\n"); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- WP-CLI context; wporg-advisory-ok: hardening stub written only inside wp_upload_dir plus the langforge folder
         }
 
         $destination = trailingslashit($export_dir) . $filename;
 
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- WP-CLI export; destination is always inside wp_upload_dir/langforge (filename sanitized, no directory component).
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- wporg-advisory-ok: WP-CLI export written only inside wp_upload_dir plus the langforge folder; the file name, whether from --output or built from the language codes, always passes export_file_name: letters, digits, "-" and "_", exactly one dot, an export extension (csv, xliff, xlf)
         if (false === file_put_contents($destination, $content)) {
             WP_CLI::error("Could not write export to: $destination");
         }
         WP_CLI::success("Exported to $destination");
+    }
+
+    /**
+ * Give the name of the export file inside the uploads folder.
+ *
+ * The name comes from --output, or from the generated default when --output
+ * is blank or path-only. From --output any path component is discarded and
+ * only sane filename characters are kept. The result, whichever way it was
+ * made, must be letters, digits, "-" and "_" followed by exactly one dot and
+ * one of the extensions of the chosen format, so the command can never
+ * replace the folder's .htaccess or leave a script in it. The generated
+ * default is built from the language codes and goes through the same
+ * pattern, so the one check below guards both. A second dot is refused
+ * because Apache (mod_mime AddHandler) runs a file as PHP when any
+ * dot-separated part of its name is .php, whatever the last extension is:
+ * "a.php.csv" would pass an extension check alone.
+ *
+ * @param string $output Raw --output value.
+ * @param string $default_name Generated name used when --output is blank.
+ * @param string $allowed_ext Extensions the format may use, lower case, without a dot.
+ * @return string File name, no directory part.
+ */
+    private static function export_file_name($output, $default_name, array $allowed_ext) {
+        $candidate = '';
+        if ($output !== '') {
+            $candidate = preg_replace('/[^A-Za-z0-9._-]/', '', basename($output));
+            if ($candidate === '.' || $candidate === '..') {
+                $candidate = '';
+            }
+        }
+        $generated = ($candidate === '');
+        if ($generated) {
+            $candidate = $default_name;
+        }
+
+        $pattern = '/^[A-Za-z0-9_-]+\.(?:' . implode('|', $allowed_ext) . ')$/iD';
+        if (!preg_match($pattern, $candidate)) {
+            $shown = [];
+            foreach ($allowed_ext as $allowed) {
+                $shown[] = '.' . $allowed;
+            }
+            WP_CLI::error(sprintf(
+                'Unsupported %s name "%s": use letters, digits, "-" and "_" with one extension (%s).',
+                $generated ? 'generated export file' : '--output',
+                $generated ? $candidate : $output,
+                implode(' or ', $shown)
+            ));
+        }
+
+        return $candidate;
     }
 
     /**

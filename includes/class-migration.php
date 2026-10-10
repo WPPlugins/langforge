@@ -769,8 +769,8 @@ class LANGFORGE_Migration {
         $skip_prefixes = ['_lf_'];
         // Not what belongs to the original page alone (the canonical URL typed in for it, ...):
         // on the copy in another language it would call the copy a copy of the original.
-        $skip_keys = array_merge(['_edit_lock', '_edit_last', '_wp_old_slug'], LANGFORGE_Post_Translation::source_only_meta_keys());
         $meta = get_post_meta($source_id);
+        $skip_keys = array_merge(['_edit_lock', '_edit_last', '_wp_old_slug'], LANGFORGE_Post_Translation::source_only_meta_keys(array_keys($meta)));
 
         foreach ($meta as $key => $values) {
             if (in_array($key, $skip_keys, true)) continue;

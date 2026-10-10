@@ -1,14 +1,4 @@
 <?php
-/**
- * Forge Suite registry — GENERATED, do not edit by hand.
- * Source: forge-meta products/registry.json (updated 2026-10-05),
- * generator: forge-meta scripts/gen-plugin-suite-registry.py.
- * Shared Free-side file (forge-check-shared) — identical in all 8 plugins.
- *
- * The 12 tools the hub builder wall and forge-api price from, the
- * set-discount ladder and the hub URLs. Feeds the shared Forge Suite
- * admin dashboard: cards, the "N of M tools active" header, the cross-sell.
- */
 if (!defined('ABSPATH')) exit;
 
 if (!class_exists('Forge_Suite_Registry')) {
@@ -160,10 +150,10 @@ class Forge_Suite_Registry {
             ],
         ],
         'flowforge' => [
-            'name'       => 'Flow Forge',
+            'name'       => 'Cascade Forge',
             'tagline'    => 'Automation that runs in your site',
             'accent'     => '#DA76BB',
-            'site'       => 'https://flowforgewp.app',
+            'site'       => 'https://cascadeforge.app',
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'flowforge/flowforge.php',
@@ -250,8 +240,8 @@ class Forge_Suite_Registry {
             'wporg_file' => '',
             'core_class' => '',
             'admin_page' => 'rnwf-compliance',
-            'wporg'      => false,
-            'wporg_slug' => '',
+            'wporg'      => true,
+            'wporg_slug' => 'renewforge',
             'draft'      => false,
             'plans'      => [
                 ['key' => 'store', 'label' => 'Store · 1 store', 'price' => 129],
@@ -401,6 +391,21 @@ class Forge_Suite_Registry {
  * binding on the day it is switched back on. WordPress still lists the
  * plugin whose uninstall.php runs, and its add-on is the same product:
  * neither is a neighbour.
+ *
+ * Only a product of the 'forge-wp' family can be a neighbour: those eight are
+ * the ones whose classes write and read the shared state (the binding, the
+ * install id, the queue table and its cron). Clearway, Profit, Inclusive and
+ * Renew (family 'forge-woo') touch none of it and would never remove it, so
+ * counting them keeps it on the site for good. The family comes from the
+ * registry, so a ninth product of that family is counted the day it is added;
+ * Forge_Queue::SUITE_PRODUCTS names the same set (a test keeps the two equal).
+ *
+ * "On disk" is the file at WP_PLUGIN_DIR/<plugin file>, read now. The
+ * get_plugins list is a cache that delete_plugins does not reset between
+ * the uninstall.php runs of a bulk delete, so it still names the plugins
+ * deleted a moment ago; trusting it would keep the suite's options (the
+ * statistics settings, the install id) on the site for a neighbour that is
+ * gone. Without WP_PLUGIN_DIR (no WordPress to ask) the list is all there is.
  */
     public static function neighbour_on_site($slug) {
         if ((!function_exists('get_plugins') || !function_exists('is_plugin_active'))
@@ -408,15 +413,25 @@ class Forge_Suite_Registry {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
         if (!function_exists('get_plugins') || !function_exists('is_plugin_active')) return null;
-        $on_disk = (array) get_plugins();
-        $others  = 0;
+        $on_disk    = (array) get_plugins();
+        $plugin_dir = defined('WP_PLUGIN_DIR') ? rtrim((string) WP_PLUGIN_DIR, '/\\') : null;
+        $others     = 0;
         foreach ((array) static::tools() as $other => $tool) {
             if ($other === $slug) continue;
+            // A product that keeps no shared state is no reason to keep it on the site.
+            if (!isset($tool['family']) || $tool['family'] !== 'forge-wp') continue;
             $others++;
             $files = [$other . '-pro/' . $other . '-pro.php'];
             if (!empty($tool['file'])) $files[] = $tool['file'];
             if (!empty($tool['wporg_file'])) $files[] = $tool['wporg_file'];
             foreach ($files as $file) {
+                if ($plugin_dir !== null) {
+                    // The file itself, not the get_plugins cache or the active_plugins option:
+                    // delete_plugins resets neither between the uninstall.php runs of a bulk delete,
+                    // so a product deleted a moment ago would still count as a neighbour.
+                    if (file_exists($plugin_dir . '/' . $file)) return true;
+                    continue;
+                }
                 if (isset($on_disk[$file]) || is_plugin_active($file)) return true;
             }
         }

@@ -84,7 +84,7 @@ class LANGFORGE_Core {
         add_filter('query_vars', [$this, 'add_query_vars']);
         
         // Fix template selection when language parameter is present
-        add_filter('template_include', [$this, 'fix_front_page_template'], 99);
+        add_filter('template_include', [$this, 'fix_front_page_template'], 99); // wporg-advisory-ok: the callback returns the template unchanged except on the site root in a non-default language with a static front page, where it serves that page's translation
 
         // Prevent WP canonical redirect from stripping language prefix 
         add_filter('redirect_canonical', [$this, 'prevent_language_root_redirect'], 10, 2);

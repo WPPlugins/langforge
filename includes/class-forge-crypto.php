@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) exit;
 
 /**
  * Authenticated encryption for secrets stored in the WP options table — the
- * per-site Worker token (`site_token`). The key is derived from wp_salt,
+ * per-site token (`site_token`). The key is derived from wp_salt,
  * which lives in wp-config.php, NOT in the database, so a DB-only compromise
  * (SQL injection, a leaked DB backup) can't read the tokens.
  *

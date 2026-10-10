@@ -74,9 +74,13 @@ class LANGFORGE_Language_Switcher {
             'show_current' => get_option('langforge_switcher_show_current', '1') ? 'yes' : 'no',
         ], $atts);
 
-        ob_start();
-        $this->render($atts);
-        return ob_get_clean();
+        ob_start(); // wporg-advisory-ok: the markup is returned as a string; ob_get_clean in the finally block closes the buffer on every path, exceptions included
+        try {
+            $this->render($atts);
+        } finally {
+            $html = (string) ob_get_clean();
+        }
+        return $html;
     }
 
     /**

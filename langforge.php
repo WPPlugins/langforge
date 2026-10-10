@@ -3,7 +3,7 @@
  * Plugin Name: Lang Forge – Multilingual, Translation & hreflang SEO
  * Plugin URI: https://langforgewp.com
  * Description: Multilingual plugin for WordPress — language routing (4 URL formats), manual translation, language switcher, string translation, hreflang SEO, Glossary, WooCommerce, unlimited languages, REST/WP-CLI, WPML compatibility, and one-click migration. AI translation available via the Lang Forge Pro add-on.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Author: Avakode
  * Author URI: https://avakode.com
  * Text Domain: langforge
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LANGFORGE_VERSION', '1.1.0');
+define('LANGFORGE_VERSION', '1.2.0');
 // Schema version is independent from plugin version. Bump only when one of
 // the langforge_* tables changes shape; LANGFORGE_Schema::maybe_upgrade compares
 // this against the `langforge_db_version` option on every plugins_loaded.
@@ -48,8 +48,6 @@ define('LANGFORGE_PLUGIN_BASENAME', plugin_basename(__FILE__));
 // LANGFORGE_Pro_Bridge::pro_addon_is_too_old, whose docblock argues the choice;
 // the operator is told by LANGFORGE_Admin::pro_addon_outdated_notice.
 
-// The two packages update on different rails (wp.org for Free, forge-api for
-// Pro), so that skew arrives without anybody doing anything wrong.
 
 // 1.1.4 since free 1.0.40 (30.09.2026): the licence class, the License
 // screen and the upgrade prompt moved out of this core into the add-on
@@ -638,9 +636,13 @@ function langforge_language_switcher($args = []) {
     ];
     $args = wp_parse_args($args, $defaults);
 
-    ob_start();
-    LANGFORGE_Language_Switcher::instance()->render($args);
-    return ob_get_clean();
+    ob_start(); // wporg-advisory-ok: the markup is returned as a string; ob_get_clean in the finally block closes the buffer on every path, exceptions included
+    try {
+        LANGFORGE_Language_Switcher::instance()->render($args);
+    } finally {
+        $html = (string) ob_get_clean();
+    }
+    return $html;
 }
 
 /*

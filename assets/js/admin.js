@@ -245,6 +245,8 @@
         aiTranslatePost: function(e) {
             e.preventDefault();
             var $btn = $(this);
+            // A request is out already (a double click): a second click would start a second paid translation.
+            if ($btn.hasClass('loading')) return;
             var sourceId = $btn.data('source');
             var targetId = $btn.data('target');
             var sourceLang = $btn.data('source-lang');

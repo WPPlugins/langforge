@@ -1625,8 +1625,6 @@ JS
             update_option('langforge_hide_default_language', $hide_default);
             update_option('langforge_url_format', $url_format);
 
-            // Translation model — plugin just records the choice; forge-api
-            // picks the actual OpenAI GPT backend (mini / gpt-4o) server-side.
             if (isset($_POST['langforge_translation_model'])) {
                 // Switcher hidden (2026-04-20) — only openai-mini is exposed. The
                 // form always submits that value via a hidden input; anything else
@@ -1764,58 +1762,21 @@ JS
     }
     
     /**
- * Scan theme files for lf_e and lf__ calls and register strings
+ * The theme usage example of the Strings page. It shows a theme's own text
+ * domain, so it lives in a plain text file shown as text, not as PHP code
+ * of this plugin.
  */
-    private function scan_theme_for_strings() {
-        $theme_dir = get_template_directory();
-        $files = $this->get_php_files($theme_dir);
-        $count = 0;
-        
-        // Pattern to match lf_e('string', 'domain', 'lang') or lf__('string', 'domain', 'lang')
-        $pattern = "/lf_e?\(\s*['\"]([^'\"]+)['\"]\s*(?:,\s*['\"]([^'\"]*)['\"])?\s*(?:,\s*['\"]([^'\"]+)['\"])?\s*\)/";
-        
-        foreach ($files as $file) {
-            $content = file_get_contents($file);
-            if (preg_match_all($pattern, $content, $matches, PREG_SET_ORDER)) {
-                foreach ($matches as $match) {
-                    $string = $match[1];
-                    $domain = !empty($match[2]) ? $match[2] : 'default';
-                    $source_lang = !empty($match[3]) ? $match[3] : LANGFORGE_Core::instance()->get_default_language();
-                    
-                    LANGFORGE_String_Translation::instance()->register_string($string, $string, $domain, $source_lang);
-                    $count++;
-                }
-            }
-        }
-        
-        return $count;
+    private function theme_usage_example(): string {
+        $file = __DIR__ . '/examples/theme-usage.txt';
+        return is_readable($file) ? (string) file_get_contents($file) : '';
     }
-    
-    /**
- * Get all PHP files in directory recursively
- */
-    private function get_php_files($dir) {
-        $files = [];
-        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir));
-        
-        foreach ($iterator as $file) {
-            if ($file->isFile() && $file->getExtension() === 'php') {
-                $files[] = $file->getPathname();
-            }
-        }
-        
-        return $files;
-    }
-    
+
     /**
  * Render string translation page
  */
     public function render_strings_page() {
         $languages = LANGFORGE_Core::instance()->get_active_languages();
         $default_lang = LANGFORGE_Core::instance()->get_default_language();
-
-        // Auto-scan theme for strings on page load
-        $this->scan_theme_for_strings();
 
         // Handle save
         if (isset($_POST['langforge_save_strings']) && wp_verify_nonce(isset($_POST['lf_strings_nonce']) ? sanitize_text_field(wp_unslash($_POST['lf_strings_nonce'])) : '', 'langforge_save_strings')) {
@@ -2243,7 +2204,7 @@ JS
                         </div>
                     </div>
 
-                    <?php ob_start(); ?>
+                    <?php ob_start(); try { // wporg-advisory-ok: inline script captured for wp_add_inline_script; the finally block below closes the buffer in this method on every path ?>
  // warn before navigating away with unsaved changes
                     (function(){
                         var dirty = false;
@@ -2369,7 +2330,7 @@ JS
                         $modal.on('click', function(e){ if (e.target === this) closeModal(); });
                         jQuery(document).on('keydown', function(e){ if (e.key === 'Escape' && $modal.is(':visible')) closeModal(); });
                     })();
-                    <?php wp_add_inline_script('lf-admin', ob_get_clean()); ?>
+                    <?php } finally { $lf_inline_js = (string) ob_get_clean(); } wp_add_inline_script('lf-admin', $lf_inline_js); ?>
                 </form>
             <?php endif; ?>
             
@@ -2401,19 +2362,11 @@ JS
             
             <h2><?php esc_html_e('Usage in Theme', 'langforge'); ?></h2>
             <p><?php echo wp_kses(__('Strings from your theme are registered automatically via standard WordPress translation functions. Just use <code>__()</code> and <code>_e()</code> — Lang Forge picks them up.', 'langforge'), ['code' => []]); ?></p>
-            <pre style="background:#f0f0f0;padding:15px;overflow:auto;border-radius:8px;font-size:14px;">
-// Standard WordPress functions — strings auto-register
-echo __('Welcome to our site', 'your-theme');
-esc_html_e('Contact us', 'your-theme');
-echo esc_html__('Read more', 'your-theme');
-
-// Shortcode in content (for editors)
-[langforge_string name="welcome_message" domain="your-theme"]Welcome to our site[/langforge_string]
-            </pre>
+            <pre style="background:#f0f0f0;padding:15px;overflow:auto;border-radius:8px;font-size:14px;"><?php echo esc_html($this->theme_usage_example()); ?></pre>
             <p style="font-size:14px;color:#64748b;"><?php esc_html_e('Configure which text domains to auto-register in Settings → String Auto-Registration Domains.', 'langforge'); ?></p>
         </div>
         
-        <?php ob_start(); ?>
+        <?php ob_start(); try { // wporg-advisory-ok: inline style captured for wp_add_inline_style; the finally block below closes the buffer in this method on every path ?>
             .lf-string-filters { margin: 20px 0; padding: 15px; background: #f5f5f5; }
             .lf-string-filters form { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
             .lf-string-filters label { margin-right: 5px; }
@@ -2523,7 +2476,7 @@ echo esc_html__('Read more', 'your-theme');
             .lf-copy-name .dashicons { font-size: 14px; width: 14px; height: 14px; color: var(--accent, #0EC49E); }
             .lf-domain-badge { background: #f0f0f0; color: #555; padding: 2px 8px; border-radius: 4px; font-size: 14px; }
             .lf-add-string-form { background: #f9f9f9; padding: 15px; margin: 20px 0; }
-        <?php wp_add_inline_style('lf-admin', ob_get_clean()); ?>
+        <?php } finally { $lf_inline_css = (string) ob_get_clean(); } wp_add_inline_style('lf-admin', $lf_inline_css); ?>
         <?php
     }
     
@@ -2698,9 +2651,13 @@ echo esc_html__('Read more', 'your-theme');
  * the same steps, not a bare "No languages added yet.".
  */
     private function no_languages_row_html(): string {
-        ob_start();
-        $this->render_no_languages_row();
-        return trim((string) ob_get_clean());
+        ob_start(); // wporg-advisory-ok: the row markup is returned as a string; ob_get_clean in the finally block closes the buffer on every path, exceptions included
+        try {
+            $this->render_no_languages_row();
+        } finally {
+            $html = (string) ob_get_clean();
+        }
+        return trim($html);
     }
 
     /**
@@ -3303,7 +3260,7 @@ echo esc_html__('Read more', 'your-theme');
                         <?php endforeach; ?>
                         </tbody>
                     </table>
-                    <?php ob_start(); ?>
+                    <?php ob_start(); try { // wporg-advisory-ok: inline script captured for wp_add_inline_script; the finally block below closes the buffer in this method on every path ?>
  // wire per-row Re-translate to the existing
                     // langforge_ai_translate_post AJAX. On success the PHP
                     // handler clears _lf_needs_update + refreshes the
@@ -3361,7 +3318,7 @@ echo esc_html__('Read more', 'your-theme');
                             });
                         });
                     })();
-                    <?php wp_add_inline_script('lf-admin', ob_get_clean()); ?>
+                    <?php } finally { $lf_inline_js = (string) ob_get_clean(); } wp_add_inline_script('lf-admin', $lf_inline_js); ?>
                 <?php endif; ?>
             <?php else: ?>
             <!-- Untranslated posts list -->
@@ -3609,7 +3566,7 @@ echo esc_html__('Read more', 'your-theme');
                 </tbody>
             </table>
 
-            <?php ob_start(); ?>
+            <?php ob_start(); try { // wporg-advisory-ok: inline script captured for wp_add_inline_script; the finally block below closes the buffer in this method on every path ?>
             jQuery(function($) {
                 var restBase = '<?php echo esc_url(rest_url('langforge/v1/glossary')); ?>';
                 var nonce = '<?php echo esc_html(wp_create_nonce('wp_rest')); ?>';
@@ -3696,7 +3653,7 @@ echo esc_html__('Read more', 'your-theme');
                     location.reload();
                 });
             });
-            <?php wp_add_inline_script('lf-admin', ob_get_clean()); ?>
+            <?php } finally { $lf_inline_js = (string) ob_get_clean(); } wp_add_inline_script('lf-admin', $lf_inline_js); ?>
 
             <!-- Add term form -->
             <div class="avl-card" style="margin-top:24px;">
@@ -4006,7 +3963,7 @@ echo esc_html__('Read more', 'your-theme');
                 <?php endforeach; ?>
             </table>
         </div>
-        <?php ob_start(); ?>
+        <?php ob_start(); try { // wporg-advisory-ok: inline script captured for wp_add_inline_script; the finally block below closes the buffer in this method on every path ?>
         jQuery(function($){
             $('.lf-removed-lang-notice').on('click', 'button[data-action]', function(){
                 var $btn = $(this);
@@ -4034,7 +3991,7 @@ echo esc_html__('Read more', 'your-theme');
                 });
             });
         });
-        <?php wp_add_inline_script('lf-admin', ob_get_clean()); ?>
+        <?php } finally { $lf_inline_js = (string) ob_get_clean(); } wp_add_inline_script('lf-admin', $lf_inline_js); ?>
         <?php
     }
 

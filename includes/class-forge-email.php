@@ -31,7 +31,7 @@ class Forge_Email_Template {
             'guardforge'   => ['label' => 'Guard Forge',   'accent' => '#2ABE55', 'subtle' => '#EBFCED', 'on_accent' => '#1A1A2E'],
             'velocityforge'   => ['label' => 'Velocity Forge',   'accent' => '#A2C700', 'subtle' => '#F3FAE5', 'on_accent' => '#1A1A2E'],
             'draftforge' => ['label' => 'Draft Forge', 'accent' => '#0D9296', 'subtle' => '#EDFAFA', 'on_accent' => '#FFFFFF'],
-            'flowforge'    => ['label' => 'Flow Forge',    'accent' => '#DA76BB', 'subtle' => '#FFF3FA', 'on_accent' => '#1A1A2E'],
+            'flowforge'    => ['label' => 'Cascade Forge', 'accent' => '#DA76BB', 'subtle' => '#FFF3FA', 'on_accent' => '#1A1A2E'],
         ];
     }
 

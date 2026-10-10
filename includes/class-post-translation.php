@@ -11,6 +11,7 @@ if (!defined('ABSPATH')) {
 
 // The failure log of the background machine translation: used by the box, the column and the link below.
 require_once __DIR__ . '/class-translation-failures.php';
+require_once __DIR__ . '/class-part-cache.php';
 
 // IDE hints for autoloaded classes
 if (false) {
@@ -568,8 +569,7 @@ class LANGFORGE_Post_Translation {
         // visible (and, before the server fix in ajax_ai_translate_post,
         // actually runnable). The add-on switches the feature off the moment
         // its licence lapses, so the button hides with it.
-        $ai_available = class_exists('LANGFORGE_AI_Client') && LANGFORGE_AI_Client::instance()->is_configured()
-            && LANGFORGE_Pro_Bridge::instance()->is_enabled('ai_translation');
+        $ai_available = self::ai_translation_on();
         $qa_available = class_exists('LANGFORGE_Translation_QA')
             && LANGFORGE_Pro_Bridge::instance()->is_enabled('translation_qa')
             && $ai_available;
@@ -718,6 +718,12 @@ class LANGFORGE_Post_Translation {
                             <?php if ($has_translation): ?>
                                 <?php echo wp_kses_post(self::edit_link_html($translations[$code], esc_html(get_the_title($translations[$code])), ['class' => 'lf-edit-translation', 'title' => get_the_title($translations[$code])])); ?>
                                 <span class="lf-translation-actions">
+                                    <?php
+                                    if ($is_original && isset($failures[$code])) {
+                                        // The draft was kept after a failed machine translation: translate it again from here.
+                                        echo self::retry_ai_button_html($post->ID, $translations[$code], $current_lang, $code, $failures[$code]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every part is escaped in retry_ai_button_html
+                                    }
+                                    ?>
                                     <button type="button" class="lf-unlink-btn" data-post-id="<?php echo esc_attr($post->ID); ?>" data-lang="<?php echo esc_attr($code); ?>" title="<?php esc_attr_e('Unlink', 'langforge'); ?>">×</button>
                                 </span>
                             <?php else: ?>
@@ -766,6 +772,7 @@ class LANGFORGE_Post_Translation {
         .lf-translation-actions{display:inline-flex;gap:4px;align-items:center;flex-shrink:0;justify-self:end;min-width:0;}
         .lf-unlink-btn{background:#f1f5f9;color:#94a3b8;border:none;border-radius:4px;cursor:pointer;padding:0 6px;min-height:22px;line-height:20px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box;transition:all 0.15s;}
         .lf-unlink-btn:hover{background:#fee2e2;color:#dc2626;}
+        .lf-retry-ai-translate{font-size:12px;padding:0 7px;min-height:28px;line-height:26px;white-space:nowrap;}
         /* pin button height via min-height + line-height so bumped admin font-size doesn't bloat these CTAs. Mirrors admin.css rule — both must agree or the later-loaded inline declaration would win. */
         .lf-create-translation,.lf-link-translation{font-size:12px!important;padding:0 7px!important;min-height:28px!important;line-height:26px!important;border-radius:5px!important;border:1px solid #e2e8f0!important;background:#fff!important;color:#0EC49E!important;font-weight:500!important;cursor:pointer;display:inline-flex!important;align-items:center;vertical-align:middle;box-sizing:border-box;white-space:nowrap;transition:all 0.15s!important;}
         .lf-create-translation:hover,.lf-link-translation:hover{background:#F0FDF9!important;border-color:#99F6E0!important;}
@@ -954,6 +961,51 @@ CSS
         return $new_columns;
     }
     
+    /**
+ * Whether the Pro add-on runs AI translation on this site: the AI client is there and configured, and the add-on
+ * reports the feature on (it switches it off the moment its licence lapses, while a key may still be cached).
+ * One answer for the AI button, the retry button and the column.
+ *
+ * @return bool
+ */
+    private static function ai_translation_on() {
+        return class_exists('LANGFORGE_AI_Client') && LANGFORGE_AI_Client::instance()->is_configured()
+            && LANGFORGE_Pro_Bridge::instance()->is_enabled('ai_translation');
+    }
+
+    /**
+ * The "Retry AI translation" button of a language whose draft was kept after a failed machine translation: it is
+ * the button "AI Translate from XX" for that draft (same class, same four data attributes, so the same click
+ * handler, the same AJAX action with its nonce, and the same permissions: edit_post on both posts, checked again
+ * by ajax_ai_translate_post). Nothing without the Pro add-on running AI translation, and nothing for a person
+ * who may not edit both posts (the handler would refuse the request).
+ *
+ * @param int $source_id The source post (the one the failure is recorded on).
+ * @param int $target_id The kept draft.
+ * @param string $source_lang Language of the source.
+ * @param string $target_lang Language of the draft.
+ * @param array $failure Its entry of the failure log (LANGFORGE_Translation_Failures::get).
+ * @param bool $compact True in the posts list: an icon, the words only for screen readers.
+ * @return string The button, every part of it escaped; '' where there is none.
+ */
+    private static function retry_ai_button_html($source_id, $target_id, $source_lang, $target_lang, array $failure, $compact = false) {
+        if (!self::ai_translation_on() || !current_user_can('edit_post', $source_id) || !current_user_can('edit_post', $target_id)) {
+            return '';
+        }
+        $label = __('Retry AI translation', 'langforge');
+        $why   = LANGFORGE_Translation_Failures::reason_text($failure['code']);
+        $title = $compact ? $label . ' — ' . $why : $why;
+
+        return '<button type="button" class="' . ($compact ? 'lf-ai-translate-btn lf-retry-ai-translate lf-col-retry' : 'button button-small lf-ai-translate-btn lf-retry-ai-translate') . '"'
+            . ' data-source="' . esc_attr($source_id) . '" data-target="' . esc_attr($target_id) . '"'
+            . ' data-source-lang="' . esc_attr($source_lang) . '" data-target-lang="' . esc_attr($target_lang) . '"'
+            . ' title="' . esc_attr($title) . '">'
+            . ($compact
+                ? '<span class="dashicons dashicons-update" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html($label) . '</span>'
+                : esc_html($label))
+            . '</button>';
+    }
+
     public function render_language_column($column, $post_id) {
         if ($column !== 'lf_language') {
             return;
@@ -988,14 +1040,18 @@ CSS
                     // A draft kept after a failed machine translation: still a link to it, with the reason on its mark.
                     $title .= ' — ' . LANGFORGE_Translation_Failures::reason_text($failure['code']);
                 }
-                echo wp_kses_post(self::edit_link_html($translations[$code], esc_html(strtoupper($code)) . ($failure ? LANGFORGE_Translation_Failures::mark_html($failure['code']) : ''), [
+                echo wp_kses_post(self::edit_link_html($translations[$code], esc_html(strtoupper($code)) . ($failure ? LANGFORGE_Translation_Failures::mark_html($failure['code'], true) : ''), [
                     'class' => 'lf-col-trans lf-col-trans--exists' . ($failure ? ' lf-col-trans--failed' : ''),
                     'title' => $title,
                 ]));
+                if ($failure) {
+                    // The draft is there and the machine translation of it failed: translate it again from here.
+                    echo self::retry_ai_button_html($post_id, $translations[$code], $lang, $code, $failure, true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every part is escaped in retry_ai_button_html
+                }
             } elseif (isset($failures[$code])) {
                 // Not translated, and it is known why: a mark with the reason, not a link. There is nothing to open;
                 // the create button of the Translations box of the post makes the draft.
-                $why = LANGFORGE_Translation_Failures::reason_text($failures[$code]['code']);
+                $why = LANGFORGE_Translation_Failures::reason_text_without_draft($failures[$code]['code']);
                 echo '<span class="lf-col-trans lf-col-trans--failed" title="' . esc_attr($info['native_name'] . ': ' . $why) . '">' . esc_html(strtoupper($code)) . wp_kses_post(LANGFORGE_Translation_Failures::mark_html($failures[$code]['code'])) . '</span>';
             } else {
                 $nonce = wp_create_nonce('langforge_admin_nonce');
@@ -1767,15 +1823,26 @@ CSS
  * create_translation here, and the copying routines of Lang Forge Pro (bulk
  * actions, the frontend editor).
  *
+ * The failure log of a source page has a meta for each language, and a name that has the language
+ * in it cannot be listed ahead. A routine that copies hands over the meta keys it is about to copy
+ * (array_keys of the source's meta), and the keys of the log among them are added to the list.
+ *
+ * @param string $present_keys The meta keys of the page that is copied, if the caller has them.
  * @return string
  */
-    public static function source_only_meta_keys() {
+    public static function source_only_meta_keys($present_keys = []) {
         $keys = array_merge(
             self::CANONICAL_META_KEYS,
             self::SEOPRESS_REDIRECT_META_KEYS,
-            // The failure log of a source page (one entry per language) and the fingerprint of a queued stub draft.
+            // The failure log of a source page (the old single meta, and the meta of every language that is among the
+            // keys at hand) and the fingerprint of a queued stub draft.
             [LANGFORGE_Translation_Failures::META_KEY, LANGFORGE_Translation_Failures::STUB_META_KEY]
         );
+        foreach ((array) $present_keys as $key) {
+            if (LANGFORGE_Translation_Failures::is_entry_meta_key($key)) {
+                $keys[] = $key;
+            }
+        }
         if (defined('THE_SEO_FRAMEWORK_VERSION') || defined('THE_SEO_FRAMEWORK_PRESENT')) {
             $keys[] = 'redirect';
         }
@@ -1867,7 +1934,7 @@ CSS
         // What belongs to the source page alone (the canonical URL typed in for it, ...). The
         // integrations that copy SEO fields later leave these out too, but this loop runs first
         // and takes everything, so the keys have to be held back here.
-        self::source_only_meta_keys(),
+        self::source_only_meta_keys(array_keys($source_meta)),
         // v9: relationship keys MUST be sourced from
         // LANGFORGE_LearnDash_Mapper::skip_keys_for_generic_copy so the
         // gen-copy paths can't drift from the mapper's contract.
@@ -2211,7 +2278,7 @@ CSS
  * The only signal the plugin records today is the LANGFORGE_BULK_TRANSLATING
  * constant the bulk path defines for the duration of its request. Anything
  * else reports 'unknown' — a guess would be worse than an honest gap,
- * because the consumer (FlowForge) routes on this value. Enriching it is a
+ * because the consumer (Cascade Forge) routes on this value. Enriching it is a
  * one-line change here once the AI / manual paths stamp a marker.
  *
  * @since 2.0.0
@@ -2442,6 +2509,44 @@ CSS
         }
     }
 
+    /** The answer of the handler when the credits ran out: the one the button turns into the checkout offer. */
+    private static function refuse_exhausted_credits($result, $created_id = 0) {
+        if ($created_id) {
+            LANGFORGE_Translation_Failures::flag_created($created_id, LANGFORGE_Translation_Failures::CODE_CREDITS);
+        }
+        $err_data = $result->get_error_data();
+        wp_send_json_error([
+            'message'    => $result->get_error_message(),
+            'error'      => 'credits_exhausted',
+            'remaining'  => $err_data['remaining'] ?? 0,
+            'reset_date' => $err_data['reset_date'] ?? '',
+        ]);
+    }
+
+    /**
+ * Whether a text that went out did not come back translated: an error, something that is not text, or nothing.
+ * A source text that is not there (an empty excerpt) was not sent, and owes nothing.
+ */
+    private static function ai_part_failed($source_text, $result) {
+        if (trim((string) $source_text) === '') {
+            return false;
+        }
+        return is_wp_error($result) || !is_string($result) || trim($result) === '';
+    }
+
+    /** What the person is told when no text came back: the reason of the service if there is one. */
+    private static function ai_failure_message($ai_error) {
+        $detail = is_wp_error($ai_error) ? (string) $ai_error->get_error_message() : '';
+        if ($detail !== '' && stripos($detail, 'daily_limit') !== false) {
+            return __('AI daily translation limit reached. Please try again later or upgrade your plan.', 'langforge');
+        }
+        if ($detail !== '') {
+            /* translators: %s: the underlying AI error message. */
+            return sprintf(__('AI translation failed: %s', 'langforge'), $detail);
+        }
+        return __('AI translation returned no content — nothing was changed. Check your AI credits/limits and try again.', 'langforge');
+    }
+
     public function ajax_ai_translate_post() {
         check_ajax_referer('langforge_admin_nonce', 'nonce');
 
@@ -2495,10 +2600,8 @@ CSS
         }
 
         $translated_count = 0;
-        // remember the first hard AI error (e.g. forge-api
-        // daily_limit_exceeded) so a failed run surfaces a real error instead of
-        // a false "Translated 0 fields successfully".
-        $ai_error = null;
+        // a failed run is never reported as a success: when a text of the page did not come back, the error
+        // below tells why (a limit of the service, a failure) instead of a green "Translated 0 fields successfully".
 
         // The three texts are translated first and written afterwards. A text in which the AI lost or changed a
         // shortcode comes back as the error LANGFORGE_Forge_API::SHORTCODES_LOST, and that refuses the whole
@@ -2506,57 +2609,106 @@ CSS
         // that is not, or a green "Translated 1 fields successfully" about a page whose form or gallery is broken,
         // would be worse than telling the person and leaving the translation as it was.
 
-        // Translate title
-        $title_result = $ai->translate($source->post_title, $source_lang, $target_lang, 'page/post title');
-        if (is_wp_error($title_result) && $title_result->get_error_code() === 'credits_exhausted') {
-            if ($created_id) {
-                LANGFORGE_Translation_Failures::flag_created($created_id, LANGFORGE_Translation_Failures::CODE_CREDITS);
+        // The service charges for every text that works, so a text that came back is kept for an hour
+        // (LANGFORGE_Part_Cache: under the kind of text, the languages, the model and the glossary it was translated
+        // with), and a second try - the Retry button, the AI button again - asks only for what failed. The keys of this
+        // request are dropped when the page is written: a person who translates it again wants a new one.
+        $cache_keys = [];
+        $translate_part = function ($kind, $text, $context) use ($ai, $source_lang, $target_lang, &$cache_keys) {
+            if (trim((string) $text) === '') {
+                return $ai->translate($text, $source_lang, $target_lang, $context);
             }
-            $err_data = $title_result->get_error_data();
-            wp_send_json_error([
-                'message'    => $title_result->get_error_message(),
-                'error'      => 'credits_exhausted',
-                'remaining'  => $err_data['remaining'] ?? 0,
-                'reset_date' => $err_data['reset_date'] ?? '',
-            ]);
+            $glossary = [];
+            if (class_exists('LANGFORGE_Glossary')) {
+                $terms = LANGFORGE_Glossary::instance();
+                if (is_object($terms) && method_exists($terms, 'get_payload_for_translate')) {
+                    $glossary = $terms->get_payload_for_translate($source_lang, $target_lang, $text);
+                }
+            }
+            $model = method_exists($ai, 'current_model') ? $ai->current_model() : '';
+            $key   = LANGFORGE_Part_Cache::key($kind, $source_lang, $target_lang, $text, [$model, $glossary]);
+            $cache_keys[] = $key;
+            $kept = LANGFORGE_Part_Cache::get($key);
+            if (is_string($kept) && trim($kept) !== '') {
+                return $kept;
+            }
+            $translated = $ai->translate($text, $source_lang, $target_lang, $context);
+            if (is_string($translated) && trim($translated) !== '') {
+                LANGFORGE_Part_Cache::put($key, $translated);
+            }
+            return $translated;
+        };
+
+        // Translate title
+        $title_result = $translate_part('title', $source->post_title, 'page/post title');
+        if (is_wp_error($title_result) && $title_result->get_error_code() === 'credits_exhausted') {
+            self::refuse_exhausted_credits($title_result, $created_id);
         }
         self::refuse_lost_shortcodes($title_result, $created_id);
 
+        // A part that went out and did not come back whole (an error, nothing, blanks) ends the request: the page
+        // cannot be written half translated, and the texts after it are not paid for.
+        $broken = self::ai_part_failed($source->post_title, $title_result) ? $title_result : null;
+
         // Translate content
         $content_result = null;
-        if (!empty($source->post_content)) {
-            $content_result = $ai->translate($source->post_content, $source_lang, $target_lang, 'blog post/page content with HTML');
+        if ($broken === null && !empty($source->post_content)) {
+            $content_result = $translate_part('content', $source->post_content, 'blog post/page content with HTML');
+            if (is_wp_error($content_result) && $content_result->get_error_code() === 'credits_exhausted') {
+                self::refuse_exhausted_credits($content_result, $created_id);
+            }
             self::refuse_lost_shortcodes($content_result, $created_id);
+            $broken = self::ai_part_failed($source->post_content, $content_result) ? $content_result : null;
         }
 
         // Translate excerpt
         $excerpt_result = null;
-        if (!empty($source->post_excerpt)) {
-            $excerpt_result = $ai->translate($source->post_excerpt, $source_lang, $target_lang, 'post excerpt/summary');
+        if ($broken === null && !empty($source->post_excerpt)) {
+            $excerpt_result = $translate_part('excerpt', $source->post_excerpt, 'post excerpt/summary');
+            if (is_wp_error($excerpt_result) && $excerpt_result->get_error_code() === 'credits_exhausted') {
+                self::refuse_exhausted_credits($excerpt_result, $created_id);
+            }
             self::refuse_lost_shortcodes($excerpt_result, $created_id);
+            $broken = self::ai_part_failed($source->post_excerpt, $excerpt_result) ? $excerpt_result : null;
+        }
+
+        if ($broken !== null) {
+            // Some of the texts came back and one did not: that is "only part of the post"; nothing came back: the
+            // reason of the service, as before. Either way nothing is written - not the title that did come back,
+            // not the snapshot of the source, and the failure record of the language stays (the Retry button).
+            $came_back = false;
+            foreach ([$title_result, $content_result, $excerpt_result] as $result) {
+                if (is_string($result) && trim($result) !== '') {
+                    $came_back = true;
+                }
+            }
+            if ($came_back) {
+                wp_send_json_error([
+                    'message' => LANGFORGE_Translation_Failures::reason_text(LANGFORGE_Translation_Failures::CODE_PARTIAL),
+                    'error'   => LANGFORGE_Translation_Failures::CODE_PARTIAL,
+                ]);
+            }
+            wp_send_json_error(['message' => self::ai_failure_message($broken)]);
         }
 
         // Nothing was refused: write what came through.
-        if (!is_wp_error($title_result) && !empty($title_result)) {
+        if (is_string($title_result) && trim($title_result) !== '') {
             wp_update_post(['ID' => $target_id, 'post_title' => $title_result]);
             $translated_count++;
-        } elseif (is_wp_error($title_result)) {
-            $ai_error = $ai_error ?: $title_result;
         }
 
-        if ($content_result !== null) {
-            if (!is_wp_error($content_result) && !empty($content_result)) {
-                wp_update_post(['ID' => $target_id, 'post_content' => $content_result]);
-                $translated_count++;
-            } elseif (is_wp_error($content_result)) {
-                $ai_error = $ai_error ?: $content_result;
-            }
+        if (is_string($content_result) && trim($content_result) !== '') {
+            wp_update_post(['ID' => $target_id, 'post_content' => $content_result]);
+            $translated_count++;
         }
 
-        if ($excerpt_result !== null && !is_wp_error($excerpt_result) && !empty($excerpt_result)) {
+        if (is_string($excerpt_result) && trim($excerpt_result) !== '') {
             wp_update_post(['ID' => $target_id, 'post_excerpt' => $excerpt_result]);
             $translated_count++;
         }
+
+        // The three texts are in the page: what was kept for a second try is spent.
+        LANGFORGE_Part_Cache::forget($cache_keys);
 
         // Translate ALL text postmeta in ONE batch API call
         $source_meta = get_post_meta($source_id);
@@ -2569,7 +2721,7 @@ CSS
         // What belongs to the source page alone (the canonical typed in for it, its redirect) is no text to
         // translate either: a relative target such as /page/ passes looks_non_translatable, and the AI would
         // turn it into words of the other language and write them into the translation.
-        $skip_meta = array_merge($skip_meta, self::source_only_meta_keys());
+        $skip_meta = array_merge($skip_meta, self::source_only_meta_keys(array_keys($source_meta)));
 
         $meta_to_translate = [];
         foreach ($source_meta as $key => $values) {
@@ -2661,21 +2813,8 @@ CSS
             LANGFORGE_Translation_Failures::clear($source_id, $target_lang);
         }
 
-        // never report a failed/empty run as success. If nothing was
-        // translated, surface the real reason (e.g. a forge-api limit) so the UI
-        // shows an actionable error instead of a green "Translated 0 fields
-        // successfully" + reload (which looked like the content was wiped).
         if ($translated_count === 0) {
-            $detail = ($ai_error instanceof WP_Error) ? (string) $ai_error->get_error_message() : '';
-            if ($detail !== '' && stripos($detail, 'daily_limit') !== false) {
-                $msg = __('AI daily translation limit reached. Please try again later or upgrade your plan.', 'langforge');
-            } elseif ($detail !== '') {
-                /* translators: %s: the underlying AI error message. */
-                $msg = sprintf(__('AI translation failed: %s', 'langforge'), $detail);
-            } else {
-                $msg = __('AI translation returned no content — nothing was changed. Check your AI credits/limits and try again.', 'langforge');
-            }
-            wp_send_json_error(['message' => $msg]);
+            wp_send_json_error(['message' => self::ai_failure_message(null)]);
         }
 
         if ($created_id) {

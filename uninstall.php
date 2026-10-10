@@ -38,6 +38,28 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 }
 
 
+
+// Who else is on the site — decided once, for the whole network
+
+// The plugin files are the network's, the options and tables are each site's. Whether another Forge
+// product is left is asked once, from the line-up at the moment of deletion
+// (Forge_Suite_Registry::neighbour_on_site); everything below that touches a site's database then
+// runs on every site of the network (Forge_Queue::for_each_site; a single call on a site without a
+// network). Plugin classes are not loaded while this file runs, so the registry and the queue class
+// are loaded from this plugin's own folder unless a sibling already did. No registry, an older copy
+// without the method (a sibling loaded it, so a neighbour is still here), no plugin API, a registry
+// that names nobody else: the answer is not false, and the suite's state stays, the harmless answer.
+if (!class_exists('Forge_Suite_Registry') && is_readable(__DIR__ . '/includes/class-forge-suite-registry.php')) {
+    require_once __DIR__ . '/includes/class-forge-suite-registry.php';
+}
+if (!class_exists('Forge_Queue') && is_readable(__DIR__ . '/includes/class-forge-queue.php')) {
+    require_once __DIR__ . '/includes/class-forge-queue.php';
+}
+$langforge_alone = method_exists('Forge_Suite_Registry', 'neighbour_on_site') // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- LANGFORGE_ established prefix
+    && false === Forge_Suite_Registry::neighbour_on_site('langforge');
+
+$langforge_uninstall_site = function () use ($langforge_alone) {
+
 // 0. ALWAYS: credential material, whatever the operator's data preference.
 
 // langforge_license_data holds the licence key and the encrypted per-site
@@ -52,52 +74,38 @@ foreach (['langforge_license_data', 'lf_license_data'] as $langforge_credential)
 }
 
 
-// Shared site state — the binding goes only when this was the last Forge product
+// Cron events of this plugin, on every site of the network
 
-// 'forge_account_binding' (the one Avakode account this site is bound to) and
-// 'forge_license_last_pro_at' (the Pro-confirmation stamp every Forge plugin
-// reads and re-sets) belong to the whole suite, not to Lang Forge. The stamp
-// goes every time, as in Forge_Wporg_Disabled_Connect::disconnect_product: a neighbour that
-// still holds a licence re-sets it on its next check, and one that does not
-// must not inherit up to a day of grace from this one. The binding goes only
-// when no other Forge product is left on the site, Free or add-on, active or
-// not: Forge_Suite_Registry::neighbour_on_site answers that for every Forge
-// plugin, from the line-up at the moment of deletion. Plugin classes are not
-// loaded while this file runs, so the registry is loaded from this plugin's
-// own folder unless a sibling already did. No registry, an older copy without
-// the method (a sibling loaded it, so a neighbour is still here), no plugin
-// API: the binding stays — the harmless answer. Above the keep-data gate: that
-// preference is about this product's content, not the suite's state.
-if (!class_exists('Forge_Suite_Registry') && is_readable(__DIR__ . '/includes/class-forge-suite-registry.php')) {
-    require_once __DIR__ . '/includes/class-forge-suite-registry.php';
-}
-$langforge_alone = method_exists('Forge_Suite_Registry', 'neighbour_on_site') // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- LANGFORGE_ established prefix
-    && false === Forge_Suite_Registry::neighbour_on_site('langforge');
-delete_option('forge_license_last_pro_at');
-if ($langforge_alone) {
-    delete_option('forge_account_binding');
-    // The suite's hourly telemetry flush (every package that ships Forge_Telemetry
-    // schedules it) goes with the binding: only the last product clears it.
-    wp_clear_scheduled_hook('forge_telemetry_flush');
+// The machine-translation queue is one-shot events, one per draft, scheduled with the post ids as arguments.
+// Deactivation clears them on the site it runs on only (a network deactivation, or a plugin
+// deleted after the hooks were lost, leaves the rest), so uninstall.php takes them from each
+// site itself. wp_unschedule_hook takes every event of a hook, with arguments or without.
+foreach ([
+    'langforge_cron_translate_post',
+] as $langforge_hook) {
+    wp_unschedule_hook($langforge_hook);
 }
 
-// Above the opt-in gate on purpose: that preference is about keeping THIS
-// product's content, and the helper only acts when no Forge product is left
-// to own the rows — below the gate, a site that kept its data would keep two
-// recurring cron events with no code behind them for good.
 
-// Shared Forge queue — removed only when this was the last Forge product here
+// Shared site state — the Pro stamp always, the rest only when this was the last Forge product
 
-// The queue is the whole suite's, so the shared helper that owns it decides:
-// it counts the Forge products still on this site and leaves everything —
-// table, cron hooks, DB version — standing for the first neighbour it finds.
-// A sibling may already have loaded an older copy of the class that predates
-// the helper, and that is itself a neighbour still here.
-if ( ! class_exists( 'Forge_Queue' ) ) {
-    require_once __DIR__ . '/includes/class-forge-queue.php';
-}
-if ( method_exists( 'Forge_Queue', 'uninstall_shared_queue' ) ) {
-    Forge_Queue::uninstall_shared_queue( 'langforge' );
+// 'forge_license_last_pro_at' (the Pro-confirmation stamp every Forge plugin reads and re-sets) goes
+// every time: a neighbour that still holds a licence re-sets it on its next check, and one that
+// does not must not inherit up to a day of grace from this one. Everything else the suite keeps on
+// the site (the account binding, the Connect errors, the statistics options, the queue table and
+// its events, the credits and updater caches) belongs to the whole suite and goes only with the last
+// Forge product; while one is left, this product takes just its own entry in the Connect error
+// list. The exact list, and the rule, are Forge_Queue::settle_site_on_uninstall's. Above the
+// keep-data gate: that preference is about this product's content, not the suite's state. A
+// sibling's older copy of the class has no such method: then only the stamp goes, and the queue is
+// left to its own helper, as before.
+if (method_exists('Forge_Queue', 'settle_site_on_uninstall')) {
+    Forge_Queue::settle_site_on_uninstall('langforge', $langforge_alone);
+} else {
+    delete_option('forge_license_last_pro_at');
+    if (method_exists('Forge_Queue', 'uninstall_shared_queue')) {
+        Forge_Queue::uninstall_shared_queue('langforge');
+    }
 }
 
 // Honor opt-out: constant takes precedence (ops-friendly), then option.
@@ -228,3 +236,19 @@ delete_metadata('user', 0, 'lf_upgrade_notice_dismissed', '', true); // $delete_
 
 // Flush cache so admin UI doesn't show stale data after Reinstall.
 wp_cache_flush();
+
+};
+
+// Every site of the network (one call on a single site); a sibling's older Forge_Queue cannot walk
+// the network, and then only the current site is settled, as before.
+if (method_exists('Forge_Queue', 'for_each_site')) {
+    Forge_Queue::for_each_site($langforge_uninstall_site);
+} else {
+    $langforge_uninstall_site(0);
+}
+
+// Network-wide, once: the updater's site transients, licence rows kept for the network and the
+// suite's user meta (one table for all sites). Only the last Forge product removes them.
+if (method_exists('Forge_Queue', 'settle_network_on_uninstall')) {
+    Forge_Queue::settle_network_on_uninstall($langforge_alone);
+}

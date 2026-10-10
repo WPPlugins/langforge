@@ -215,37 +215,6 @@ class LANGFORGE_Glossary {
         return $found;
     }
 
-    /**
- * Build a forge-api-compatible glossary payload for a translate request.
- *
- * Worker /ai/process expects `[{source: string, target: string}]`
- * (validation.ts:86). LANGFORGE_Glossary stores rows with `source_term` /
- * `translated_term` plus `do_not_translate` / `case_sensitive` flags
- * — the worker doesn't read those flags, so we encode the user's
- * intent into the {source, target} pair we send:
- *
- * - do_not_translate=1 → target == source_term (instructs the
- * LLM to keep the term verbatim during generation)
- * - regular row → target == translated_term (instructs
- * the LLM to use the user's preferred translation)
- * - row with empty translated_term → skipped (not actionable)
- *
- * If `$text` is non-empty we only send terms that actually appear in
- * the source segment (worker prompts include each term as a
- * `"…" → "…"` line, so unbounded growth = wasted prompt tokens for
- * a 200-term glossary used to translate one sentence).
- *
- * Returns when:
- * - lang pair has no terms,
- * - $text is supplied and contains none of the terms.
- *
- * @param string $source_lang Source BCP-47 lang code.
- * @param string $target_lang Target BCP-47 lang code.
- * @param string $text Optional text — if provided, filters to
- * terms appearing in the text. Pass '' to
- * get every term for the lang pair.
- * @return array<int, array{source: string, target: string}>
- */
     public function get_payload_for_translate($source_lang, $target_lang, $text = '') {
         if (empty($source_lang) || empty($target_lang) || $source_lang === $target_lang) {
             return [];

@@ -443,6 +443,180 @@ class Forge_Queue {
         return true;
     }
 
+    // ─── Uninstall: everything the suite keeps on a site ────
+
+    /** The eight Forge products: their licence rows, updater caches and Pro-tip snoozes carry the slug. */
+    const SUITE_PRODUCTS = ['langforge', 'rankforge', 'formforge', 'fieldforge', 'guardforge', 'flowforge', 'velocityforge', 'draftforge'];
+
+    /**
+ * What the suite's shared classes write into a site's database, by exact
+ * name (never a `forge_%` pattern: other plugins use that prefix too), in
+ * two groups by who writes it. 'addon' is the Pro add-ons' classes: the
+ * account binding, the Pro stamp and the Connect error list (Forge_Wporg_Disabled_Connect),
+ * the seven statistics options with their hourly event (Forge_Telemetry), the
+ * credits widget's caches. 'free' is the Free plugins' classes: the
+ * ever-connected flag, the health history and the feedback timestamp (the
+ * dashboard and feedback widget), the queue version, table and events (this
+ * class), the deactivation lock, the feedback and Pro-tip user meta. A new
+ * option, transient, event or meta key in a shared class goes on this list,
+ * or it outlives the last Forge plugin.
+ *
+ * 'prefixes' are the transients whose name goes on with a product slug or a
+ * user id (`forge_credits_<slug>_<user>`, `forge_deact_lock_<user>`): the
+ * only names removed by prefix, and the prefixes are whole words.
+ */
+    const SUITE_KEYS = [
+        'addon' => [
+            'options'    => [
+                'forge_account_binding',
+                'forge_license_last_pro_at',
+                'forge_connect_sync_errors',
+                'forge_telemetry_queue',
+                'forge_telemetry_consent',
+                'forge_telemetry_error_context',
+                'forge_install_id',
+                'forge_telemetry_notice_dismissed',
+                'forge_telemetry_last_heartbeat',
+                'forge_telemetry_dedup',
+            ],
+            'cron'       => ['forge_telemetry_flush'],
+            'transients' => ['forge_credits_pricing'],
+            'prefixes'   => ['forge_credits_'],
+            'user_meta'  => [],
+        ],
+        'free' => [
+            'options'    => [
+                'forge_user_ever_connected',
+                'forge_suite_health_history',
+                'forge_feedback_first_seen',
+                'forge_queue_db_version',
+            ],
+            'cron'       => ['forge_queue_process', 'forge_queue_cleanup'],
+            'transients' => [],
+            'prefixes'   => ['forge_deact_lock_'],
+            'user_meta'  => ['forge_feedback_dismissed_until', 'forge_feedback_submitted_at'],
+        ],
+    ];
+
+    /**
+ * Run $task on every site of the network, or once on a single site.
+ *
+ * The plugin files are the network's, the options are each site's. Each site
+ * is switched to and restored in a try/finally, so one that throws cannot
+ * leave the next one under the wrong prefix. The task gets the site id (0 =
+ * a single site, no switch).
+ *
+ * @param callable $task function (int $site_id): void
+ */
+    public static function for_each_site($task) {
+        $sites = (function_exists('is_multisite') && is_multisite() && function_exists('get_sites'))
+            ? (array) get_sites(['fields' => 'ids', 'number' => 0])
+            : [];
+        foreach ($sites ?: [0] as $site) {
+            if ($site) switch_to_blog((int) $site);
+            try {
+                $task((int) $site);
+            } finally {
+                if ($site) restore_current_blog();
+            }
+        }
+    }
+
+    /**
+ * What a product's uninstall.php settles on the CURRENT site (call it from
+ * inside for_each_site).
+ *
+ * The Pro stamp always goes: a neighbour that still holds a licence re-sets
+ * it on its next check, one that does not must not inherit up to a day of
+ * grace. When another Forge product is still here ($alone false) the rest
+ * is that product's and stays, except this product's own entry in the
+ * Connect error list (an emptied list goes). When this is the last one
+ * ($alone true) everything in SUITE_KEYS goes, every product's licence row
+ * (the dashboard writes them for products that are not installed too) and,
+ * for the Free group, the queue table.
+ *
+ * @param string $slug Registry slug of the product being uninstalled.
+ * @param bool $alone Whether Forge_Suite_Registry::neighbour_on_site said false.
+ * @param bool $with_free False for a Pro add-on whose own Free plugin is still
+ * installed: the Free group is that plugin's and stays.
+ */
+    public static function settle_site_on_uninstall($slug, $alone, $with_free = true) {
+        if (!defined('WP_UNINSTALL_PLUGIN')) return;
+
+        delete_option('forge_license_last_pro_at');
+
+        if (!$alone) {
+            $errors = get_option('forge_connect_sync_errors', []);
+            if (is_array($errors) && isset($errors[$slug])) {
+                unset($errors[$slug]);
+                if ($errors) {
+                    update_option('forge_connect_sync_errors', $errors, false);
+                } else {
+                    delete_option('forge_connect_sync_errors');
+                }
+            }
+            return;
+        }
+
+        global $wpdb;
+        foreach (self::uninstall_groups($with_free) as $group) {
+            foreach ($group['options'] as $option) {
+                delete_option($option);
+            }
+            foreach ($group['cron'] as $hook) {
+                wp_clear_scheduled_hook($hook);
+            }
+            foreach ($group['transients'] as $transient) {
+                delete_transient($transient);
+            }
+            foreach ($group['prefixes'] as $prefix) {
+                $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- uninstall: one prepared DELETE of the suite's own transients, whose names end in a slug or a user id, by whole-word prefix through esc_like
+                    $wpdb->prepare(
+                        "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+                        '_transient_' . $wpdb->esc_like($prefix) . '%',
+                        '_transient_timeout_' . $wpdb->esc_like($prefix) . '%'
+                    )
+                );
+            }
+        }
+        foreach (self::SUITE_PRODUCTS as $product) {
+            delete_option($product . '_license_data');
+        }
+        // The table, and the same events and version again, behind the registry's own check.
+        if ($with_free) {
+            self::uninstall_shared_queue($slug);
+        }
+    }
+
+    /**
+ * What a product's uninstall.php settles once for the whole network: the
+ * updater's site transients, the licence rows a network may hold, and the
+ * suite's user meta (one table for all sites). Only the last product does.
+ *
+ * @param bool $alone Whether Forge_Suite_Registry::neighbour_on_site said false.
+ * @param bool $with_free See settle_site_on_uninstall.
+ */
+    public static function settle_network_on_uninstall($alone, $with_free = true) {
+        if (!defined('WP_UNINSTALL_PLUGIN') || !$alone) return;
+
+        foreach (self::SUITE_PRODUCTS as $product) {
+            delete_site_transient('forge_updater_' . $product);
+            delete_site_option($product . '_license_data');
+        }
+        if (!$with_free) return;
+        foreach (self::SUITE_PRODUCTS as $product) {
+            delete_metadata('user', 0, 'forge_pro_tip_dismissed_until_' . $product, '', true);
+        }
+        foreach (self::SUITE_KEYS['free']['user_meta'] as $meta_key) {
+            delete_metadata('user', 0, $meta_key, '', true);
+        }
+    }
+
+    /** @return array the SUITE_KEYS groups a product removes. */
+    private static function uninstall_groups($with_free) {
+        return $with_free ? array_values(self::SUITE_KEYS) : [self::SUITE_KEYS['addon']];
+    }
+
     // ─── Database ───────────────────────────────────────────
 
     private function maybe_create_table() {

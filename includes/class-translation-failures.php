@@ -7,8 +7,19 @@
  * failure is kept on the SOURCE post, one entry per language, until a translation of that language
  * appears (it is then created or linked) or somebody presses "Dismiss".
  *
- * _langforge_translate_failures (post meta of the source)
- * [ 'de' => ['code' => 'credits_exhausted'|'shortcodes_lost'|'temporary_error', 'text' => '...', 'time' => 1790000000], ... ]
+ * Why one meta for each language: the jobs of two languages of the same post run at the same time (WP-Cron
+ * starts several requests). When all the languages were one array, a job read the whole array and wrote it
+ * back whole, and of two jobs that overlapped the later write took away the entry the earlier one had made.
+ * Now a job writes only the meta of its own language and reads nothing of the others, so there is nothing
+ * to take away. The old single meta (the form of the versions before) is still read, so that the failures
+ * users already have are not lost: get adds its entries to the entries of the languages (the newer meta of
+ * a language wins), and the first record or clear on a post moves them into metas of their own
+ * (migrate_old_meta, which never replaces an entry that is already there) and removes the old meta.
+ *
+ * _langforge_translate_failure_<lang> (post meta of the source; one meta for each language)
+ * ['code' => 'credits_exhausted'|'shortcodes_lost'|'temporary_error', 'text' => '...', 'time' => 1790000000]
+ * _langforge_translate_failures (post meta of the source; the old form, read and moved, never written)
+ * [ 'de' => [the entry above], ... ]
  * _langforge_stub_fingerprint (post meta of a queued draft)
  * md5 of what the draft looked like when it was queued; see is_untouched_stub.
  *
@@ -45,8 +56,14 @@ if (!defined('ABSPATH')) {
 
 class LANGFORGE_Translation_Failures {
 
-    /** Post meta of the source post: the entries, language => entry. */
+    /**
+ * Post meta of the source post in the form of the versions before the meta of a language: all the entries,
+ * language => entry. It is still read, and moved by migrate_old_meta; nothing writes it any more.
+ */
     const META_KEY = '_langforge_translate_failures';
+
+    /** Post meta of the source post: the entry of ONE language, under this prefix and the language code. */
+    const LANG_META_PREFIX = '_langforge_translate_failure_';
 
     /** Post meta of a queued draft: its fingerprint at the moment it was queued. */
     const STUB_META_KEY = '_langforge_stub_fingerprint';
@@ -54,9 +71,13 @@ class LANGFORGE_Translation_Failures {
     const CODE_CREDITS    = 'credits_exhausted';
     const CODE_SHORTCODES = 'shortcodes_lost';
     const CODE_TEMPORARY  = 'temporary_error';
+    const CODE_PARTIAL    = 'partial_answer';
 
     /** The error code of the translation client that says a shortcode was lost (LANGFORGE_Forge_API::SHORTCODES_LOST). */
     const SHORTCODES_ERROR = 'langforge_ai_shortcodes_lost';
+
+    /** The error code of the translation client that says a part of the post did not come back translated (LANGFORGE_Forge_API::PARTIAL_ANSWER). */
+    const PARTIAL_ERROR = 'langforge_ai_partial';
 
     /** admin-post.php action of the "Dismiss" button. */
     const DISMISS_ACTION = 'langforge_dismiss_translate_failures';
@@ -115,11 +136,11 @@ class LANGFORGE_Translation_Failures {
  * recognised by the error code of the client (or by its own code), and by nothing in its words.
  *
  * @param \WP_Error|string $error An error, or a code.
- * @return string CODE_CREDITS, CODE_SHORTCODES or CODE_TEMPORARY.
+ * @return string CODE_CREDITS, CODE_SHORTCODES, CODE_PARTIAL or CODE_TEMPORARY.
  */
     public static function classify($error) {
         if (is_string($error)) {
-            if ($error === self::CODE_CREDITS || $error === self::CODE_SHORTCODES) {
+            if ($error === self::CODE_CREDITS || $error === self::CODE_SHORTCODES || $error === self::CODE_PARTIAL) {
                 return $error;
             }
             return self::CODE_TEMPORARY;
@@ -138,6 +159,9 @@ class LANGFORGE_Translation_Failures {
             }
             if ((string) $error->get_error_code() === self::SHORTCODES_ERROR) {
                 return self::CODE_SHORTCODES;
+            }
+            if ((string) $error->get_error_code() === self::PARTIAL_ERROR) {
+                return self::CODE_PARTIAL;
             }
         }
         return self::CODE_TEMPORARY;
@@ -160,14 +184,58 @@ class LANGFORGE_Translation_Failures {
             // say "edit it".
             return __('The AI changed or dropped a shortcode while translating, so the translation was not saved. Try again, or translate this post by hand.', 'langforge');
         }
+        if ($code === self::CODE_PARTIAL) {
+            // Same words as the error of the client: a part of the post (title, excerpt or a piece of the text)
+            // did not come back translated, nothing was saved, and a second try is the way on.
+            return __('The AI translated only part of this post, so the translation was not saved. Try again.', 'langforge');
+        }
         // What a person presses to get the translation: "+ Create" in the Translations box of the post makes
         // the draft (a copy of the source), and the AI button of that draft translates it.
         return __('Translation failed. Press + Create, then AI Translate.', 'langforge');
     }
 
     /**
+ * The reason as it is told where the language has no draft yet (the note next to "+ Create", the mark in the
+ * list of posts, a row of the notice of a language that has none): there is nothing to "try again" there, the way on is to create the draft and press its AI
+ * button, which is what the general text says (and exists in every language). Only the "partial" failure
+ * differs; the others already say what to do.
+ *
+ * @param string $code CODE_CREDITS, CODE_SHORTCODES, CODE_PARTIAL or anything else.
+ * @return string
+ */
+    public static function reason_text_without_draft($code) {
+        return self::reason_text($code === self::CODE_PARTIAL ? '' : $code);
+    }
+
+    /**
+ * The name of the meta that holds the entry of one language.
+ *
+ * @param string $lang A language code: letters, digits, "-" and "_", up to 32 of them.
+ * @return string The meta key, or '' when the code cannot be part of one.
+ */
+    public static function lang_meta_key($lang) {
+        $lang = (string) $lang;
+        return preg_match('/\A[A-Za-z0-9_-]{1,32}\z/', $lang) ? self::LANG_META_PREFIX . $lang : '';
+    }
+
+    /**
+ * Whether a post meta key is where a failure entry is kept (the old single meta, or the meta of a language):
+ * what is the source's own and is not copied into its translations.
+ *
+ * @param string $key A meta key.
+ * @return bool
+ */
+    public static function is_entry_meta_key($key) {
+        if (!is_string($key)) {
+            return false;
+        }
+        return $key === self::META_KEY
+            || (strpos($key, self::LANG_META_PREFIX) === 0 && self::lang_meta_key(substr($key, strlen(self::LANG_META_PREFIX))) !== '');
+    }
+
+    /**
  * Write down that the translation of $source_id into $lang failed. The same language failing
- * again replaces its entry; the entries of the other languages are left as they are.
+ * again replaces its entry; the entries of the other languages are neither read nor written.
  *
  * @param int $source_id The source post.
  * @param string $lang The target language.
@@ -177,18 +245,19 @@ class LANGFORGE_Translation_Failures {
     public static function record($source_id, $lang, $error) {
         $source_id = (int) $source_id;
         $lang      = (string) $lang;
-        if ($source_id <= 0 || $lang === '') {
+        $meta_key  = self::lang_meta_key($lang);
+        if ($source_id <= 0 || $meta_key === '') {
             return false;
         }
 
-        $code        = self::classify($error);
-        $entries     = self::get($source_id);
-        $entries[$lang] = [
+        $code = self::classify($error);
+        // The entry of this language is written first: what the old meta says of it is older than this failure.
+        update_post_meta($source_id, $meta_key, [
             'code' => $code,
             'text' => self::reason_text($code),
             'time' => time(),
-        ];
-        update_post_meta($source_id, self::META_KEY, $entries);
+        ]);
+        self::migrate_old_meta($source_id);
 
         return true;
     }
@@ -197,59 +266,130 @@ class LANGFORGE_Translation_Failures {
  * The entries of a source post, language => ['code', 'text', 'time']. Whatever is not a
  * well-formed entry is left out; a code nobody knows reads as a temporary error.
  *
+ * The old single meta is read too (the entries of the versions before are not lost); when both have an
+ * entry for a language, the meta of the language is the newer one.
+ *
  * @param int $source_id The source post.
  * @return array<string,array{code:string,text:string,time:int}>
  */
     public static function get($source_id) {
-        $raw = get_post_meta((int) $source_id, self::META_KEY, true);
-        if (!is_array($raw)) {
-            return [];
-        }
+        $source_id = (int) $source_id;
 
         $entries = [];
-        foreach ($raw as $lang => $entry) {
-            if (!is_string($lang) || $lang === '' || !is_array($entry)) {
-                continue;
+        $old     = get_post_meta($source_id, self::META_KEY, true);
+        if (is_array($old)) {
+            foreach ($old as $lang => $entry) {
+                $clean = is_string($lang) && $lang !== '' ? self::well_formed($entry) : null;
+                if ($clean !== null) {
+                    $entries[$lang] = $clean;
+                }
             }
-            $entries[$lang] = [
-                'code' => (isset($entry['code']) && in_array($entry['code'], [self::CODE_CREDITS, self::CODE_SHORTCODES], true)) ? $entry['code'] : self::CODE_TEMPORARY,
-                'text' => isset($entry['text']) ? (string) $entry['text'] : '',
-                'time' => isset($entry['time']) ? (int) $entry['time'] : 0,
-            ];
+        }
+        foreach (self::language_meta_keys($source_id) as $lang => $meta_key) {
+            $clean = self::well_formed(get_post_meta($source_id, $meta_key, true));
+            if ($clean !== null) {
+                $entries[$lang] = $clean;
+            }
         }
         return $entries;
     }
 
     /**
- * Remove the entry of one language (its translation has appeared). The last entry takes the
- * meta with it. Nothing is written when there is no such entry.
+ * An entry as the screens may read it, or null when it is not one.
+ *
+ * @param mixed $entry What a meta holds.
+ * @return array{code:string,text:string,time:int}|null
+ */
+    private static function well_formed($entry) {
+        if (!is_array($entry)) {
+            return null;
+        }
+        return [
+            'code' => (isset($entry['code']) && in_array($entry['code'], [self::CODE_CREDITS, self::CODE_SHORTCODES, self::CODE_PARTIAL], true)) ? $entry['code'] : self::CODE_TEMPORARY,
+            'text' => isset($entry['text']) ? (string) $entry['text'] : '',
+            'time' => isset($entry['time']) ? (int) $entry['time'] : 0,
+        ];
+    }
+
+    /**
+ * The metas of the languages that a post has: language code => meta key. Read from the metas of the
+ * post that are in memory anyway (WordPress loads them all at the first read).
+ *
+ * @param int $source_id The source post.
+ * @return array<string,string>
+ */
+    private static function language_meta_keys($source_id) {
+        $found = [];
+        foreach (array_keys((array) get_post_meta((int) $source_id)) as $key) {
+            if (!is_string($key) || strpos($key, self::LANG_META_PREFIX) !== 0) {
+                continue;
+            }
+            $lang = substr($key, strlen(self::LANG_META_PREFIX));
+            if (self::lang_meta_key($lang) !== '') {
+                $found[$lang] = $key;
+            }
+        }
+        return $found;
+    }
+
+    /**
+ * Move the entries of the old single meta into the metas of their languages, and remove it. An entry
+ * is added only for a language that has no meta yet (add_post_meta with $unique), so that what a job
+ * wrote after the old meta was made is never replaced by it. Nothing is written when there is no old meta.
+ *
+ * @param int $source_id The source post.
+ * @return bool Whether there was an old meta.
+ */
+    private static function migrate_old_meta($source_id) {
+        $old = get_post_meta((int) $source_id, self::META_KEY, true);
+        if ($old === '' || $old === false || $old === null) {
+            return false;
+        }
+        if (is_array($old)) {
+            foreach ($old as $lang => $entry) {
+                $meta_key = is_string($lang) ? self::lang_meta_key($lang) : '';
+                $clean    = self::well_formed($entry);
+                if ($meta_key !== '' && $clean !== null) {
+                    add_post_meta((int) $source_id, $meta_key, $clean, true);
+                }
+            }
+        }
+        delete_post_meta((int) $source_id, self::META_KEY);
+        return true;
+    }
+
+    /**
+ * Remove the entry of one language (its translation has appeared). Only the meta of this language goes;
+ * nothing is written when there is no such entry. An old single meta, if the post still has one, is moved
+ * first (migrate_old_meta), so that the language does not come back from it.
  *
  * @param int $source_id The source post.
  * @param string $lang The language.
  */
     public static function clear($source_id, $lang) {
         $source_id = (int) $source_id;
-        $lang      = (string) $lang;
-        $entries   = self::get($source_id);
-        if ($source_id <= 0 || !isset($entries[$lang])) {
+        $meta_key  = self::lang_meta_key((string) $lang);
+        if ($source_id <= 0 || $meta_key === '') {
             return;
         }
 
-        unset($entries[$lang]);
-        if ($entries) {
-            update_post_meta($source_id, self::META_KEY, $entries);
-        } else {
-            delete_post_meta($source_id, self::META_KEY);
+        self::migrate_old_meta($source_id);
+        if (get_post_meta($source_id, $meta_key, true) !== '') {
+            delete_post_meta($source_id, $meta_key);
         }
     }
 
     /**
- * Remove every entry of one source post.
+ * Remove every entry of one source post: the old single meta and the meta of every language.
  *
  * @param int $source_id The source post.
  */
     public static function clear_all($source_id) {
-        delete_post_meta((int) $source_id, self::META_KEY);
+        $source_id = (int) $source_id;
+        delete_post_meta($source_id, self::META_KEY);
+        foreach (self::language_meta_keys($source_id) as $meta_key) {
+            delete_post_meta($source_id, $meta_key);
+        }
     }
 
     /**
@@ -443,11 +583,16 @@ class LANGFORGE_Translation_Failures {
  * The mark of the Language column: the "!", and the reason as text a screen reader reads (the
  * title of the mark is not read, and the "!" is hidden from it).
  *
+ * It is printed at a language without a draft (nothing to try again: create the draft, then its AI button) and
+ * on the link of a draft that was kept, next to its Retry button, where "Try again" is true.
+ *
  * @param string $code The code of an entry.
+ * @param bool $has_draft Whether the language has a draft (a translation post) now.
  * @return string HTML, escaped.
  */
-    public static function mark_html($code) {
-        return self::MARK_HTML . '<span class="screen-reader-text">' . esc_html(self::reason_text($code)) . '</span>';
+    public static function mark_html($code, $has_draft = false) {
+        $text = $has_draft ? self::reason_text($code) : self::reason_text_without_draft($code);
+        return self::MARK_HTML . '<span class="screen-reader-text">' . esc_html($text) . '</span>';
     }
 
     /**
@@ -457,7 +602,7 @@ class LANGFORGE_Translation_Failures {
  * @return string HTML, escaped.
  */
     public static function note_html($entry) {
-        $text = self::reason_text(isset($entry['code']) ? $entry['code'] : '');
+        $text = self::reason_text_without_draft(isset($entry['code']) ? $entry['code'] : '');
         return '<span class="lf-failure-note">' . esc_html($text) . '</span>';
     }
 
@@ -482,6 +627,7 @@ class LANGFORGE_Translation_Failures {
 
         $shown   = array_slice($items, 0, self::NOTICE_LIMIT);
         $more    = count($items) - count($shown);
+        $drafts  = self::languages_with_a_draft($shown);
         $credits = false;
         foreach ($items as $item) {
             if ($item['code'] === self::CODE_CREDITS) {
@@ -498,9 +644,14 @@ class LANGFORGE_Translation_Failures {
             if ($scope === 0 && class_exists('LANGFORGE_Post_Translation')) {
                 $title = LANGFORGE_Post_Translation::edit_link_html($item['post_id'], $title);
             }
+            $reason = $item['reason'];
+            if ($item['code'] === self::CODE_PARTIAL && !isset($drafts[$item['post_id'] . ':' . $item['lang']])) {
+                // No draft to retry: "Try again" would send a person to a button that is not there.
+                $reason = self::reason_text_without_draft($item['code']);
+            }
             echo '<li class="langforge-translate-failures__item">'
                 . wp_kses_post($title)
-                . ' (' . esc_html($item['language']) . ') &mdash; ' . esc_html($item['reason'])
+                . ' (' . esc_html($item['language']) . ') &mdash; ' . esc_html($reason)
                 . '</li>';
         }
         if ($more > 0) {
@@ -529,6 +680,38 @@ class LANGFORGE_Translation_Failures {
         echo '</form>';
         echo '</div>';
         echo '</div>';
+    }
+
+    /**
+ * Which of the rows of the notice that failed with a partial answer have a draft now ("Try again" is true of a
+ * draft, the way on for a language without one is to create it). Only those rows are asked about, and the posts
+ * of all of them in one query (the translations of a set of posts are loaded together); a list with no partial
+ * answer in it asks nothing.
+ *
+ * @param array<int,array{post_id:int,lang:string,code:string}> $items Rows of the notice.
+ * @return array<string,true> "post:lang" => true for the rows that have a draft.
+ */
+    private static function languages_with_a_draft($items) {
+        $post_ids = [];
+        foreach ($items as $item) {
+            if ($item['code'] === self::CODE_PARTIAL) {
+                $post_ids[(int) $item['post_id']] = (int) $item['post_id'];
+            }
+        }
+        if (!$post_ids || !class_exists('LANGFORGE_Post_Translation')) {
+            return [];
+        }
+
+        $translator = LANGFORGE_Post_Translation::instance();
+        $translator->preload_translations(array_values($post_ids));
+
+        $drafts = [];
+        foreach ($items as $item) {
+            if ($item['code'] === self::CODE_PARTIAL && isset($translator->get_translations($item['post_id'])[$item['lang']])) {
+                $drafts[$item['post_id'] . ':' . $item['lang']] = true;
+            }
+        }
+        return $drafts;
     }
 
     /**
@@ -751,8 +934,14 @@ class LANGFORGE_Translation_Failures {
         $ids = get_posts([
             'post_type'        => $types,
             'post_status'      => 'any',
-            'meta_key'         => self::META_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one key, only on a screen of Lang Forge.
-            'meta_compare'     => 'EXISTS',
+            // The meta of any language, or the old single meta: one clause (one join), so that a post that has both is
+            // found once. The pattern is the two forms and nothing near them (is_entry_meta_key).
+            'meta_query'       => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- one key pattern, only on a screen of Lang Forge.
+                [
+                    'key'         => '^' . self::META_KEY . '$|^' . self::LANG_META_PREFIX . '.+$',
+                    'compare_key' => 'REGEXP',
+                ],
+            ],
             'fields'           => 'ids',
             'posts_per_page'   => self::SCAN_LIMIT,
             'orderby'          => 'ID',

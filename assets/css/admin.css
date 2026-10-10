@@ -2495,6 +2495,24 @@ a.lf-col-trans.lf-col-trans--failed:hover {
     margin-left: 2px;
     font-weight: 700;
 }
+/* A request is out: the AI button takes no second click. The metabox has this inline; the list of posts has not. */
+.lf-ai-translate-btn.loading {
+    opacity: 0.5;
+    pointer-events: none;
+}
+/* The retry button beside the kept draft of a failed machine translation: the AI button, as an icon. */
+.lf-col-retry {
+    vertical-align: middle;
+    padding: 0 4px;
+    min-height: 20px;
+    line-height: 18px;
+}
+.lf-col-retry .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    line-height: 18px;
+}
 .langforge-translate-failures__list {
     margin: 0.4em 0 0.8em 1.4em;
     list-style: disc;
