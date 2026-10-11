@@ -5,7 +5,7 @@ Tags: multilingual, translation, language switcher, hreflang, woocommerce
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -157,6 +157,11 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 == Changelog ==
 
+= 1.2.3 =
+* The "Link" button next to a translation now refuses a post that is the original itself, that does not exist, that is of another type (a page for a post, for example) or that is in the Trash, and it says why. Before, it accepted the original itself, a post of another type and a post in the Trash, and a missing post got only the word "Forbidden".
+* After a failed "Link" attempt the button keeps its own label. Before, it changed to "Link existing".
+* Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before.
+
 = 1.2.2 =
 * The dropdown language switcher can now be opened without a mouse. It opens when you reach it with the keyboard or tap it on a touch screen, and the language you are on shows a visible outline. Before, the list opened only on mouse hover, so keyboard and touch users could not pick a language.
 * The Language Switcher box on the settings page no longer suggests a menu item as a placement. It names the placements that exist: widget, shortcode and template function.
@@ -277,6 +282,9 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 == Upgrade Notice ==
 
+
+= 1.2.3 =
+Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before. The "Link" button now refuses a post that cannot be a translation (the original itself, another type, in the Trash) and says why.
 
 = 1.2.2 =
 Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before. The dropdown language switcher now opens from the keyboard and on touch screens, not only on mouse hover.

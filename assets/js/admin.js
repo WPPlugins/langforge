@@ -173,6 +173,9 @@
                 return;
             }
 
+            // The label the server printed (translated, "Link"): put back as it was if the request fails.
+            var originalHtml = $btn.html();
+
             $btn.prop('disabled', true).html('<span class="lf-spinner"></span>');
 
             $.ajax({
@@ -191,12 +194,12 @@
                         location.reload();
                     } else {
                         LF_Admin.toast(response.data.message || langforgeAdmin.strings.error, 'error');
-                        $btn.prop('disabled', false).text((langforgeAdmin.strings && langforgeAdmin.strings.linkExisting) || 'Link existing');
+                        $btn.prop('disabled', false).html(originalHtml);
                     }
                 },
                 error: function() {
                     LF_Admin.toast(langforgeAdmin.strings.error, 'error');
-                    $btn.prop('disabled', false).text((langforgeAdmin.strings && langforgeAdmin.strings.linkExisting) || 'Link existing');
+                    $btn.prop('disabled', false).html(originalHtml);
                 }
             });
         },

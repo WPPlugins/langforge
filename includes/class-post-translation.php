@@ -2299,8 +2299,20 @@ CSS
 
         $post_id = intval($_POST['post_id'] ?? 0);
         $target_post_id = intval($_POST['target_post_id'] ?? 0);
-        if (!$post_id || !$target_post_id
-            || !current_user_can('edit_post', $post_id)
+        if (!$post_id || !$target_post_id) {
+            wp_send_json_error(['message' => __('Forbidden', 'langforge')], 403);
+        }
+
+        // A post that does not exist: say so. current_user_can answers false for it, which would read as a bare
+        // "Forbidden". The errors below carry no HTTP status on purpose: the page shows the message of a 200 answer
+        // and only a generic error for a 4xx.
+        $source = get_post($post_id);
+        $target = get_post($target_post_id);
+        if (!$source || !$target) {
+            wp_send_json_error(['message' => __('Post not found.', 'langforge')]);
+        }
+
+        if (!current_user_can('edit_post', $post_id)
             || !current_user_can('edit_post', $target_post_id)) {
             wp_send_json_error(['message' => __('Forbidden', 'langforge')], 403);
         }
@@ -2309,7 +2321,20 @@ CSS
         if ($err = $this->require_language_available($target_lang)) {
             wp_send_json_error(['message' => $err->get_error_message()], 403);
         }
-        
+
+        // The target has to be able to be a translation of the original, before anything is written. The original
+        // itself would get the language of its own translation; a page cannot translate a post; a post in the Trash
+        // is gone from the site.
+        if ($post_id === $target_post_id) {
+            wp_send_json_error(['message' => __('A post cannot be its own translation.', 'langforge')]);
+        }
+        if ($source->post_type !== $target->post_type) {
+            wp_send_json_error(['message' => __('Only posts of the same type can be linked as translations, for example a page to a page.', 'langforge')]);
+        }
+        if ($target->post_status === 'trash') {
+            wp_send_json_error(['message' => __('A post in the Trash cannot be linked as a translation.', 'langforge')]);
+        }
+
         // Set language for target post
         $this->set_post_language($target_post_id, $target_lang);
         
