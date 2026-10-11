@@ -71,6 +71,14 @@
     display: block;
 }
 
+/* Keyboard and touch: the list opens while focus is on the current language or
+ * on any entry inside it (no script needed). Kept as its own rule so a browser
+ * without :focus-within still gets the hover rule above. */
+.lf-dropdown > ul > li:focus-within .lf-lang-dropdown,
+.lf-dropdown > ul > li:focus-within .wpml-ls-sub-menu {
+    display: block;
+}
+
 .lf-dropdown .lf-lang-dropdown li,
 .lf-dropdown .wpml-ls-sub-menu li {
     margin: 0;
@@ -98,6 +106,21 @@
 .lf-language-switcher.lf-dropdown .wpml-ls-sub-menu a:hover {
     background: #f5f5f5 !important;
     color: #111 !important;
+}
+
+/* Visible keyboard focus. currentColor follows the chip's colour in the theme
+ * header and the menu's dark text, so the ring reads on light and dark bars. */
+.lf-dropdown .lf-current-lang:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.lf-language-switcher.lf-dropdown .lf-lang-dropdown a:focus-visible,
+.lf-language-switcher.lf-dropdown .wpml-ls-sub-menu a:focus-visible {
+    background: #f5f5f5 !important;
+    color: #111 !important;
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
 }
 
 /* List style */

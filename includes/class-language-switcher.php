@@ -180,7 +180,7 @@ class LANGFORGE_Language_Switcher {
         <div class="lf-language-switcher lf-dropdown wpml-ls-statics-shortcode_actions wpml-ls wpml-ls-touch-device wpml-ls-legacy-dropdown js-wpml-ls-legacy-dropdown">
             <ul>
                 <li class="wpml-ls-slot-shortcode_actions wpml-ls-item wpml-ls-item-<?php echo esc_attr($current_lang); ?> wpml-ls-current-language wpml-ls-first-item wpml-ls-item-legacy-dropdown">
-                    <a href="#" class="lf-current-lang wpml-ls-link">
+                    <a href="#" class="lf-current-lang wpml-ls-link" aria-haspopup="true">
                         <?php if ($args['show_flags']): ?>
                             <?php echo wp_kses_post( $this->render_flag_for_switcher($current) ); ?>
                         <?php endif; ?>

@@ -1202,7 +1202,7 @@ JS);
                 <div class="lf-card" style="margin-top:20px;">
                     <div class="lf-card-head">
                         <span class="dashicons dashicons-translation"></span>
-                        <h2><?php esc_html_e('Language Switcher', 'langforge'); ?><?php Forge_Docs_Link::render('langforge', 'adding-a-language-switcher-to-your-site', __('Language switcher', 'langforge'), __('Widget, shortcode, menu item — pick a placement.', 'langforge')); ?></h2>
+                        <h2><?php esc_html_e('Language Switcher', 'langforge'); ?><?php Forge_Docs_Link::render('langforge', 'adding-a-language-switcher-to-your-site', __('Language switcher', 'langforge'), __('Widget, shortcode, template function — pick a placement.', 'langforge')); ?></h2>
                     </div>
                     <div class="lf-card-body">
                         <p style="color:#64748b;font-size:14px;margin:0 0 16px;">

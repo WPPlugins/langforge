@@ -49,9 +49,10 @@ class Forge_Queue {
     // version match, so an install stamped 1.0.0 by the release that shipped
     // the broken DDL would never have run the fixed one.
     const DB_VERSION = '1.0.1';
-    // Every query below spells the table out as {$wpdb->prefix}forge_queue, so
-    // that the text handed to $wpdb is a literal a reader can check on sight;
-    // this constant names the same table for insert/update and the DDL.
+    // Everything below spells the table out as {$wpdb->prefix}forge_queue —
+    // queries, insert/update and the schema statements alike — so that
+    // what is handed to $wpdb is a literal a reader can check on sight. The
+    // constant names the same table for code outside this class.
     const TABLE = 'forge_queue';
     const CRON_HOOK = 'forge_queue_process';
     const CLEANUP_HOOK = 'forge_queue_cleanup';
@@ -59,7 +60,6 @@ class Forge_Queue {
     private static $instance = null;
     private static $handlers = [];
     private $concurrency = 5;
-    private $table;
 
     public static function instance() {
         if (self::$instance === null) self::$instance = new self();
@@ -67,9 +67,6 @@ class Forge_Queue {
     }
 
     private function __construct() {
-        global $wpdb;
-        $this->table = $wpdb->prefix . self::TABLE;
-
         $this->maybe_create_table();
         $this->schedule_cron();
 
@@ -105,14 +102,13 @@ class Forge_Queue {
  */
     public static function dispatch($job_type, $payload, $plugin, $opts = []) {
         global $wpdb;
-        $table = $wpdb->prefix . self::TABLE;
 
         $delay = intval($opts['delay'] ?? 0);
         $scheduled = $delay > 0
             ? gmdate('Y-m-d H:i:s', time() + $delay)
             : current_time('mysql', true);
 
-        $inserted = $wpdb->insert($table, [ // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
+        $inserted = $wpdb->insert($wpdb->prefix . 'forge_queue', [ // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
             'plugin'       => sanitize_key($plugin),
             'job_type'     => sanitize_key($job_type),
             'payload'      => wp_json_encode($payload),
@@ -228,7 +224,7 @@ class Forge_Queue {
 
         $handler = self::$handlers[$job->job_type] ?? null;
         if (!$handler) {
-            $wpdb->update($this->table, [ // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
+            $wpdb->update($wpdb->prefix . 'forge_queue', [ // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
                 'status' => 'failed',
                 'result' => 'No handler registered for: ' . $job->job_type,
                 'completed_at' => current_time('mysql', true),
@@ -246,7 +242,7 @@ class Forge_Queue {
             }
 
             // Success
-            $wpdb->update($this->table, [ // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
+            $wpdb->update($wpdb->prefix . 'forge_queue', [ // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
                 'status'       => 'completed',
                 'result'       => is_array($result) ? wp_json_encode($result) : 'ok',
                 'attempts'     => $job->attempts + 1,
@@ -258,7 +254,7 @@ class Forge_Queue {
 
             if ($attempts >= $job->max_attempts) {
                 // Failed permanently
-                $wpdb->update($this->table, [ // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
+                $wpdb->update($wpdb->prefix . 'forge_queue', [ // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
                     'status'       => 'failed',
                     'result'       => $e->getMessage(),
                     'attempts'     => $attempts,
@@ -267,7 +263,7 @@ class Forge_Queue {
             } else {
                 // Retry with exponential backoff: 1m, 5m, 25m
                 $delay = pow(5, $attempts - 1) * 60;
-                $wpdb->update($this->table, [ // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
+                $wpdb->update($wpdb->prefix . 'forge_queue', [ // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
                     'status'       => 'pending',
                     'result'       => 'Retry ' . $attempts . ': ' . $e->getMessage(),
                     'attempts'     => $attempts,
@@ -446,10 +442,7 @@ class Forge_Queue {
         delete_option('forge_queue_db_version');
 
         global $wpdb;
-        $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- own table from $wpdb->prefix; uninstall-only
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange -- own table from $wpdb->prefix and a class constant; a table name cannot be a placeholder, and no user input reaches this string
-            "DROP TABLE IF EXISTS `" . $wpdb->prefix . self::TABLE . "`"
-        );
+        $wpdb->query("DROP TABLE IF EXISTS `{$wpdb->prefix}forge_queue`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- uninstall of the last suite plugin drops the suite's own table.
 
         return true;
     }
@@ -636,9 +629,7 @@ class Forge_Queue {
         global $wpdb;
         $charset = $wpdb->get_charset_collate();
 
-        // DDL for dbDelta: a table name cannot be a placeholder; it is the
-        // site's prefix and the class constant, and no request value reaches it.
-        $sql = "CREATE TABLE {$this->table} (
+        $sql = "CREATE TABLE {$wpdb->prefix}forge_queue (
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             plugin varchar(20) NOT NULL,
             job_type varchar(50) NOT NULL,
