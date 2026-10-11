@@ -5,7 +5,7 @@ Tags: multilingual, translation, language switcher, hreflang, woocommerce
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.3
+Stable tag: 1.2.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -157,6 +157,13 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 == Changelog ==
 
+= 1.2.4 =
+* Custom fields are now copied to a new translation exactly as they are stored. Before, a custom field with several values kept only the last one, and a field that holds a list of settings or text with backslashes (page builder data, custom CSS) could come out changed in the translation.
+* The copies made for Divi, Elementor, Yoast SEO and WooCommerce no longer drop the backslashes of a value, for example in custom CSS.
+* The TranslatePress migration copies custom fields the same way. Before, it removed backslashes from page builder data and could stop with an error on a field that holds an object.
+* Translations that were made before this update are not changed.
+* Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before.
+
 = 1.2.3 =
 * The "Link" button next to a translation now refuses a post that is the original itself, that does not exist, that is of another type (a page for a post, for example) or that is in the Trash, and it says why. Before, it accepted the original itself, a post of another type and a post in the Trash, and a missing post got only the word "Forbidden".
 * After a failed "Link" attempt the button keeps its own label. Before, it changed to "Link existing".
@@ -282,6 +289,9 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 == Upgrade Notice ==
 
+
+= 1.2.4 =
+Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before. Custom fields are now copied to a new translation exactly as they are stored: several values of one field are all kept, and backslashes and lists are no longer changed.
 
 = 1.2.3 =
 Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before. The "Link" button now refuses a post that cannot be a translation (the original itself, another type, in the Trash) and says why.

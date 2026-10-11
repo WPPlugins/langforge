@@ -59,7 +59,7 @@ class LANGFORGE_Divi_Integration {
         foreach ($divi_meta_keys as $meta_key) {
             $value = get_post_meta($original_post_id, $meta_key, true);
             if ($value !== '' && $value !== false) {
-                update_post_meta($new_post_id, $meta_key, $value);
+                update_post_meta($new_post_id, $meta_key, wp_slash($value));
             }
         }
 
@@ -74,7 +74,7 @@ class LANGFORGE_Divi_Integration {
         // Copy Divi layout settings
         $layout_settings = get_post_meta($original_post_id, '_et_pb_page_layout', true);
         if ($layout_settings) {
-            update_post_meta($new_post_id, '_et_pb_page_layout', $layout_settings);
+            update_post_meta($new_post_id, '_et_pb_page_layout', wp_slash($layout_settings));
         }
     }
 }

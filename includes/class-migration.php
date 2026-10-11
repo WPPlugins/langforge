@@ -779,9 +779,9 @@ class LANGFORGE_Migration {
             }
 
             delete_post_meta($target_id, $key);
-            foreach ($values as $value) {
-                add_post_meta($target_id, $key, forge_safe_unserialize($value));
-            }
+            // Every row as the text the database holds, in the same order: add_post_meta alone strips the
+            // backslashes of a text (the JSON of a builder) and throws on a row with an object in it.
+            LANGFORGE_Post_Translation::copy_meta_rows($target_id, (string) $key, (array) $values);
         }
     }
 

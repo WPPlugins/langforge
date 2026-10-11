@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.2.3\n"
+"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.2.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/langforge\n"
 "POT-Creation-Date: 2026-10-10T11:01:48+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -65,12 +65,12 @@ msgid "Permission denied."
 msgstr ""
 
 #: admin/class-admin.php:138
-#: includes/class-post-translation.php:2600
+#: includes/class-post-translation.php:2717
 msgid "AI translation requires the Lang Forge Pro add-on."
 msgstr ""
 
 #: admin/class-admin.php:141
-#: includes/class-post-translation.php:2611
+#: includes/class-post-translation.php:2728
 msgid "AI translation is not enabled in Lang Forge Pro on this site."
 msgstr ""
 
@@ -1466,11 +1466,11 @@ msgstr ""
 
 #: admin/class-admin.php:4098
 #: includes/class-migration.php:1234
-#: includes/class-post-translation.php:2009
-#: includes/class-post-translation.php:2303
-#: includes/class-post-translation.php:2317
-#: includes/class-post-translation.php:2355
-#: includes/class-post-translation.php:2583
+#: includes/class-post-translation.php:2126
+#: includes/class-post-translation.php:2420
+#: includes/class-post-translation.php:2434
+#: includes/class-post-translation.php:2472
+#: includes/class-post-translation.php:2700
 msgid "Forbidden"
 msgstr ""
 
@@ -1784,63 +1784,63 @@ msgstr ""
 msgid "This language is not available on the current Lang Forge plan."
 msgstr ""
 
-#: includes/class-post-translation.php:1882
+#: includes/class-post-translation.php:2001
 msgid "Original post not found"
 msgstr ""
 
-#: includes/class-post-translation.php:2026
+#: includes/class-post-translation.php:2143
 msgid "Translation created successfully"
 msgstr ""
 
-#: includes/class-post-translation.php:2312
-#: includes/class-post-translation.php:2624
+#: includes/class-post-translation.php:2429
+#: includes/class-post-translation.php:2741
 msgid "Post not found."
 msgstr ""
 
-#: includes/class-post-translation.php:2329
+#: includes/class-post-translation.php:2446
 msgid "A post cannot be its own translation."
 msgstr ""
 
-#: includes/class-post-translation.php:2332
+#: includes/class-post-translation.php:2449
 msgid "Only posts of the same type can be linked as translations, for example a page to a page."
 msgstr ""
 
-#: includes/class-post-translation.php:2335
+#: includes/class-post-translation.php:2452
 msgid "A post in the Trash cannot be linked as a translation."
 msgstr ""
 
-#: includes/class-post-translation.php:2345
+#: includes/class-post-translation.php:2462
 msgid "Translation linked successfully"
 msgstr ""
 
-#: includes/class-post-translation.php:2363
+#: includes/class-post-translation.php:2480
 msgid "Translation unlinked successfully"
 msgstr ""
 
-#: includes/class-post-translation.php:2566
+#: includes/class-post-translation.php:2683
 msgid "AI daily translation limit reached. Please try again later or upgrade your plan."
 msgstr ""
 
 #. translators: %s: the underlying AI error message.
-#: includes/class-post-translation.php:2570
+#: includes/class-post-translation.php:2687
 #, php-format
 msgid "AI translation failed: %s"
 msgstr ""
 
-#: includes/class-post-translation.php:2572
+#: includes/class-post-translation.php:2689
 msgid "AI translation returned no content — nothing was changed. Check your AI credits/limits and try again."
 msgstr ""
 
-#: includes/class-post-translation.php:2604
+#: includes/class-post-translation.php:2721
 msgid "AI translation not configured. Go to Lang Forge → Settings."
 msgstr ""
 
-#: includes/class-post-translation.php:2618
+#: includes/class-post-translation.php:2735
 msgid "Missing required parameters."
 msgstr ""
 
 #. translators: %d: number of fields that were translated.
-#: includes/class-post-translation.php:2851
+#: includes/class-post-translation.php:2968
 #, php-format
 msgid "Translated %d fields successfully."
 msgstr ""

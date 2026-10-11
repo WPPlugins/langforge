@@ -1850,6 +1850,125 @@ CSS
     }
 
     /**
+ * Writes rows of one meta key onto a post so that the database holds the very text of each row.
+ *
+ * $raw_rows are rows the way get_post_meta($id) (no key) hands them out: the text of the database.
+ * The write functions of WordPress cannot simply be given that text: add_metadata strips slashes from
+ * what it gets (it expects the slashed data of a request) and serializes an array, an object and also a
+ * string that looks serialized (a second time). So each row takes one of two ways.
+ *
+ * Through add_post_meta, when WordPress stores that same text for it. The row is read to its value (no
+ * object is made, a text that does not read gives no warning), and the value, slashed, unslashed and
+ * serialized the way add_metadata does it, has to be the row again. That is so for a plain text, a
+ * number kept as text and an array of such. Between wp_unslash and the insert add_metadata runs
+ * nothing else but sanitize_meta (the callback of a registered meta key), which is its to run.
+ *
+ * Straight into the table, as the text it is, for every other row: a serialized object, alone or inside
+ * an array (wp_slash does not go into an object, wp_unslash does, so backslashes in its properties
+ * would be lost, and for a class that is not loaded PHP 8 throws); a serialized text that does not read
+ * (its lengths cut by a search-and-replace of a site move); a text WordPress would serialize a second
+ * time or store as another one (b:0;, i:0;, N;, an array with a space or a line break around it, an
+ * array written by an older PHP); NULL. Such a row does not run the add_post_metadata filter nor the
+ * add_post_meta and added_post_meta actions, so a plugin that listens to them (an index, a cache of its
+ * own, a sync of the field) does not hear of that row. WordPress has no function that stores these
+ * texts unchanged; the cache of the post's meta and the "posts last changed" stamp are refreshed here.
+ *
+ * The rows are appended in the order given. What the post already holds under the key stays: clear the
+ * key first to replace it, or use copy_meta_key_if_unset.
+ *
+ * @param int $target_id The post that gets the rows.
+ * @param string $key The meta key, as the database holds it (not slashed).
+ * @param array $raw_rows The rows of the key at the source, from get_post_meta($source_id)[$key].
+ */
+    public static function copy_meta_rows(int $target_id, string $key, array $raw_rows): void {
+        global $wpdb;
+        $inserted = false;
+        foreach ($raw_rows as $raw) {
+            if (null !== $raw && !is_string($raw)) {
+                // Not a row of the database (a get_post_metadata filter handed out a value): the text WordPress keeps for it.
+                $raw = is_scalar($raw) ? (string) $raw : serialize($raw);
+            }
+            $slashed = null;
+            if (self::meta_row_goes_through_wordpress($raw, $slashed)) {
+                add_post_meta($target_id, wp_slash($key), $slashed);
+                continue;
+            }
+            $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- core postmeta table; add_post_meta cannot store this text unchanged (see the comment of the method). The meta cache of the post is dropped right after.
+                $wpdb->postmeta,
+                ['post_id' => $target_id, 'meta_key' => $key, 'meta_value' => $raw], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- the columns of an insert, not a query by meta.
+                ['%d', '%s', '%s']
+            );
+            wp_cache_delete($target_id, 'post_meta');
+            $inserted = true;
+        }
+        if ($inserted && function_exists('wp_cache_set_posts_last_changed')) {
+            wp_cache_set_posts_last_changed(); // what WordPress does on added_post_meta
+        }
+    }
+
+    /**
+ * Gives a post the rows of a meta key, unless it already holds a value under that key.
+ *
+ * A value is a row that is not empty. A post that has one keeps the key as it is, with all its rows (the
+ * language of the translation, what a save_post listener filled in). Rows that are all empty (the blank
+ * defaults some plugins put on a new draft) are removed first, so they neither hide nor double the rows
+ * of the source.
+ *
+ * @param int $target_id The post that gets the rows.
+ * @param string $key The meta key, as the database holds it (not slashed).
+ * @param array $raw_rows The rows of the key at the source, from get_post_meta($source_id)[$key].
+ * @return bool Whether the rows were written.
+ */
+    public static function copy_meta_key_if_unset(int $target_id, string $key, array $raw_rows): bool {
+        $all     = get_post_meta($target_id);
+        $present = is_array($all) && isset($all[$key]) ? (array) $all[$key] : [];
+        foreach ($present as $row) {
+            if ('' !== $row && null !== $row) {
+                return false;
+            }
+        }
+        if ($present) {
+            delete_post_meta($target_id, wp_slash($key));
+        }
+        self::copy_meta_rows($target_id, $key, $raw_rows);
+        return true;
+    }
+
+    /**
+ * Whether add_post_meta stores exactly the text $raw; $slashed is then the value to hand to it.
+ *
+ * @param mixed $raw A row of the database: a string or null.
+ * @param mixed $slashed Set to the slashed value when the answer is yes.
+ */
+    private static function meta_row_goes_through_wordpress($raw, &$slashed): bool {
+        if (!is_string($raw)) {
+            return false;
+        }
+        // The read of maybe_unserialize, but no object of a real class is made, so nothing of it runs.
+        $value = is_serialized($raw) ? @unserialize(trim($raw), ['allowed_classes' => false]) : $raw; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- as maybe_unserialize does: a text that does not read must not fill the log.
+        if (self::holds_object($value)) {
+            return false;
+        }
+        $slashed = wp_slash($value);
+        return maybe_serialize(wp_unslash($slashed)) === $raw;
+    }
+
+    /** Whether a value, or anything inside an array, is an object. */
+    private static function holds_object($value): bool {
+        if (is_object($value)) {
+            return true;
+        }
+        if (is_array($value)) {
+            foreach ($value as $item) {
+                if (self::holds_object($item)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
  * Create a translation draft of $post_id in $target_lang.
  *
  * The whole creation routine that used to live inline in
@@ -1944,11 +2063,9 @@ CSS
             : []);
         foreach ($source_meta as $key => $values) {
             if (in_array($key, $skip_keys)) continue;
-            // Skip keys already set on the new post (like _lf_language)
-            if (get_post_meta($new_post_id, $key, true) !== '') continue;
-            foreach ($values as $val) {
-                update_post_meta($new_post_id, $key, $val);
-            }
+            // A key the new post already has a value for stays as it is (like _langforge_language). Else
+            // every row of the key goes over, in the same order, as the text the database holds.
+            self::copy_meta_key_if_unset((int) $new_post_id, (string) $key, (array) $values);
         }
         
         // Elementor compatibility: copy data from SOURCE, regenerate IDs (, )
@@ -1969,7 +2086,7 @@ CSS
             // Copy Elementor CSS cache settings so styles render
             $elementor_css = get_post_meta($post_id, '_elementor_css', true);
             if ($elementor_css) {
-                update_post_meta($new_post_id, '_elementor_css', $elementor_css);
+                update_post_meta($new_post_id, '_elementor_css', wp_slash($elementor_css));
             }
         }
 

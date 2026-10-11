@@ -193,7 +193,7 @@ class LANGFORGE_WooCommerce {
         foreach ($meta_to_copy as $meta_key) {
             $value = get_post_meta($original_post_id, $meta_key, true);
             if ($value !== '') {
-                update_post_meta($new_post_id, $meta_key, $value);
+                update_post_meta($new_post_id, $meta_key, wp_slash($value));
             }
         }
 
@@ -293,7 +293,7 @@ class LANGFORGE_WooCommerce {
 
             foreach ($sync_meta as $meta_key) {
                 $value = get_post_meta($post_id, $meta_key, true);
-                update_post_meta($trans_id, $meta_key, $value);
+                update_post_meta($trans_id, $meta_key, wp_slash($value));
             }
         }
 

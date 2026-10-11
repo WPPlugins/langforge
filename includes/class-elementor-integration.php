@@ -60,37 +60,37 @@ class LANGFORGE_Elementor_Integration {
         // Copy Elementor edit mode flag
         $edit_mode = get_post_meta($original_post_id, '_elementor_edit_mode', true);
         if ($edit_mode) {
-            update_post_meta($new_post_id, '_elementor_edit_mode', $edit_mode);
+            update_post_meta($new_post_id, '_elementor_edit_mode', wp_slash($edit_mode));
         }
 
         // Copy Elementor template type
         $template_type = get_post_meta($original_post_id, '_elementor_template_type', true);
         if ($template_type) {
-            update_post_meta($new_post_id, '_elementor_template_type', $template_type);
+            update_post_meta($new_post_id, '_elementor_template_type', wp_slash($template_type));
         }
 
         // Copy Elementor version
         $version = get_post_meta($original_post_id, '_elementor_version', true);
         if ($version) {
-            update_post_meta($new_post_id, '_elementor_version', $version);
+            update_post_meta($new_post_id, '_elementor_version', wp_slash($version));
         }
 
         // Copy page settings
         $page_settings = get_post_meta($original_post_id, '_elementor_page_settings', true);
         if ($page_settings) {
-            update_post_meta($new_post_id, '_elementor_page_settings', $page_settings);
+            update_post_meta($new_post_id, '_elementor_page_settings', wp_slash($page_settings));
         }
 
         // Copy Elementor CSS (will be regenerated on first edit, but prevents blank pages)
         $css = get_post_meta($original_post_id, '_elementor_css', true);
         if ($css) {
-            update_post_meta($new_post_id, '_elementor_css', $css);
+            update_post_meta($new_post_id, '_elementor_css', wp_slash($css));
         }
 
         // Copy custom CSS if any
         $custom_css = get_post_meta($original_post_id, '_elementor_custom_css', true);
         if ($custom_css) {
-            update_post_meta($new_post_id, '_elementor_custom_css', $custom_css);
+            update_post_meta($new_post_id, '_elementor_custom_css', wp_slash($custom_css));
         }
     }
 }

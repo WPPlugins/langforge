@@ -1118,7 +1118,7 @@ class LANGFORGE_SEO {
         foreach ($meta_keys as $key) {
             $val = get_post_meta($source_id, $key, true);
             if ($val !== '' && $val !== false) {
-                update_post_meta($new_id, $key, $val);
+                update_post_meta($new_id, $key, wp_slash($val));
             }
         }
     }
