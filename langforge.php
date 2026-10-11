@@ -3,7 +3,7 @@
  * Plugin Name: Lang Forge – Multilingual, Translation & hreflang SEO
  * Plugin URI: https://langforgewp.com
  * Description: Multilingual plugin for WordPress — language routing (4 URL formats), manual translation, language switcher, string translation, hreflang SEO, Glossary, WooCommerce, unlimited languages, REST/WP-CLI, WPML compatibility, and one-click migration. AI translation available via the Lang Forge Pro add-on.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: Avakode
  * Author URI: https://avakode.com
  * Text Domain: langforge
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LANGFORGE_VERSION', '1.2.0');
+define('LANGFORGE_VERSION', '1.2.1');
 // Schema version is independent from plugin version. Bump only when one of
 // the langforge_* tables changes shape; LANGFORGE_Schema::maybe_upgrade compares
 // this against the `langforge_db_version` option on every plugins_loaded.
@@ -539,6 +539,29 @@ function langforge_translate_string($string, $name, $domain = 'default') {
 
 function langforge_register_string($string, $name, $domain = 'default') {
     return LANGFORGE_String_Translation::instance()->register_string($string, $name, $domain);
+}
+
+/**
+ * Translate a string that is only known at run time (a button label WooCommerce passes to a filter,
+ * an attribute label, a breadcrumb), through the catalogue of $domain and Lang Forge's gettext filter.
+ *
+ * Code that ships in the wordpress.org package must call this, never the deprecated lf__ alias:
+ * includes/deprecated-aliases.php is not in that package, and lf__ is the same thing on top of this.
+ *
+ * __ would also do, but a variable cannot be passed to it without static i18n extractors
+ * complaining, so this invokes the gettext filter directly, as __ does internally.
+ *
+ * @param string $string Text to translate.
+ * @param string $domain Text domain; an empty one means 'default'.
+ * @return string The translation, or $string when the domain has none.
+ */
+function langforge_translate_dynamic($string, $domain = 'default') {
+    if (empty($domain)) {
+        $domain = 'default';
+    }
+    $translations = get_translations_for_domain($domain);
+    $translation  = $translations->translate($string);
+    return apply_filters('gettext', $translation, $string, $domain); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress's own gettext filter, which __ fires and Lang Forge's string translation hooks into.
 }
 
 function langforge_get_post_language($post_id) {

@@ -2,9 +2,9 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.1.0\n"
+"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.2.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/langforge\n"
-"POT-Creation-Date: 2026-10-07T01:14:55+00:00\n"
+"POT-Creation-Date: 2026-10-10T11:01:48+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

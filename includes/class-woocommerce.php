@@ -255,14 +255,14 @@ class LANGFORGE_WooCommerce {
  * Translate "Add to cart" button text
  */
     public function translate_add_to_cart_text($text, $product) {
-        return lf__($text, 'woocommerce');
+        return langforge_translate_dynamic($text, 'woocommerce');
     }
 
     /**
  * Translate single product "Add to cart" text
  */
     public function translate_single_add_to_cart_text($text, $product) {
-        return lf__($text, 'woocommerce');
+        return langforge_translate_dynamic($text, 'woocommerce');
     }
 
     /**
@@ -318,7 +318,7 @@ class LANGFORGE_WooCommerce {
  * Translate product attribute labels
  */
     public function translate_attribute_label($label, $name, $product) {
-        return lf__($label, 'woocommerce-attributes');
+        return langforge_translate_dynamic($label, 'woocommerce-attributes');
     }
 
     /**
@@ -347,7 +347,7 @@ class LANGFORGE_WooCommerce {
         foreach ($crumbs as &$crumb) {
             // Translate "Shop" breadcrumb
             if (isset($crumb[0])) {
-                $crumb[0] = lf__($crumb[0], 'woocommerce');
+                $crumb[0] = langforge_translate_dynamic($crumb[0], 'woocommerce');
             }
         }
         return $crumbs;

@@ -49,6 +49,9 @@ class Forge_Queue {
     // version match, so an install stamped 1.0.0 by the release that shipped
     // the broken DDL would never have run the fixed one.
     const DB_VERSION = '1.0.1';
+    // Every query below spells the table out as {$wpdb->prefix}forge_queue, so
+    // that the text handed to $wpdb is a literal a reader can check on sight;
+    // this constant names the same table for insert/update and the DDL.
     const TABLE = 'forge_queue';
     const CRON_HOOK = 'forge_queue_process';
     const CLEANUP_HOOK = 'forge_queue_cleanup';
@@ -168,8 +171,7 @@ class Forge_Queue {
         // hangs every run would be requeued to 'pending' forever. Once it
         // reaches max_attempts we mark it 'failed' instead of requeueing.
         $wpdb->query($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table from $wpdb->prefix; one-time/admin read
-            "UPDATE {$this->table}
+            "UPDATE {$wpdb->prefix}forge_queue
              SET status       = CASE WHEN attempts + 1 >= max_attempts THEN 'failed' ELSE 'pending' END,
                  result       = CASE WHEN attempts + 1 >= max_attempts
                                      THEN 'Failed: job stalled (timeout) and reached max_attempts'
@@ -185,8 +187,7 @@ class Forge_Queue {
         while ((time() - $start_time) < $max_runtime) {
             // Check concurrency
             $running = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
-                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table from $wpdb->prefix; one-time/admin read
-                "SELECT COUNT(*) FROM {$this->table} WHERE status = 'processing'"
+                "SELECT COUNT(*) FROM {$wpdb->prefix}forge_queue WHERE status = 'processing'"
             );
             $slots = $this->concurrency - $running;
             if ($slots <= 0) break;
@@ -194,8 +195,7 @@ class Forge_Queue {
             // Claim jobs
             $batch_token = wp_generate_uuid4();
             $affected = $wpdb->query($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
-                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table from $wpdb->prefix; one-time/admin read
-                "UPDATE {$this->table}
+                "UPDATE {$wpdb->prefix}forge_queue
                  SET status = 'processing', started_at = %s, result = %s
                  WHERE status = 'pending' AND scheduled_at <= %s
                  ORDER BY priority ASC, id ASC
@@ -210,8 +210,7 @@ class Forge_Queue {
 
             // Fetch claimed jobs
             $jobs = $wpdb->get_results($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
-                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table from $wpdb->prefix; one-time/admin read
-                "SELECT * FROM {$this->table} WHERE status = 'processing' AND result = %s",
+                "SELECT * FROM {$wpdb->prefix}forge_queue WHERE status = 'processing' AND result = %s",
                 $batch_token
             ));
 
@@ -290,38 +289,47 @@ class Forge_Queue {
 
         global $wpdb;
 
-        $plugin = sanitize_key($_GET['plugin'] ?? $_POST['plugin'] ?? '');
-        $job_type = sanitize_key($_GET['job_type'] ?? $_POST['job_type'] ?? '');
+        // The query string wins over the body when it carries the field at all.
+        $plugin = '';
+        if (isset($_GET['plugin'])) {
+            $plugin = sanitize_key(wp_unslash($_GET['plugin']));
+        } elseif (isset($_POST['plugin'])) {
+            $plugin = sanitize_key(wp_unslash($_POST['plugin']));
+        }
+        $job_type = '';
+        if (isset($_GET['job_type'])) {
+            $job_type = sanitize_key(wp_unslash($_GET['job_type']));
+        } elseif (isset($_POST['job_type'])) {
+            $job_type = sanitize_key(wp_unslash($_POST['job_type']));
+        }
 
         // Inline processing: if there are pending jobs, process them now.
         // This is the fallback for environments where WP-Cron loopback fails
         // (MAMP, Local WP, Docker without cron, etc.).
         $pending = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table from $wpdb->prefix; one-time/admin read
-            "SELECT COUNT(*) FROM {$this->table} WHERE status = 'pending'"
+            "SELECT COUNT(*) FROM {$wpdb->prefix}forge_queue WHERE status = 'pending'"
         );
         if ($pending > 0) {
             $this->process();
         }
 
-        $where = '1=1';
-        $binds = [];
-        if ($plugin) { $where .= ' AND plugin = %s'; $binds[] = $plugin; }
-        if ($job_type) { $where .= ' AND job_type = %s'; $binds[] = $job_type; }
-
-        $query = "SELECT
-            COUNT(*) as total,
-            SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
-            SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,
-            SUM(CASE WHEN status = 'processing' THEN 1 ELSE 0 END) as processing,
-            SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending
-            FROM {$this->table} WHERE {$where}";
-
-        if ($binds) {
-            $row = $wpdb->get_row($wpdb->prepare($query, ...$binds)); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; one-time/admin read
-        } else {
-            $row = $wpdb->get_row($query); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; one-time/admin read
-        }
+        // One literal query whatever was asked for: an empty filter switches
+        // its own condition off (`'' = ''`), so nothing is ever added to the
+        // text and each value is bound twice.
+        $row = $wpdb->get_row($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
+            "SELECT
+                COUNT(*) as total,
+                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
+                SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,
+                SUM(CASE WHEN status = 'processing' THEN 1 ELSE 0 END) as processing,
+                SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending
+             FROM {$wpdb->prefix}forge_queue
+             WHERE ( %s = '' OR plugin = %s ) AND ( %s = '' OR job_type = %s )",
+            $plugin,
+            $plugin,
+            $job_type,
+            $job_type
+        ));
 
         $total = (int) ($row->total ?? 0);
         $completed = (int) ($row->completed ?? 0);
@@ -346,8 +354,8 @@ class Forge_Queue {
     public static function get($id) {
         global $wpdb;
         return $wpdb->get_row($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table from $wpdb->prefix; one-time/admin read
-            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- own table from $wpdb->prefix; one-time/admin read
-            "SELECT * FROM " . $wpdb->prefix . self::TABLE . " WHERE id = %d", $id
+            "SELECT * FROM {$wpdb->prefix}forge_queue WHERE id = %d",
+            $id
         ));
     }
 
@@ -356,10 +364,14 @@ class Forge_Queue {
  */
     public static function cancel($plugin, $job_type = '') {
         global $wpdb;
-        $table = $wpdb->prefix . self::TABLE;
-        $where = $wpdb->prepare("plugin = %s AND status = 'pending'", $plugin);
-        if ($job_type) $where .= $wpdb->prepare(" AND job_type = %s", $job_type);
-        return $wpdb->query("DELETE FROM {$table} WHERE {$where}"); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table from $wpdb->prefix; $where built via $wpdb->prepare
+        // One literal DELETE: without a job type the last condition is `'' = ''`.
+        $job_type = $job_type ? (string) $job_type : '';
+        return $wpdb->query($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
+            "DELETE FROM {$wpdb->prefix}forge_queue WHERE plugin = %s AND status = 'pending' AND ( %s = '' OR job_type = %s )",
+            $plugin,
+            $job_type,
+            $job_type
+        ));
     }
 
     /**
@@ -375,8 +387,7 @@ class Forge_Queue {
     public function cleanup() {
         global $wpdb;
         $wpdb->query($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table from $wpdb->prefix; one-time/admin read
-            "DELETE FROM {$this->table} WHERE status IN ('completed', 'failed') AND completed_at < %s",
+            "DELETE FROM {$wpdb->prefix}forge_queue WHERE status IN ('completed', 'failed') AND completed_at < %s",
             gmdate('Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS)
         ));
     }
@@ -625,6 +636,8 @@ class Forge_Queue {
         global $wpdb;
         $charset = $wpdb->get_charset_collate();
 
+        // DDL for dbDelta: a table name cannot be a placeholder; it is the
+        // site's prefix and the class constant, and no request value reaches it.
         $sql = "CREATE TABLE {$this->table} (
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             plugin varchar(20) NOT NULL,
