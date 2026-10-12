@@ -14,6 +14,33 @@ class LANGFORGE_WooCommerce {
     private static $instance = null;
     private $hooks_initialized = false;
 
+    private const ORDER_LANGUAGE_META = '_langforge_order_language';
+    /** WooCommerce session key: the language of the cart or checkout page the shopper was last shown. */
+    private const SESSION_LANGUAGE = 'langforge_language';
+
+    /** @var int Orders of the notifications being run, innermost last (0: not an order). */
+    private $email_orders = [];
+    /** @var array<string,bool> Notification hooks remember_email_order already listens on. */
+    private $email_hooks = [];
+    /** @var bool The current language is switched for the email being written. */
+    private $email_language = false;
+    /** @var int Locale switches held for that email: its own, plus any made on top of it. */
+    private $email_locale_depth = 0;
+    /** @var int How many notifications were running when that email started. */
+    private $email_level = 0;
+    /** @var int How many notifications were running when each email action started, innermost last. */
+    private $email_action_marks = [];
+    /** @var string The locale in use right before the locale of an email is switched to. */
+    private $email_request_locale = '';
+    /** @var array<string,callable> page => the filter that answers wc_get_page_id with the page being served, while WooCommerce checks whether it is one of its own. */
+    private $cache_check_pages = [];
+    /** @var object|null The email WooCommerce is about to set up the locale of (asked "may I switch?" a moment before). */
+    private $email_next = null;
+    /** @var array|null The email whose texts are written in the language of its order: the object, and its settings and form fields as they were. */
+    private $email_texts = null;
+    /** @var string The locale WP_Translation_Controller was on before the switch of an email whose texts were stale; it is given back when that switch is gone. '' for every other email. */
+    private $email_translator_locale = '';
+
     public static function instance() {
         if (self::$instance === null) {
             self::$instance = new self();
@@ -62,9 +89,42 @@ class LANGFORGE_WooCommerce {
         add_filter('woocommerce_get_checkout_page_id', [$this, 'translate_page_id']);
         add_filter('woocommerce_get_myaccount_page_id', [$this, 'translate_page_id']);
 
+        // Page caches: the translated Cart, Checkout and My account are kept out of them like the originals.
+        // WooCommerce decides on 'wp_headers' at 5 (before 10.1: on 'wp' at 10), so these go around it.
+        add_filter('wp_headers', [$this, 'cache_check_starts'], 4);
+        add_filter('wp_headers', [$this, 'cache_check_ends'], 6);
+        add_action('wp', [$this, 'cache_check_starts'], 9);
+        add_action('wp', [$this, 'cache_check_ends'], 11);
+
         // Order email language
-        add_action('woocommerce_new_order', [$this, 'save_order_language']);
+        add_action('woocommerce_new_order', [$this, 'save_order_language'], 10, 2);
+        // The Checkout block places its order through the Store API, a REST request whose address
+        // names no language: the language comes from the pages the shopper was shown before it.
+        add_action('woocommerce_store_api_checkout_update_order_meta', [$this, 'save_draft_order_language']);
+        add_action('template_redirect', [$this, 'remember_storefront_language'], 20);
+        // ...and so is the address WooCommerce sends the shopper to afterwards (the thank-you page).
+        add_filter('woocommerce_get_checkout_order_received_url', [$this, 'order_received_url_in_order_language'], PHP_INT_MAX, 2);
+        add_filter('woocommerce_allow_switching_email_locale', [$this, 'email_comes_next'], PHP_INT_MIN, 2);
         add_filter('woocommerce_email_setup_locale', [$this, 'setup_email_locale']);
+        // Last on both filters of WC_Email::restore_locale: what counts is the answer WooCommerce acts on.
+        add_filter('woocommerce_allow_restoring_email_locale', [$this, 'email_restore_allowed'], PHP_INT_MAX, 2);
+        add_filter('woocommerce_email_restore_locale', [$this, 'restore_email_locale'], PHP_INT_MAX);
+        add_action('switch_locale', [$this, 'count_locale_switch']);
+        add_action('restore_previous_locale', [$this, 'count_locale_restore']);
+        // Which order an email is about: the notifications WooCommerce runs for its email actions,
+        // the ones it fires directly, and "send order details" of the order screen and the REST API.
+        add_filter('woocommerce_email_actions', [$this, 'watch_email_actions'], PHP_INT_MAX);
+        $this->watch_order_email_hook('woocommerce_fulfillment_created_notification');
+        $this->watch_order_email_hook('woocommerce_fulfillment_updated_notification');
+        $this->watch_order_email_hook('woocommerce_fulfillment_deleted_notification');
+        $this->watch_order_email_hook('woocommerce_rest_order_actions_email_send');
+        add_action('woocommerce_before_resend_order_emails', [$this, 'remember_email_order'], PHP_INT_MIN);
+        add_action('woocommerce_after_resend_order_email', [$this, 'forget_email_order'], PHP_INT_MAX);
+        // An email that fails never comes back through the hooks above. Where the request goes on
+        // after it (the background email queue, an Action Scheduler job), the next one starts clean.
+        add_filter('woocommerce_allow_send_queued_transactional_email', [$this, 'queued_email_starts'], PHP_INT_MIN);
+        add_action('action_scheduler_before_execute', [$this, 'reset_email_state'], PHP_INT_MIN, 0);
+        add_action('action_scheduler_failed_execution', [$this, 'reset_email_state'], PHP_INT_MIN, 0);
 
         // Translate add-to-cart button text and other WC strings
         add_filter('woocommerce_product_add_to_cart_text', [$this, 'translate_add_to_cart_text'], 10, 2);
@@ -227,28 +287,640 @@ class LANGFORGE_WooCommerce {
     }
 
     /**
- * Save order language when order is created
+ * WooCommerce is about to check whether the page being served is its Cart, Checkout or My account.
+ *
+ * WC_Cache_Helper::prevent_caching asks is_page about the pages wc_get_page_id names, and
+ * translate_page_id makes that the translation of the visitor's language. The main query of
+ * /es/cart/ is the original page, so the two never met and the translated pages went out without
+ * the headers and the constants (DONOTCACHEPAGE and the others) that keep the originals out of
+ * page caches. Here, for the one check, wc_get_page_id names the page being served when it is
+ * one of the three pages as the shop has set them. Nothing else changes: WooCommerce does the rest,
+ * for the same pages, in the same cases (any cart, any visitor) and with the same headers as for
+ * the originals.
+ *
+ * @param mixed $headers The 'wp_headers' filter's value, passed on; the 'wp' action has none.
+ * @return mixed
  */
-    public function save_order_language($order_id) {
-        $current_lang = LANGFORGE_Core::instance()->get_current_language();
-        update_post_meta($order_id, '_langforge_order_language', $current_lang);
-    }
-
-    /**
- * Set up locale for order emails based on order language
- */
-    public function setup_email_locale($setup) {
-        // Get the order from the email args if available
-        if (isset($GLOBALS['lf_email_order_id'])) {
-            $order_lang = get_post_meta($GLOBALS['lf_email_order_id'], '_langforge_order_language', true);
-            if ($order_lang) {
-                $languages = LANGFORGE_Core::instance()->get_active_languages();
-                if (isset($languages[$order_lang]['locale'])) {
-                    switch_to_locale($languages[$order_lang]['locale']);
+    public function cache_check_starts($headers = null) {
+        $this->cache_check_ends();
+        if (is_admin() || !function_exists('get_queried_object_id')) {
+            return $headers;
+        }
+        $queried = (int) get_queried_object_id();
+        if ($queried > 0) {
+            foreach (['cart', 'checkout', 'myaccount'] as $page) {
+                if ((int) get_option('woocommerce_' . $page . '_page_id') === $queried) {
+                    $filter = static function () use ($queried) {
+                        return $queried;
+                    };
+                    $this->cache_check_pages[$page] = $filter;
+                    add_filter('woocommerce_get_' . $page . '_page_id', $filter, PHP_INT_MAX);
                 }
             }
         }
+        return $headers;
+    }
+
+    /** WooCommerce has checked: its page ids are the pages of the visitor's language again. */
+    public function cache_check_ends($headers = null) {
+        foreach ($this->cache_check_pages as $page => $filter) {
+            remove_filter('woocommerce_get_' . $page . '_page_id', $filter, PHP_INT_MAX);
+        }
+        $this->cache_check_pages = [];
+        return $headers;
+    }
+
+    /**
+ * Save order language when order is created
+ *
+ * The language of the request, except in a REST request that names none (the Checkout block,
+ * see request_names_no_language).
+ *
+ * Through the order object, so the value is stored where WooCommerce keeps the order (the
+ * orders tables with HPOS, post meta without). Only the meta is saved. With HPOS the data
+ * store may follow a meta change with a full $order->save; from inside woocommerce_new_order
+ * that would run the status hooks before the other listeners of this action, so it is told
+ * not to for this one write, whether the write succeeds or throws.
+ */
+    public function save_order_language($order_id, $order = null) {
+        $current_lang = LANGFORGE_Core::instance()->get_current_language();
+        if (!is_object($order) && function_exists('wc_get_order')) {
+            $order = wc_get_order($order_id);
+        }
+        if ($this->request_names_no_language()) {
+            // The Store API request of the Checkout block: the page the shopper was shown, or else
+            // what the order already says. Never the default language over either of them.
+            $known = $this->storefront_language();
+            if ($known === null && is_object($order) && method_exists($order, 'get_meta')) {
+                $known = $this->active_language($order->get_meta(self::ORDER_LANGUAGE_META, true));
+            }
+            if ($known !== null) {
+                $current_lang = $known;
+            }
+        }
+        if (is_object($order) && method_exists($order, 'update_meta_data') && method_exists($order, 'save_meta_data')) {
+            $order->update_meta_data(self::ORDER_LANGUAGE_META, $current_lang);
+            add_filter('woocommerce_orders_table_datastore_should_save_after_meta_change', [$this, 'no_order_save_after_meta'], PHP_INT_MAX);
+            try {
+                $order->save_meta_data();
+            } finally {
+                remove_filter('woocommerce_orders_table_datastore_should_save_after_meta_change', [$this, 'no_order_save_after_meta'], PHP_INT_MAX);
+            }
+            return;
+        }
+        update_post_meta($order_id, self::ORDER_LANGUAGE_META, $current_lang);
+    }
+
+    /**
+ * The Checkout block made or updated its draft order.
+ *
+ * woocommerce_new_order does not run for a draft, only when the draft becomes a real order,
+ * and that happens in the REST request that places it. The draft itself is first made while
+ * the checkout page is rendered (the block preloads /wc/store/v1/checkout inside the page
+ * request), where the language is the language of the page: it is written to the draft there,
+ * and kept with the session for a block that sits on a page is_checkout does not know.
+ * In the REST request this runs again and save_order_language keeps what is known.
+ *
+ * @param mixed $order WC_Order.
+ */
+    public function save_draft_order_language($order) {
+        if (!is_object($order) || !method_exists($order, 'get_id') || LANGFORGE_Core::instance()->is_wpml_active()) {
+            return;
+        }
+        // An exception out of this hook turns the Checkout block into a warning and the shopper cannot
+        // pay: the language is written again when the order is placed, so a failure here costs nothing.
+        try {
+            $this->keep_storefront_language();
+            $this->save_order_language($order->get_id(), $order);
+        } catch (\Throwable $e) {
+        }
+    }
+
+    /**
+ * The address of the thank-you page of an order placed with the Checkout block is in the language of the order.
+ *
+ * WooCommerce builds it from the Checkout page of the language being served, and the Store API
+ * request that places the order names none (see request_names_no_language): the shopper who
+ * paid on /es/checkout/ was sent to /checkout/order-received/ID/ in the default language. The order
+ * knows better: it carries the language of the page it was placed from (save_order_language).
+ *
+ * Only in that request, only for an order with a recorded language that is on and is not the one
+ * being served, and only when the address is still the one WooCommerce itself made: an address
+ * another plugin replaced (a thank-you page of its own) is theirs. The address is made again the
+ * way WooCommerce makes it, with the language of the order current for that moment. Anything else,
+ * and any failure, leaves the address as it was. With WPML running nothing changes.
+ *
+ * @param mixed $url The address WooCommerce made.
+ * @param mixed $order WC_Order.
+ * @return mixed
+ */
+    public function order_received_url_in_order_language($url, $order = null) {
+        $core = LANGFORGE_Core::instance();
+        $switched = false;
+        try {
+            if (!is_string($url) || !is_object($order) || !method_exists($order, 'get_meta') || !$this->request_names_no_language()) {
+                return $url;
+            }
+            if (!function_exists('wc_get_endpoint_url') || !function_exists('wc_get_checkout_url') || !method_exists($order, 'get_order_key') || !method_exists($order, 'get_id')) {
+                return $url;
+            }
+            $language = $this->active_language($order->get_meta(self::ORDER_LANGUAGE_META, true));
+            if ($language === null || $language === $core->get_current_language()) {
+                return $url;
+            }
+            if ($this->order_received_url_as_woocommerce_makes_it($order) !== $url) {
+                return $url;
+            }
+            $switched = $core->switch_language($language);
+            if (!$switched) {
+                return $url;
+            }
+            $mine = $this->order_received_url_as_woocommerce_makes_it($order);
+            return (is_string($mine) && $mine !== '') ? $mine : $url;
+        } catch (\Throwable $e) {
+            return $url;
+        } finally {
+            if ($switched) {
+                $core->restore_language();
+            }
+        }
+    }
+
+    /** WC_Order::get_checkout_order_received_url without its filter, for the language being served. */
+    private function order_received_url_as_woocommerce_makes_it($order) {
+        $url = wc_get_endpoint_url('order-received', $order->get_id(), wc_get_checkout_url());
+        return add_query_arg('key', $order->get_order_key(), $url);
+    }
+
+    /**
+ * The shopper is shown the cart or the checkout page: keep its language with their session.
+ *
+ * Only these two pages. WooCommerce keeps its Cart and Checkout out of page caches, and
+ * cache_check_starts makes the translated ones count as its own, so the request that renders
+ * them always runs and always knows its language; another page may be served from a cache
+ * without this code running at all. Read back in a Store API request of the same shopper
+ * (the Checkout block, express payment buttons on the cart page).
+ */
+    public function remember_storefront_language() {
+        // The memory of the language must not break the page it is taken from: an exception out of
+        // template_redirect is a blank cart or checkout. The language is written again on the next
+        // visit of either page, and a Store API request without it falls back as it always did.
+        try {
+            if (!function_exists('is_cart') || !function_exists('is_checkout') || (!is_cart() && !is_checkout())) {
+                return;
+            }
+            $this->keep_storefront_language();
+        } catch (\Throwable $e) {
+        }
+    }
+
+    /** Write the language of this page request to the WooCommerce session, when the shopper has one. */
+    private function keep_storefront_language() {
+        $core = LANGFORGE_Core::instance();
+        $session = $this->storefront_session();
+        if ($session === null || $core->is_wpml_active() || $this->is_rest_request()) {
+            return;
+        }
+        // No session cookie (an empty cart): there is nothing to place an order from, and starting
+        // a session would take the visitor out of the page cache.
+        if (method_exists($session, 'has_session') && !$session->has_session()) {
+            return;
+        }
+        $language = $core->get_current_language();
+        if ($session->get(self::SESSION_LANGUAGE) !== $language) {
+            $session->set(self::SESSION_LANGUAGE, $language);
+        }
+    }
+
+    /** The language kept by keep_storefront_language, when it still is a language of the site. */
+    private function storefront_language() {
+        $session = $this->storefront_session();
+        return $session === null ? null : $this->active_language($session->get(self::SESSION_LANGUAGE));
+    }
+
+    /** @return object|null The WooCommerce session of the shopper, where this request has one. */
+    private function storefront_session() {
+        $woocommerce = function_exists('WC') ? WC() : null;
+        $session = (is_object($woocommerce) && isset($woocommerce->session)) ? $woocommerce->session : null;
+        return (is_object($session) && method_exists($session, 'get') && method_exists($session, 'set')) ? $session : null;
+    }
+
+    /** @return string|null $code when it is the code of an active language. */
+    private function active_language($code) {
+        return (is_string($code) && $code !== '' && isset(LANGFORGE_Core::instance()->get_active_languages()[$code])) ? $code : null;
+    }
+
+    private function is_rest_request() {
+        return function_exists('wp_is_serving_rest_request') ? (bool) wp_is_serving_rest_request() : (defined('REST_REQUEST') && REST_REQUEST);
+    }
+
+    /**
+ * A REST request whose address says nothing about the language.
+ *
+ * With language folders and with ?lang= the REST address is the same for every language, and
+ * the plugin answers such a request with the default language. A REST request in another
+ * language carried it (a subdomain, a domain of its own, ?lang=) and is taken at its word,
+ * like every request that is not REST. With WPML running nothing changes.
+ */
+    private function request_names_no_language() {
+        $core = LANGFORGE_Core::instance();
+        return $this->is_rest_request() && $core->get_current_language() === $core->get_default_language() && !$core->is_wpml_active();
+    }
+
+    /** While the order language is written: no full save of the order after the meta change. */
+    public function no_order_save_after_meta() {
+        return false;
+    }
+
+    /**
+ * WooCommerce's list of actions that send emails: watch the ones that carry an order.
+ *
+ * The list is filterable, so the email of a custom order status is covered as well. An action
+ * about something else (stock, a new account) is left alone: its first argument is not an order.
+ */
+    public function watch_email_actions($actions) {
+        if (is_array($actions)) {
+            foreach ($actions as $action) {
+                if (is_string($action) && (strpos($action, 'woocommerce_order_status_') === 0 || in_array($action, ['woocommerce_order_fully_refunded', 'woocommerce_order_partially_refunded', 'woocommerce_new_customer_note'], true))) {
+                    $this->watch_order_email_hook($action . '_notification');
+                    $this->watch_email_action($action);
+                }
+            }
+        }
+        return $actions;
+    }
+
+    /**
+ * Know the order while $hook runs: before every other callback, and until the last one is done.
+ */
+    private function watch_order_email_hook($hook) {
+        if (isset($this->email_hooks[$hook])) {
+            return;
+        }
+        $this->email_hooks[$hook] = true;
+        add_action($hook, [$this, 'remember_email_order'], PHP_INT_MIN);
+        add_action($hook, [$this, 'forget_email_order'], PHP_INT_MAX);
+    }
+
+    /**
+ * Put brackets around an email action itself (woocommerce_order_status_completed, not its
+ * "_notification").
+ *
+ * WC_Emails::send_transactional_email listens on the action at priority 10, runs the
+ * notification inside a try and, when an email throws an Exception, logs it and lets the request
+ * go on. forget_email_order and WC_Email::restore_locale are never reached then. Whatever
+ * the notification left behind is undone right after WooCommerce's callback, and once more when
+ * the action is over, for code that sends from another priority.
+ */
+    private function watch_email_action($action) {
+        if (isset($this->email_hooks[$action])) {
+            return;
+        }
+        $this->email_hooks[$action] = true;
+        add_action($action, [$this, 'email_action_starts'], PHP_INT_MIN, 0);
+        add_action($action, [$this, 'email_action_settles'], 11, 0);
+        add_action($action, [$this, 'email_action_ends'], PHP_INT_MAX, 0);
+    }
+
+    /** An email action starts: this many notifications are running, and no more may be when it ends. */
+    public function email_action_starts() {
+        $this->email_action_marks[] = count($this->email_orders);
+    }
+
+    /** WooCommerce has sent, or failed to send, the emails of the action. */
+    public function email_action_settles() {
+        if ($this->email_action_marks) {
+            $this->cut_email_orders(end($this->email_action_marks));
+        }
+    }
+
+    /** The email action is over. */
+    public function email_action_ends() {
+        $mark = array_pop($this->email_action_marks);
+        if ($mark !== null) {
+            $this->cut_email_orders($mark);
+        }
+    }
+
+    /**
+ * Forget the notifications above $depth that never ended, and give the request its language
+ * back when the email that switched it belonged to one of them.
+ */
+    private function cut_email_orders($depth) {
+        if (count($this->email_orders) > $depth) {
+            array_splice($this->email_orders, $depth);
+        }
+        if (count($this->email_orders) < $this->email_level) {
+            $this->release_email_language(false);
+        }
+    }
+
+    /** An email of the background queue is about to be sent. The answer of the filter is not ours. */
+    public function queued_email_starts($allow) {
+        $this->reset_email_state();
+        return $allow;
+    }
+
+    /**
+ * No notification is running: nothing of an earlier one may stay.
+ *
+ * For the places that take one job after another in the same process and survive a job that
+ * failed. Action Scheduler also catches an Error, which WooCommerce's own try does not.
+ */
+    public function reset_email_state() {
+        $this->email_orders = [];
+        $this->email_action_marks = [];
+        $this->release_email_language(false);
+    }
+
+    /**
+ * A notification about an order starts: its customer emails are about this order.
+ *
+ * @param mixed $order Order id, order object, or the array the customer note notification passes.
+ */
+    public function remember_email_order($order = null) {
+        // An email of an earlier notification that failed and never gave the language back.
+        $this->release_email_language(false);
+        if (is_array($order)) {
+            $order = isset($order['order_id']) ? $order['order_id'] : 0;
+        }
+        if (is_object($order)) {
+            $order = method_exists($order, 'get_id') ? $order->get_id() : 0;
+        }
+        $this->email_orders[] = is_numeric($order) ? (int) $order : 0;
+    }
+
+    /**
+ * The notification is over: a later email is not about its order. Also undoes an email of
+ * this notification that never reached WC_Email::restore_locale.
+ */
+    public function forget_email_order() {
+        array_pop($this->email_orders);
+        if (count($this->email_orders) < $this->email_level) {
+            $this->release_email_language(false);
+        }
+    }
+
+    /**
+ * The language an order was placed in, as [code, locale]. Null when the email has to go out
+ * the way it always did: no order, no recorded language, a language that is no longer active
+ * or has no locale, WPML running.
+ */
+    private function order_email_language($order_id) {
+        $core = LANGFORGE_Core::instance();
+        if (!$order_id || !function_exists('wc_get_order') || $core->is_wpml_active()) {
+            return null;
+        }
+        $order = wc_get_order($order_id);
+        if (!is_object($order) || !method_exists($order, 'get_meta')) {
+            return null;
+        }
+        $lang = $order->get_meta(self::ORDER_LANGUAGE_META, true);
+        if (!is_string($lang) || $lang === '') {
+            // Orders saved by earlier versions have it in post meta only, also where HPOS is on. With
+            // HPOS in compatibility mode (orders synced to posts) it lasts until the order is next
+            // saved: WooCommerce then writes the meta of the orders tables over the post, and the
+            // tables never had this one. From then on the order has no language and is sent as before.
+            $lang = get_post_meta($order_id, self::ORDER_LANGUAGE_META, true);
+        }
+        if (!is_string($lang) || $lang === '') {
+            return null;
+        }
+        $languages = $core->get_active_languages();
+        $locale = isset($languages[$lang]['locale']) ? $languages[$lang]['locale'] : '';
+        return (is_string($locale) && $locale !== '') ? [$lang, $locale] : null;
+    }
+
+    /**
+ * A customer email is about to be written: write it in the language of its order.
+ *
+ * WooCommerce asks this filter in WC_Email::setup_locale, for customer emails only and before
+ * the email knows its order, so the order is the one of the notification being run. An email
+ * sent with no notification around it has no order here and goes out as before.
+ *
+ * The plugin language goes first, the locale second. Switching the locale builds a new
+ * WP_Locale (month and weekday names) and translates more on the 'change_locale' action, and
+ * outside wp-admin screens every one of those strings passes LANGFORGE_String_Translation,
+ * which remembers its answer under the plugin language of that moment. Locale first, the month
+ * names of the request would be handed to the email, and strings first met at that moment
+ * would stay in the language of the order for the rest of the request. The way back keeps the
+ * same order for the same reason: language, then locale (release_email_language).
+ *
+ * Once the plugin language is the order's, get_locale answers the order's locale and
+ * switch_to_locale would find nothing to switch: its first question, determine_locale, is
+ * answered once with the locale that was in use (locale_before_email). WooCommerce then
+ * switches to get_locale itself, which by now is the locale in use, so it adds nothing to the
+ * stack. The way back is restore_email_locale.
+ */
+    public function setup_email_locale($setup) {
+        // An earlier email that never came back through restore_email_locale.
+        $this->release_email_language(false);
+        $email = $this->email_next;
+        $this->email_next = null;
+
+        // Reading the language of the order must not cost the shopper the email: a failure of the read
+        // (an Exception would stop this email, an Error the status change that sends it) is an order
+        // with no language, and its email goes out as before. Nothing is switched at this point.
+        $language = null;
+        if ($setup) {
+            try {
+                $language = $this->order_email_language(end($this->email_orders));
+            } catch (\Throwable $e) {
+            }
+        }
+        if ($language === null || !function_exists('switch_to_locale') || !function_exists('restore_previous_locale')) {
+            return $setup;
+        }
+
+        // After the email WordPress goes back to the locale the request started with. A storefront
+        // page in another language is not in that locale, so from such a page an email in a third
+        // language is sent as before rather than leave the rest of the page in the wrong one.
+        $core = LANGFORGE_Core::instance();
+        if ($language[0] !== $core->get_current_language() && $core->get_current_language() !== $core->get_default_language()) {
+            return $setup;
+        }
+
+        $request_locale = function_exists('determine_locale') ? determine_locale() : get_locale();
+        // A page in a language other than the default one, in the locale of the order (the classic
+        // checkout of /es/, whose request is /es/?wc-ajax=checkout): WooCommerce and WordPress load
+        // their texts on init, before this plugin has learned the language of the address, so they
+        // hold the language of the site although determine_locale answers the locale of the page by
+        // now. WordPress refuses to switch to the locale it believes the request is in, and nothing
+        // would reload them: the email came out in the language of the site. The switch is asked
+        // for with another locale as the answer to its one question, and reloads the texts.
+        // Outside wp-admin they were loaded for the locale of the site ($locale of get_locale), so a
+        // default language of another locale is as stale as a page in another language. In wp-admin
+        // they may be in the locale of the user, which is not known here: the page language decides.
+        $texts_locale = !is_admin() && isset($GLOBALS['locale']) && is_string($GLOBALS['locale']) ? $GLOBALS['locale'] : '';
+        $texts_may_be_stale = $request_locale === $language[1]
+            && ($texts_locale !== '' ? $texts_locale !== $request_locale : $core->get_current_language() !== $core->get_default_language());
+        if (!$core->switch_language($language[0])) {
+            return $setup;
+        }
+        $switched = false;
+        $translator_locale = '';
+        if ($request_locale !== $language[1] || $texts_may_be_stale) {
+            // WordPress 6.5+: restore_previous_locale leaves the translator on the locale WordPress
+            // started with, and the texts loaded after the language was known (plugins on init 10)
+            // are not found under it. Where the switch is a real one for a page that already was in
+            // that locale, the translator is given back what it had (give_translator_back).
+            if ($texts_may_be_stale && class_exists('WP_Translation_Controller')) {
+                $translator_locale = (string) WP_Translation_Controller::get_instance()->get_locale();
+            }
+            $this->email_request_locale = $texts_may_be_stale ? ($language[1] === 'en_US' ? 'en_GB' : 'en_US') : $request_locale;
+            add_filter('pre_determine_locale', [$this, 'locale_before_email'], PHP_INT_MAX);
+            $switched = switch_to_locale($language[1]);
+            remove_filter('pre_determine_locale', [$this, 'locale_before_email'], PHP_INT_MAX);
+            if (!$switched) {
+                // No language pack for that locale. Left alone, WooCommerce falls back to the site language.
+                $core->restore_language();
+                return $setup;
+            }
+        }
+        $this->email_translator_locale = $translator_locale;
+        $this->email_language = true;
+        $this->email_locale_depth = $switched ? 1 : 0;
+        $this->email_level = count($this->email_orders);
+        $this->write_email_texts_in_this_language($email);
         return $setup;
+    }
+
+    /**
+ * WooCommerce asks whether it may switch the locale for this email, and does it a moment later:
+ * the only place before setup_email_locale that names the email object.
+ */
+    public function email_comes_next($allow, $email = null) {
+        // Asked for every email, but only a customer email is followed by woocommerce_email_setup_locale.
+        $this->email_next = is_object($email) && method_exists($email, 'is_customer_email') && $email->is_customer_email() ? $email : null;
+        return $allow;
+    }
+
+    /**
+ * The texts of the email in the language it is written in, for as long as it is written.
+ *
+ * An email object lives as long as the request and keeps the words it settled on. WC_Settings_API
+ * caches in $settings whatever default it falls back to (the subject and heading it translates
+ * when asked), and WC_Email builds the default of "additional content" into its form field when
+ * the object is made. The second email of a class would take the first one's subject, heading
+ * and text, whichever order it is about. So for the one email the form fields are built again
+ * in this language and the settings are read from the saved row again, which is also where the
+ * words the shop typed come from: they are never replaced by a default. release_email_language
+ * puts back what the object held.
+ *
+ * @param object|null $email
+ */
+    private function write_email_texts_in_this_language($email) {
+        if (!is_object($email) || !method_exists($email, 'init_form_fields') || !method_exists($email, 'init_settings')
+            || !property_exists($email, 'settings') || !property_exists($email, 'form_fields')) {
+            return;
+        }
+        $this->email_texts = ['email' => $email, 'settings' => $email->settings, 'form_fields' => $email->form_fields];
+        try {
+            $email->init_form_fields();
+            $email->init_settings();
+        } catch (\Throwable $e) {
+            // A class that cannot rebuild its fields is written the way it was; what it caches while
+            // it is written is still taken back with the rest.
+        }
+    }
+
+    /** The email object gets back the settings and form fields it had before it was written. */
+    private function restore_email_texts() {
+        if ($this->email_texts !== null) {
+            $email = $this->email_texts['email'];
+            $email->settings = $this->email_texts['settings'];
+            $email->form_fields = $this->email_texts['form_fields'];
+            $this->email_texts = null;
+        }
+    }
+
+    /**
+ * The first determine_locale of the switch_to_locale in setup_email_locale: the locale
+ * that was in use before the plugin language changed. Once only: the next question comes from
+ * WordPress loading the translations of the new locale and must get the new locale.
+ */
+    public function locale_before_email($locale) {
+        remove_filter('pre_determine_locale', [$this, 'locale_before_email'], PHP_INT_MAX);
+        return $this->email_request_locale !== '' ? $this->email_request_locale : $locale;
+    }
+
+    /**
+ * The email is written: the request gets its own language back.
+ *
+ * WooCommerce asks this filter in WC_Email::restore_locale and, when the answer stays true,
+ * calls restore_previous_locale once. That call takes the switch of setup_email_locale,
+ * so that one stays on the stack here. Told not to restore, WooCommerce will not take it.
+ * Asked last (PHP_INT_MAX): a "no" from a filter after this one would leave the switch in place.
+ */
+    public function restore_email_locale($restore) {
+        $this->release_email_language((bool) $restore);
+        return $restore;
+    }
+
+    /**
+ * WooCommerce's first question in WC_Email::restore_locale, asked for every email. On "no"
+ * it restores nothing and does not ask woocommerce_email_restore_locale either, so the switch
+ * of setup_email_locale is taken back here. Only a customer email switches, so only the end
+ * of a customer email counts.
+ */
+    public function email_restore_allowed($allowed, $email = null) {
+        if (!$allowed && (!is_object($email) || !method_exists($email, 'is_customer_email') || $email->is_customer_email())) {
+            $this->release_email_language(false);
+        }
+        return $allowed;
+    }
+
+    /**
+ * Undo what setup_email_locale switched.
+ *
+ * @param bool $woocommerce_restores WooCommerce is about to call restore_previous_locale itself.
+ */
+    private function release_email_language($woocommerce_restores) {
+        $this->restore_email_texts();
+        if ($this->email_language) {
+            $this->email_language = false;
+            LANGFORGE_Core::instance()->restore_language();
+        }
+        for ($extra = $this->email_locale_depth - ($woocommerce_restores ? 1 : 0); $extra > 0; $extra--) {
+            restore_previous_locale();
+        }
+        if (!$woocommerce_restores) {
+            $this->email_locale_depth = 0;
+            $this->email_translator_locale = '';
+        }
+    }
+
+    /** A locale was switched on top of the email's own switch. */
+    public function count_locale_switch() {
+        if ($this->email_locale_depth > 0) {
+            $this->email_locale_depth++;
+        }
+    }
+
+    /** A locale switch was taken back. At zero the email's own switch is gone. */
+    public function count_locale_restore() {
+        if ($this->email_locale_depth > 0) {
+            $this->email_locale_depth--;
+            if ($this->email_locale_depth === 0) {
+                $this->give_translator_back();
+            }
+        }
+    }
+
+    /**
+ * The switch of an email whose texts were stale is gone: the translator of WordPress 6.5+ gets
+ * back the locale it had, which restore_previous_locale replaced with the locale WordPress
+ * started with. Only when nothing else is switched (a switch of other code that was there before
+ * the email is not ours to undo) and where WP_Translation_Controller exists; before 6.5 the
+ * translations are not kept per locale and there is nothing to give back.
+ */
+    private function give_translator_back() {
+        $locale = $this->email_translator_locale;
+        $this->email_translator_locale = '';
+        if ($locale === '' || !class_exists('WP_Translation_Controller') || !function_exists('is_locale_switched') || is_locale_switched()) {
+            return;
+        }
+        WP_Translation_Controller::get_instance()->set_locale($locale);
     }
 
     /**

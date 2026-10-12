@@ -281,8 +281,7 @@ class LANGFORGE_Language_Switcher {
                            . '</span>';
                     endif;
                     if ($args['show_names']):
-                        $label = !empty($lang['display_name']) ? $lang['display_name'] : ($lang['native_name'] ?? $code);
-                        echo esc_html($label);
+                        echo esc_html($this->plain_label($lang, $code));
                     else:
                         echo esc_html(strtoupper($code));
                     endif;
@@ -292,6 +291,16 @@ class LANGFORGE_Language_Switcher {
         <?php
     }
     
+    
+    private function plain_label($lang, $code) {
+        $custom = isset($lang['display_name']) ? trim((string) $lang['display_name']) : '';
+        if ($custom !== '' && $custom !== (string) $code) {
+            return $custom;
+        }
+        $native = isset($lang['native_name']) ? (string) $lang['native_name'] : '';
+        return $native !== '' ? $native : (string) $code;
+    }
+
     /**
  * Enqueue frontend styles
  */

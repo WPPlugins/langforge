@@ -16,6 +16,9 @@ if (false) {
 
 class LANGFORGE_Core {
     
+    /** Option: the page endpoints (name => query variable) seen on any request since the plugins last changed. */
+    const PAGE_ENDPOINTS_SEEN_OPTION = 'langforge_page_endpoints_seen';
+
     private static $instance = null;
     private $current_language = null;
     private $default_language = null;
@@ -26,6 +29,8 @@ class LANGFORGE_Core {
     // filters from re-entering — which would recurse or corrupt the switcher's
     // default-language link with the current language.
     private $in_url_filter = false;
+    // Languages to go back to, one per switch_language not yet undone by restore_language.
+    private $language_stack = [];
     
     public static function instance() {
         if (self::$instance === null) {
@@ -81,6 +86,10 @@ class LANGFORGE_Core {
         // 404s, and gets bounced to /en/.
         add_action('init', [$this, 'add_rewrite_rules'], 20);
         add_action('init', [$this, 'maybe_refresh_rewrite_rules'], 99);
+        // The page endpoints seen on earlier requests are kept only while the plugins and the permalink structure stay as they are.
+        add_action('update_option_active_plugins', [$this, 'reset_page_endpoints_seen']);
+        add_action('update_site_option_active_sitewide_plugins', [$this, 'reset_page_endpoints_seen']);
+        add_action('permalink_structure_changed', [$this, 'reset_page_endpoints_seen']);
         add_filter('query_vars', [$this, 'add_query_vars']);
         
         // Fix template selection when language parameter is present
@@ -988,6 +997,8 @@ class LANGFORGE_Core {
         $languages = array_keys($this->get_active_languages());
         $lang_regex = implode('|', $languages);
 
+        $verbose_pages = $this->uses_verbose_page_rules();
+
         // Add rewrite tag
         add_rewrite_tag('%lang%', '(' . $lang_regex . ')');
 
@@ -1106,6 +1117,12 @@ class LANGFORGE_Core {
             }
         }
 
+        // Without verbose page rules the generic rule below takes every address, so the endpoint
+        // rules (add_page_endpoint_rules) have to be in front of it.
+        if (!$verbose_pages) {
+            $this->add_page_endpoint_rules($lang_regex);
+        }
+
         // Language prefix — generic pagename (catch-all). WP's verbose
         // page rules silently skip this rule if $matches[2] isn't a page
         // slug (get_page_by_path returns null), so the next rule below
@@ -1133,6 +1150,164 @@ class LANGFORGE_Core {
             'index.php?lang=$matches[1]&name=$matches[2]',
             'top'
         );
+
+        // The endpoint rules, see add_page_endpoint_rules: after the generic page rule where
+        // WordPress skips a "pagename=" rule for a page that does not exist (verbose page rules,
+        // see above), before it everywhere else.
+        if ($verbose_pages) {
+            $this->add_page_endpoint_rules($lang_regex);
+        }
+    }
+
+    /**
+ * Page endpoints under a translated page (WooCommerce "Order received", "Orders", "Edit address",
+ * ...; any add_rewrite_endpoint(..., EP_PAGES)).
+ *
+ * Core builds the rule for them from the page structure,
+ * `(.?.+?)/orders(/(.*))?/?$` => `pagename=$matches[1]&orders=$matches[3]`,
+ * and there the language folder is the first segment of the page path
+ * ("es/my-account"): that is no page, WordPress drops the match, nothing
+ * else matches, the request is a 404 and redirect_404_to_home sent the
+ * visitor to /es/ (the thank-you page after a classic checkout on /es/).
+ * The same rule with the language folder in front of it. The endpoint's value is group 4.
+ *
+ * Where the rule goes: WP::parse_request skips a "pagename=" rule whose page does not exist
+ * only when the structure starts with %postname%, %category%, %tag% or %author%
+ * (WP_Rewrite::$use_verbose_page_rules). Then the rules come after the generic page rule on
+ * purpose: a real page whose path ends in the endpoint's name keeps winning, only addresses
+ * that had no match before get one. With any other structure (/%year%/%monthnum%/%postname%/,
+ * numeric ones) the generic page rule takes every address, page or not, so the endpoint
+ * rules have to stand before it (core's own page rules do the same without the folder).
+ *
+ * @param string $lang_regex Active language codes joined by |.
+ */
+    private function add_page_endpoint_rules($lang_regex) {
+        foreach ($this->get_page_endpoints() as $name => $query_var) {
+            add_rewrite_rule(
+                '^(' . $lang_regex . ')/(.+?)/' . $name . '(/(.*))?/?$',
+                'index.php?lang=$matches[1]&pagename=$matches[2]&' . $query_var . '=$matches[4]',
+                'top'
+            );
+        }
+    }
+
+    /**
+ * Whether WordPress skips "pagename=" rules for pages that do not exist (WP_Rewrite::$use_verbose_page_rules,
+ * true unless the permalink structure starts with something other than %postname%, %category%, %tag%, %author%).
+ */
+    private function uses_verbose_page_rules() {
+        global $wp_rewrite;
+        return !is_object($wp_rewrite) || !isset($wp_rewrite->use_verbose_page_rules) || (bool) $wp_rewrite->use_verbose_page_rules;
+    }
+
+    /**
+ * Forget the page endpoints seen so far (the next request collects them again). Called when the list of
+ * active plugins or the permalink structure changes: a point of a plugin that is gone keeps its rule only
+ * until then (its query variable is not registered any more, WordPress ignores it and opens the page).
+ * The set is emptied, not deleted: an option that is not there is read from the database on every request
+ * (it is in neither alloptions nor, without a persistent object cache, anywhere else), an empty autoloaded
+ * one is not. update_option of an option that is gone adds it; of one that is empty already writes nothing.
+ */
+    public function reset_page_endpoints_seen() {
+        update_option(self::PAGE_ENDPOINTS_SEEN_OPTION, [], true);
+    }
+
+    /**
+ * The endpoints that can follow a page address (add_rewrite_endpoint with EP_PAGES), as
+ * name => query variable, sorted by name: the ones this request registered together with the ones
+ * earlier requests saw (get_seen_page_endpoints). The rules and the signature are built from this
+ * set, so a point that another plugin registers on some requests only (the storefront, the admin,
+ * a logged-in user) neither costs a flush on every other request nor loses its rule, and the order
+ * the points were registered in does not change anything.
+ *
+ * @return array<string,string>
+ */
+    private function get_page_endpoints() {
+        $known = $this->get_current_page_endpoints() + $this->get_seen_page_endpoints();
+        ksort($known, SORT_STRING);
+        return $known;
+    }
+
+    /**
+ * Whether a name or a query variable can be put into a rule as it is. Only plain words: a name with a
+ * slash, an ampersand or a dollar sign would change the shape of the rule it is put into (core's own
+ * `wc/file/transient` is such a name and is not meant for pages).
+ *
+ * @param mixed $word
+ */
+    private function is_plain_endpoint_word($word) {
+        return is_string($word) && preg_match('/^[A-Za-z0-9_-]+$/', $word);
+    }
+
+    /**
+ * The endpoints registered in this request that can follow a page address, as name => query
+ * variable. An endpoint without a query variable (core's `embed`) has nothing to hand over.
+ *
+ * @return array<string,string>
+ */
+    private function get_current_page_endpoints() {
+        global $wp_rewrite;
+        $found = [];
+        if (!is_object($wp_rewrite) || empty($wp_rewrite->endpoints) || !is_array($wp_rewrite->endpoints)) {
+            return $found;
+        }
+        $pages = defined('EP_PAGES') ? EP_PAGES : 4096;
+        foreach ($wp_rewrite->endpoints as $endpoint) {
+            if (!is_array($endpoint) || !isset($endpoint[0], $endpoint[1], $endpoint[2])) {
+                continue;
+            }
+            if (!((int) $endpoint[0] & $pages) || !$this->is_plain_endpoint_word($endpoint[1]) || !$this->is_plain_endpoint_word($endpoint[2])) {
+                continue;
+            }
+            $found[$endpoint[1]] = $endpoint[2];
+        }
+        return $found;
+    }
+
+    /**
+ * The endpoints earlier requests registered (option, autoloaded: it is read on every request),
+ * name => query variable. What is stored is checked again like the live registrations: it ends up
+ * in rewrite rules.
+ *
+ * @return array<string,string>
+ */
+    private function get_seen_page_endpoints() {
+        $stored = get_option(self::PAGE_ENDPOINTS_SEEN_OPTION, []);
+        $seen   = [];
+        if (!is_array($stored)) {
+            return $seen;
+        }
+        foreach ($stored as $name => $query_var) {
+            $name = (string) $name;
+            if ($this->is_plain_endpoint_word($name) && $this->is_plain_endpoint_word($query_var)) {
+                $seen[$name] = $query_var;
+            }
+        }
+        return $seen;
+    }
+
+    /**
+ * Put the endpoints of this request that no earlier request had (or whose query variable is another one)
+ * into the seen set. Only growth is written: a request without a point removes nothing, so the rules and
+ * the signature stay the same for it.
+ *
+ * The option always exists once this has run: a site without page endpoints (most of them: no WooCommerce)
+ * gets the empty set stored once, autoloaded. A missing option is not in alloptions and, without a persistent
+ * object cache, is read from the database on every request (the "notoptions" cache lives one request).
+ * add_option writes nothing when the option is there, so later requests only read it from alloptions.
+ */
+    private function remember_page_endpoints() {
+        $stored = get_option(self::PAGE_ENDPOINTS_SEEN_OPTION, false);
+        $seen   = $this->get_seen_page_endpoints();
+        foreach ($this->get_current_page_endpoints() as $name => $query_var) {
+            if (!isset($seen[$name]) || $seen[$name] !== $query_var) {
+                update_option(self::PAGE_ENDPOINTS_SEEN_OPTION, $this->get_page_endpoints(), true);
+                return;
+            }
+        }
+        if (false === $stored) {
+            add_option(self::PAGE_ENDPOINTS_SEEN_OPTION, [], '', true);
+        }
     }
 
     /**
@@ -1169,6 +1344,7 @@ class LANGFORGE_Core {
             return;
         }
 
+        $this->remember_page_endpoints();
         $signature = $this->build_rewrite_signature();
         $stored    = get_option('langforge_rewrite_signature', '');
         if ($stored === $signature && !$this->rewrite_rules_missing_expected_entries()) {
@@ -1193,13 +1369,24 @@ class LANGFORGE_Core {
             $slugs[$type] = $this->get_cpt_rewrite_slugs($type, $slug);
         }
 
-        return md5(wp_json_encode([
+        $shape = [
             'version'      => defined('LANGFORGE_VERSION') ? LANGFORGE_VERSION : 'dev',
             'url_format'   => get_option('langforge_url_format', 'directory'),
             'hide_default' => (bool) get_option('langforge_hide_default_language', false),
             'languages'    => array_keys($this->get_active_languages()),
             'post_types'   => $slugs,
-        ]));
+        ];
+        // The endpoints that get a language-prefixed rule (the ones seen on any request, see
+        // get_page_endpoints): a site that updates the plugin (or gains an endpoint) flushes its
+        // stored rules once, a site without any does not. Whether the rules stand before or after the
+        // generic page rule depends on the permalink structure, so a change of it flushes them too.
+        $endpoints = $this->get_page_endpoints();
+        if ($endpoints) {
+            $shape['page_endpoints'] = $endpoints;
+            $shape['verbose_pages']  = $this->uses_verbose_page_rules();
+        }
+
+        return md5(wp_json_encode($shape));
     }
 
     private function rewrite_rules_missing_expected_entries() {
@@ -1645,6 +1832,39 @@ class LANGFORGE_Core {
         // wp.org). No license-based trimming — every saved active language is
         // returned to the frontend, hreflang, and switcher.
         return $this->active_languages;
+    }
+
+    /**
+ * Make $code the current language until restore_language is called.
+ *
+ * For work done for somebody whose language is not the language of the request: an order
+ * email sent from wp-admin is written in the language of the order. Calls nest, and every
+ * successful one needs its restore_language. Refuses, and changes nothing, when $code is
+ * not an active language or the frontend is left to WPML.
+ *
+ * @param string $code Language code.
+ * @return bool Whether the language was switched.
+ */
+    public function switch_language($code) {
+        if (!is_string($code) || !isset($this->active_languages[$code]) || $this->should_defer_frontend_to_wpml()) {
+            return false;
+        }
+        $this->language_stack[] = $this->current_language;
+        $this->current_language = $code;
+        return true;
+    }
+
+    /**
+ * Undo the latest switch_language.
+ *
+ * @return bool False when there was nothing to undo.
+ */
+    public function restore_language() {
+        if (empty($this->language_stack)) {
+            return false;
+        }
+        $this->current_language = array_pop($this->language_stack);
+        return true;
     }
 
     /**

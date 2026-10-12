@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.2.4\n"
+"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.2.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/langforge\n"
 "POT-Creation-Date: 2026-10-10T11:01:48+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -624,7 +624,7 @@ msgid "Current theme: %s. Leave empty to use theme domain by default."
 msgstr ""
 
 #: admin/class-admin.php:1205
-#: includes/class-language-switcher.php:394
+#: includes/class-language-switcher.php:403
 msgid "Language Switcher"
 msgstr ""
 
@@ -641,42 +641,42 @@ msgid "These settings apply to the langforge_language_switcher() function and sh
 msgstr ""
 
 #: admin/class-admin.php:1213
-#: includes/class-language-switcher.php:428
+#: includes/class-language-switcher.php:437
 msgid "Style:"
 msgstr ""
 
 #: admin/class-admin.php:1215
-#: includes/class-language-switcher.php:430
+#: includes/class-language-switcher.php:439
 msgid "Dropdown"
 msgstr ""
 
 #: admin/class-admin.php:1216
-#: includes/class-language-switcher.php:431
+#: includes/class-language-switcher.php:440
 msgid "List"
 msgstr ""
 
 #: admin/class-admin.php:1217
-#: includes/class-language-switcher.php:432
+#: includes/class-language-switcher.php:441
 msgid "Flags only"
 msgstr ""
 
 #: admin/class-admin.php:1218
-#: includes/class-language-switcher.php:433
+#: includes/class-language-switcher.php:442
 msgid "Plain (unstyled)"
 msgstr ""
 
 #: admin/class-admin.php:1225
-#: includes/class-language-switcher.php:438
+#: includes/class-language-switcher.php:447
 msgid "Show flags"
 msgstr ""
 
 #: admin/class-admin.php:1231
-#: includes/class-language-switcher.php:442
+#: includes/class-language-switcher.php:451
 msgid "Show language names"
 msgstr ""
 
 #: admin/class-admin.php:1237
-#: includes/class-language-switcher.php:446
+#: includes/class-language-switcher.php:455
 msgid "Show current language in list"
 msgstr ""
 
@@ -1511,7 +1511,7 @@ msgstr ""
 msgid "%s sections"
 msgstr ""
 
-#: includes/class-core.php:568
+#: includes/class-core.php:577
 msgid "Lang"
 msgstr ""
 
@@ -1552,11 +1552,11 @@ msgstr ""
 msgid "\"%1$s\" should be translated as \"%2$s\" per glossary."
 msgstr ""
 
-#: includes/class-language-switcher.php:395
+#: includes/class-language-switcher.php:404
 msgid "Display language switcher"
 msgstr ""
 
-#: includes/class-language-switcher.php:424
+#: includes/class-language-switcher.php:433
 msgid "Title:"
 msgstr ""
 
@@ -1940,7 +1940,7 @@ msgstr ""
 msgid "This page was created, but the AI did not translate it."
 msgstr ""
 
-#: includes/class-woocommerce.php:312
+#: includes/class-woocommerce.php:984
 msgid "Price, SKU, and stock are automatically synced across all product translations."
 msgstr ""
 
