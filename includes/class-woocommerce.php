@@ -85,6 +85,11 @@ class LANGFORGE_WooCommerce {
         // Copy product data when creating translation
         add_action('langforge_translation_created', [$this, 'copy_product_data'], 10, 3);
 
+        // The variations of a variable product go over to its translations (and stay in step with them)
+        if (class_exists('LANGFORGE_WooCommerce_Variations')) {
+            LANGFORGE_WooCommerce_Variations::instance()->register_hooks();
+        }
+
         // Translate WooCommerce pages (shop, cart, checkout, account)
         add_filter('woocommerce_get_shop_page_id', [$this, 'translate_page_id']);
         add_filter('woocommerce_get_cart_page_id', [$this, 'translate_page_id']);
@@ -132,7 +137,14 @@ class LANGFORGE_WooCommerce {
         add_filter('woocommerce_product_add_to_cart_text', [$this, 'translate_add_to_cart_text'], 10, 2);
         add_filter('woocommerce_product_single_add_to_cart_text', [$this, 'translate_single_add_to_cart_text'], 10, 2);
 
-        // Sync product price/SKU between translations
+        // Sync product price/SKU between translations. WooCommerce writes the meta of a product AFTER save_post_product
+        // has fired (its meta box runs on save_post, and a CRUD save, $product->save, does not fire save_post_product at
+        // all unless the post row changes), so the values are taken when the data store is done: woocommerce_update_product
+        // and woocommerce_new_product (second argument the WC_Product). save_post_product stays for saves that do not go
+        // through the data store (wp_update_post with meta_input, an importer that writes the meta first); running both
+        // is harmless, the pass is the same one and writes only what differs.
+        add_action('woocommerce_update_product', [$this, 'sync_product_meta'], 20, 2);
+        add_action('woocommerce_new_product', [$this, 'sync_product_meta'], 20, 2);
         add_action('save_post_product', [$this, 'sync_product_meta'], 20, 2);
 
         // Add WooCommerce specific data to product translation meta box
@@ -1014,9 +1026,24 @@ class LANGFORGE_WooCommerce {
     }
 
     /**
- * Sync price and SKU across product translations
+ * Sync price and SKU across product translations.
+ *
+ * The product in the default language of the site is the master of the values: when it is saved its price, SKU
+ * and stock go to its translations. A translation that is saved pushes nothing (it used to write its own
+ * values over the original and the others, stock status included). A group with no product in the default
+ * language has no master and nothing is pushed. What is in stock goes every way, whichever product an order,
+ * a refund or a person changed it on: that is done by the stock hooks of WooCommerce
+ * (LANGFORGE_WooCommerce_Variations::on_stock_changed), not here.
+ *
+ * A variable product does not push its price rows: WooCommerce keeps one _price row per price of its
+ * variations and takes them from the variations again, and writing the first row over the others would leave it
+ * with one price (the variations of a translation follow those of the original, see the variations class).
+ *
+ * @param int $post_id The product.
+ * @param \WP_Post|\WC_Product $post What the hook hands over: the post (save_post_product) or the product
+ * (woocommerce_update_product, woocommerce_new_product). Not used.
  */
-    public function sync_product_meta($post_id, $post) {
+    public function sync_product_meta($post_id, $post = null) {
         if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
             return;
         }
@@ -1032,20 +1059,30 @@ class LANGFORGE_WooCommerce {
             return;
         }
 
-        $syncing = true;
-
-        $sync_meta = ['_regular_price', '_sale_price', '_price', '_sku', '_stock', '_stock_status', '_manage_stock'];
-
-        foreach ($translations as $lang => $trans_id) {
-            if ($trans_id == $post_id) continue;
-
-            foreach ($sync_meta as $meta_key) {
-                $value = get_post_meta($post_id, $meta_key, true);
-                update_post_meta($trans_id, $meta_key, wp_slash($value));
-            }
+        $default = LANGFORGE_Core::instance()->get_default_language();
+        if (!isset($translations[$default]) || (int) $translations[$default] !== (int) $post_id) {
+            return;
         }
 
-        $syncing = false;
+        $syncing = true;
+        try {
+            $sync_meta = ['_regular_price', '_sale_price', '_price', '_sku', '_stock', '_stock_status', '_manage_stock'];
+            $types = wp_get_object_terms($post_id, 'product_type', ['fields' => 'slugs']);
+            if (is_array($types) && in_array('variable', $types, true)) {
+                $sync_meta = array_values(array_diff($sync_meta, ['_regular_price', '_sale_price', '_price']));
+            }
+
+            foreach ($translations as $lang => $trans_id) {
+                if ($trans_id == $post_id) continue;
+
+                foreach ($sync_meta as $meta_key) {
+                    $value = get_post_meta($post_id, $meta_key, true);
+                    update_post_meta($trans_id, $meta_key, wp_slash($value));
+                }
+            }
+        } finally {
+            $syncing = false;
+        }
     }
 
     /**

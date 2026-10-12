@@ -2904,6 +2904,12 @@ CSS
             }
         }
 
+        // The descriptions of the variations of a variable WooCommerce product: the one text of a variation that
+        // the translation says in its own words (the variations themselves are made when the translation is).
+        if (class_exists('LANGFORGE_WooCommerce_Variations')) {
+            $translated_count += LANGFORGE_WooCommerce_Variations::instance()->translate_descriptions($source_id, $target_id, $ai, $source_lang, $target_lang);
+        }
+
         // ── Field Forge integration ──────────────────────────────
         // Field Forge stores values in its own wp_fieldforge_values table —
         // NOT wp_postmeta. Our postmeta loop above misses every Field Forge
