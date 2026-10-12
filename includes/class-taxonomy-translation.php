@@ -58,6 +58,9 @@ class LANGFORGE_Taxonomy_Translation {
         // the original's, which is what the variations and the cart hold. After the string translation (10).
         add_filter('get_term', [$this, 'translate_attribute_term_name'], 11, 2);
         add_filter('woocommerce_product_variation_title', [$this, 'name_variation_in_its_language'], 1, 4);
+        // WooCommerce keeps the terms of a product in the object cache under a key with no language in it; with a
+        // persistent cache (Redis, Memcached) the names in it are those of the language of the first request.
+        add_filter('woocommerce_get_product_terms', [$this, 'rename_cached_product_terms'], 1, 4);
 
         // AJAX handlers
         add_action('wp_ajax_langforge_link_term_translation', [$this, 'ajax_link_term_translation']);
@@ -80,6 +83,10 @@ class LANGFORGE_Taxonomy_Translation {
 
     /**
  * Register language fields for all public taxonomy forms
+ *
+ * The values of a global attribute (pa_*) are terms of a taxonomy that WooCommerce makes public only when the
+ * attribute has Enable archives? ticked; without it there are no such fields, and the screen of the values gets a
+ * note on how else they are translated (render_attribute_values_hint).
  */
     public function register_taxonomy_fields() {
         $taxonomies = get_taxonomies(['public' => true], 'names');
@@ -87,6 +94,48 @@ class LANGFORGE_Taxonomy_Translation {
             add_action("{$taxonomy}_add_form_fields", [$this, 'add_term_language_field']);
             add_action("{$taxonomy}_edit_form_fields", [$this, 'edit_term_language_field'], 10, 2);
         }
+        foreach (get_taxonomies(['public' => false], 'names') as $taxonomy) {
+            if ($this->is_attribute_taxonomy($taxonomy)) {
+                add_action("{$taxonomy}_pre_add_form", [$this, 'render_attribute_values_hint']);
+            }
+        }
+    }
+
+    /**
+ * The note above the Add New form of the values of a global attribute that has no archives (Products > Attributes >
+ * Configure terms): there are no Language and Translations fields on its values, and this says how else they are
+ * translated. The words are those of the user guide ("Attribute values"). Admin only, attributes without
+ * archives only.
+ *
+ * @param mixed $taxonomy The taxonomy of the screen.
+ */
+    public function render_attribute_values_hint($taxonomy = '') {
+        if (!is_admin() || !is_string($taxonomy) || !$this->is_attribute_taxonomy($taxonomy)) {
+            return;
+        }
+        $object = get_taxonomy($taxonomy);
+        if (!is_object($object) || !empty($object->public)) {
+            return;
+        }
+        ?>
+        <div class="notice notice-info inline lf-attribute-values-hint">
+            <p>
+                <?php esc_html_e('The Language and Translations fields show on the values of an attribute that has Enable archives? ticked. To get them, tick Enable archives? in the settings of this attribute (Products > Attributes); that also gives the attribute public archive pages on the front end.', 'langforge'); ?>
+            </p>
+            <p>
+                <?php
+                echo wp_kses(
+                    sprintf(
+                        /* translators: %s: the word taxonomy in a code tag (the domain of the string). */
+                        esc_html__('Without archives, translate the values as strings: in Lang Forge > Translations > String Translation, use Add New String, type the value exactly as the original has it in String Name (ID) and in Default Value, and type %s in Domain.', 'langforge'),
+                        '<code>taxonomy</code>'
+                    ),
+                    ['code' => []]
+                );
+                ?>
+            </p>
+        </div>
+        <?php
     }
 
     /**
@@ -586,6 +635,93 @@ class LANGFORGE_Taxonomy_Translation {
         }
         $term->name = $translated->name;
         return $term;
+    }
+
+    /**
+ * The names of the values of a global attribute that WooCommerce hands over from its cache, in the language of
+ * this request.
+ *
+ * `_wc_get_cached_product_terms` keeps what `wp_get_post_terms` returned in the object cache, under a key made
+ * of the product, the taxonomy and the arguments and nothing else. The objects it keeps carry the names the first
+ * request read, in its language: with a cache that outlives the request (Redis, Memcached) the shopper on /es/
+ * read "Red" in the choices of a variable product and in the name of its variation, and the visitor on the main
+ * language could read "Rojo", until the cache was flushed. The key cannot be changed from outside (the cache and
+ * its key are WooCommerce's, and there is no filter before it), and the rest of what it keeps (the list of terms,
+ * their order, their slugs, ids, counts) is the same in every language. So the list is kept and only the name is
+ * read again, with the same get_term the uncached path reads it with: the linked term, the string of the domain
+ * `taxonomy`, the admin reading the names as they are. The terms of the term cache are in memory or one query
+ * (primed together), and the list is not read from the database again.
+ *
+ * The shapes of names (`names`, `id=>name`) hold no term to read again: they are made from the terms of the
+ * same request (the objects, read through the same filter, so from the same cache entry the shop page uses), in the
+ * order WordPress makes them in. The other shapes carry no name and are left as they are, like the terms of every
+ * taxonomy that is not an attribute.
+ *
+ * @param mixed $terms What WooCommerce read from its cache or from the database.
+ * @param mixed $product_id The product.
+ * @param mixed $taxonomy The taxonomy asked for.
+ * @param mixed $args The arguments of the request (`fields` among them).
+ * @return mixed The terms, with the names of the language of this request.
+ */
+    public function rename_cached_product_terms($terms, $product_id = 0, $taxonomy = '', $args = []) {
+        if (!is_array($terms) || !$terms || !is_string($taxonomy) || !$this->is_attribute_taxonomy($taxonomy)) {
+            return $terms;
+        }
+        $args = is_array($args) ? $args : [];
+        $fields = isset($args['fields']) && is_string($args['fields']) ? $args['fields'] : 'all';
+
+        if ($fields === 'names' || $fields === 'id=>name') {
+            if (!function_exists('wc_get_product_terms')) {
+                return $terms;
+            }
+            // The same request for the objects: the same order, and the names of the objects are made as above.
+            $objects = wc_get_product_terms($product_id, $taxonomy, array_merge($args, ['fields' => 'all']));
+            if (!is_array($objects) || count($objects) !== count($terms)) {
+                return $terms;
+            }
+            $names = [];
+            foreach ($objects as $object) {
+                if (!is_object($object) || !isset($object->term_id, $object->name)) {
+                    return $terms;
+                }
+                if ($fields === 'names') {
+                    $names[] = $object->name;
+                } else {
+                    $names[(int) $object->term_id] = $object->name;
+                }
+            }
+            return $names;
+        }
+        if ($fields !== 'all' && $fields !== 'all_with_object_id') {
+            return $terms;
+        }
+
+        $ids = [];
+        foreach ($terms as $term) {
+            if (is_object($term) && isset($term->term_id)) {
+                $ids[] = (int) $term->term_id;
+            }
+        }
+        if (!$ids) {
+            return $terms;
+        }
+        // The terms the term cache has lost are read together, not one query for each.
+        if (function_exists('_prime_term_caches')) {
+            _prime_term_caches($ids, false);
+        }
+        $renamed = [];
+        foreach ($terms as $key => $term) {
+            if (is_object($term) && isset($term->term_id, $term->name)) {
+                $current = get_term((int) $term->term_id, $taxonomy);
+                if (is_object($current) && !is_wp_error($current) && isset($current->name) && $current->name !== $term->name) {
+                    // Not the object of the cache: an in-memory cache hands over the very objects it keeps.
+                    $term = clone $term;
+                    $term->name = $current->name;
+                }
+            }
+            $renamed[$key] = $term;
+        }
+        return $renamed;
     }
 
     /** Is the code running inside wp_update_term? */

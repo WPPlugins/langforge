@@ -90,6 +90,11 @@ class LANGFORGE_WooCommerce {
             LANGFORGE_WooCommerce_Variations::instance()->register_hooks();
         }
 
+        // The names of attributes and the texts of emails reach the list of strings when they are saved
+        if (class_exists('LANGFORGE_Woo_Strings')) {
+            LANGFORGE_Woo_Strings::instance()->register_hooks();
+        }
+
         // Translate WooCommerce pages (shop, cart, checkout, account)
         add_filter('woocommerce_get_shop_page_id', [$this, 'translate_page_id']);
         add_filter('woocommerce_get_cart_page_id', [$this, 'translate_page_id']);
@@ -900,6 +905,11 @@ class LANGFORGE_WooCommerce {
         try {
             $email->init_form_fields();
             $email->init_settings();
+            // What a person typed on the Strings screen for this language: the texts the shop owner wrote are
+            // read from the saved row as they are, and a translation of them is the only thing that changes them.
+            if (class_exists('LANGFORGE_Woo_Strings')) {
+                LANGFORGE_Woo_Strings::instance()->translate_email_object($email);
+            }
         } catch (\Throwable $e) {
             // A class that cannot rebuild its fields is written the way it was; what it caches while
             // it is written is still taken back with the rest.

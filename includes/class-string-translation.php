@@ -165,7 +165,117 @@ class LANGFORGE_String_Translation {
         if (isset($this->strings_cache[$cache_key])) {
             return $this->strings_cache[$cache_key];
         }
+        // WordPress keeps "Black & White" as "Black &amp; White", while the Strings screen posts the text a person
+        // reads, so a row saved there is named "Black & White". The name as stored is asked first.
+        if (strpos($name, '&') !== false) {
+            $decoded = wp_specialchars_decode($name, ENT_QUOTES);
+            if ($decoded !== $name) {
+                $decoded_key = md5('taxonomy' . $decoded . $current_lang);
+                if (isset($this->strings_cache[$decoded_key])) {
+                    return $this->strings_cache[$decoded_key];
+                }
+            }
+        }
         return $name;
+    }
+
+    /**
+ * The translation of a registered string in a language, or null when there is none.
+ *
+ * For code that keeps its own text when nothing is registered (the texts of a WooCommerce email, the name
+ * of a term). The rows of the language are read once per request, as the gettext filter does.
+ *
+ * @param string $name The name the string is registered under.
+ * @param string $domain Its domain.
+ * @param string|null $language The language (default: the language in use).
+ * @return string|null
+ */
+    public function translate_known($name, $domain, $language = null) {
+        $language = $language ?: LANGFORGE_Core::instance()->get_current_language();
+        if (!$language) {
+            return null;
+        }
+        $this->preload_strings($language);
+        $cache_key = md5($domain . $name . $language);
+        return isset($this->strings_cache[$cache_key]) ? $this->strings_cache[$cache_key] : null;
+    }
+
+    /**
+ * Make the source row of a string (the one in the language of the site) say $value: add it, or change
+ * its text when the text changed. The translations of the string are not touched. For strings that are
+ * named by a key and not by their text (a field of a WooCommerce email), whose source text a person edits
+ * somewhere else.
+ *
+ * @return string 'added', 'changed' or 'same'.
+ */
+    public function upsert_source($domain, $name, $value) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'langforge_strings';
+        $source = LANGFORGE_Core::instance()->get_default_language() ?: LANGFORGE_Core::site_language_code();
+
+        $existing = $wpdb->get_row($wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
+            "SELECT id, string_value FROM $table WHERE string_domain = %s AND string_name = %s AND string_language = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix, values are %-prepared.
+            $domain, $name, $source
+        ));
+        if (!$existing) {
+            $wpdb->insert($table, [ // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table from $wpdb->prefix; direct query intended.
+                'string_domain' => $domain,
+                'string_name' => $name,
+                'string_value' => $value,
+                'string_language' => $source,
+                'status' => 1,
+            ]);
+            return 'added';
+        }
+        if ((string) $existing->string_value === (string) $value) {
+            return 'same';
+        }
+        $wpdb->update($table, ['string_value' => $value], ['id' => (int) $existing->id]); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table from $wpdb->prefix; direct query intended.
+        unset($this->strings_cache[md5($domain . $name . $source)]);
+        return 'changed';
+    }
+
+    /**
+ * Add the strings that are not in the list yet, in the language of the site: rows of
+ * ['domain' => ..., 'name' => ..., 'value' => ...]. A row that is there (with or without translations,
+ * edited or not) is left as it is, the way the auto-registration of a page does (INSERT IGNORE on the
+ * UNIQUE key), so a string is never doubled and a translation never replaced.
+ *
+ * @param array<int,array<string,string>> $rows
+ * @return int How many rows were added.
+ */
+    public function register_missing(array $rows) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'langforge_strings';
+        $source = LANGFORGE_Core::instance()->get_default_language() ?: LANGFORGE_Core::site_language_code();
+
+        $unique = [];
+        foreach ($rows as $row) {
+            $domain = isset($row['domain']) ? (string) $row['domain'] : '';
+            $name = isset($row['name']) ? (string) $row['name'] : '';
+            $value = isset($row['value']) ? (string) $row['value'] : '';
+            if ($domain === '' || $name === '' || $value === '') {
+                continue;
+            }
+            $unique[$domain . "\0" . $name] = [$domain, $name, $value];
+        }
+
+        $added = 0;
+        foreach (array_chunk(array_values($unique), 100) as $chunk) {
+            $placeholders = [];
+            $values = [];
+            foreach ($chunk as $row) {
+                $placeholders[] = '(%s, %s, %s, %s, 1)';
+                $values[] = $row[0];
+                $values[] = $row[1];
+                $values[] = $row[2];
+                $values[] = $source;
+            }
+            $sql = "INSERT IGNORE INTO $table (string_domain, string_name, string_value, string_language, status) VALUES "
+                 . implode(', ', $placeholders);
+            $added += (int) $wpdb->query($wpdb->prepare($sql, $values)); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; %s placeholders prepared
+        }
+        return $added;
     }
 
     /**
@@ -406,12 +516,22 @@ class LANGFORGE_String_Translation {
     // =========================================================================
 
     /**
+ * Whether a text is worth a row in the list: not empty, not a single character, not a number ("42", "M" are the
+ * same in every language). The one rule of the gettext path and of the pass over WooCommerce attributes.
+ *
+ * @param mixed $text
+ * @return bool
+ */
+    public static function is_listable_text($text) {
+        return !(empty($text) || strlen($text) < 2 || is_numeric($text));
+    }
+
+    /**
  * Queue a string for auto-registration if it belongs to an allowed domain.
  * Does NOT hit the database — strings are batched and flushed on shutdown.
  */
     private function maybe_auto_register($text, $domain) {
-        // Skip empty, too short, or numeric strings
-        if (empty($text) || strlen($text) < 2 || is_numeric($text)) {
+        if (!self::is_listable_text($text)) {
             return;
         }
 

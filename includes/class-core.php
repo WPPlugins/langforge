@@ -100,11 +100,13 @@ class LANGFORGE_Core {
         add_action('init', [$this, 'add_rewrite_rules'], 20);
         add_action('init', [$this, 'maybe_refresh_rewrite_rules'], 99);
         // Feeds under a language folder (/es/feed/, /es/<post>/feed/, /es/category/<x>/feed/): core's own feed rules, with the folder in front.
+        add_filter('rewrite_rules_array', [$this, 'add_language_post_rules'], 98);
         add_filter('rewrite_rules_array', [$this, 'add_language_feed_rules'], 99);
         // The page endpoints seen on earlier requests are kept only while the plugins and the permalink structure stay as they are.
         add_action('update_option_active_plugins', [$this, 'reset_page_endpoints_seen']);
         add_action('update_site_option_active_sitewide_plugins', [$this, 'reset_page_endpoints_seen']);
         add_action('permalink_structure_changed', [$this, 'reset_page_endpoints_seen']);
+        add_action('permalink_structure_changed', [$this, 'forget_rewrite_signature']);
         add_filter('query_vars', [$this, 'add_query_vars']);
         
         // Fix template selection when language parameter is present
@@ -128,6 +130,8 @@ class LANGFORGE_Core {
         add_filter('search_feed_link', [$this, 'filter_feed_link']);
         add_filter('author_feed_link', [$this, 'filter_feed_link']);
         add_filter('post_type_archive_feed_link', [$this, 'filter_feed_link']);
+        // The links "Pages: 1 2 3" of a post with <!--nextpage--> (wp_link_pages): built from the permalink of the post, which a post without a stored language keeps plain.
+        add_filter('wp_link_pages_link', [$this, 'filter_page_link'], 10, 2);
         // The site-wide comments feed of a language folder (/es/comments/feed/): the comments of the posts of that language.
         add_filter('comment_feed_join', [$this, 'filter_comment_feed_join'], 10, 2);
         add_filter('comment_feed_where', [$this, 'filter_comment_feed_where'], 10, 2);
@@ -1185,6 +1189,20 @@ class LANGFORGE_Core {
             'top'
         );
 
+        // The next pages of that post (<!--nextpage-->) and its comment pages: /lang/YYYY/MM/DD/postname/2/,
+        // /lang/YYYY/MM/DD/postname/comment-page-2/. The pages of a day archive, /lang/YYYY/MM/DD/page/2/, have
+        // their own rule in front of these (the language copies of core's date rules).
+        add_rewrite_rule(
+            '^(' . $lang_regex . ')/([0-9]{4})/([0-9]{1,2})/([0-9]{1,2})/([^/]+)/([0-9]+)/?$',
+            'index.php?lang=$matches[1]&year=$matches[2]&monthnum=$matches[3]&day=$matches[4]&name=$matches[5]&page=$matches[6]',
+            'top'
+        );
+        add_rewrite_rule(
+            '^(' . $lang_regex . ')/([0-9]{4})/([0-9]{1,2})/([0-9]{1,2})/([^/]+)/comment-page-([0-9]{1,})/?$',
+            'index.php?lang=$matches[1]&year=$matches[2]&monthnum=$matches[3]&day=$matches[4]&name=$matches[5]&cpage=$matches[6]',
+            'top'
+        );
+
         // Language prefix — date-based archive: /lang/YYYY/MM/
         add_rewrite_rule(
             '^(' . $lang_regex . ')/([0-9]{4})/([0-9]{1,2})/?$',
@@ -1235,7 +1253,18 @@ class LANGFORGE_Core {
                 $cpt_slug = $cpt->rewrite['slug'];
             }
             if (!$cpt_slug) continue;
+            // The slugs the post type answers to, whether each is an alias of the primary one, and the one that
+            // carries the front of the permalink structure (/blog/works/item/): see get_cpt_front_slug.
+            $rule_slugs = [];
             foreach ($this->get_cpt_rewrite_slugs($cpt_name, $cpt_slug) as $cpt_slug_variant) {
+                $rule_slugs[$cpt_slug_variant] = ($cpt_slug_variant !== $cpt_slug);
+            }
+            $front_slug = $this->get_cpt_front_slug($cpt, $cpt_slug);
+            if ($front_slug !== '') {
+                $rule_slugs[$front_slug] = false;
+            }
+            foreach ($rule_slugs as $cpt_slug_variant => $is_alias) {
+                $cpt_slug_variant = (string) $cpt_slug_variant;
                 $slug_re = preg_quote($cpt_slug_variant, '#');
 
                 // Single: /lang/cpt_slug/post-name/
@@ -1250,7 +1279,7 @@ class LANGFORGE_Core {
                 // default public examples use /product/, and stale QA links
                 // should resolve to product content instead of the language
                 // homepage fallback.
-                if ($cpt_slug_variant !== $cpt_slug) {
+                if ($is_alias) {
                     add_rewrite_rule(
                         '^' . $slug_re . '/([^/]+)/?$',
                         'index.php?post_type=' . $cpt_name . '&name=$matches[1]',
@@ -1270,7 +1299,7 @@ class LANGFORGE_Core {
                         'index.php?lang=$matches[1]&post_type=' . $cpt_name,
                         'top'
                     );
-                    if ($cpt_slug_variant !== $cpt_slug) {
+                    if ($is_alias) {
                         add_rewrite_rule(
                             '^' . $slug_re . '/page/?([0-9]{1,})/?$',
                             'index.php?post_type=' . $cpt_name . '&paged=$matches[1]',
@@ -1283,6 +1312,20 @@ class LANGFORGE_Core {
                         );
                     }
                 }
+
+                // The next pages of an entry (<!--nextpage-->) and its comment pages (the reviews of a product):
+                // /lang/cpt_slug/post-name/2/, /lang/cpt_slug/post-name/comment-page-2/. After the archive's
+                // /page/2/ above: "page" would be read as the name of an entry.
+                add_rewrite_rule(
+                    '^(' . $lang_regex . ')/' . $slug_re . '/([^/]+)/([0-9]+)/?$',
+                    'index.php?lang=$matches[1]&post_type=' . $cpt_name . '&name=$matches[2]&page=$matches[3]',
+                    'top'
+                );
+                add_rewrite_rule(
+                    '^(' . $lang_regex . ')/' . $slug_re . '/([^/]+)/comment-page-([0-9]{1,})/?$',
+                    'index.php?lang=$matches[1]&post_type=' . $cpt_name . '&name=$matches[2]&cpage=$matches[3]',
+                    'top'
+                );
             }
         }
 
@@ -1290,6 +1333,7 @@ class LANGFORGE_Core {
         // rules (add_page_endpoint_rules) have to be in front of it.
         if (!$verbose_pages) {
             $this->add_page_endpoint_rules($lang_regex);
+            $this->add_page_number_rules($lang_regex, false);
         }
 
         // Language prefix — generic pagename (catch-all). WP's verbose
@@ -1324,8 +1368,58 @@ class LANGFORGE_Core {
         // WordPress skips a "pagename=" rule for a page that does not exist (verbose page rules,
         // see above), before it everywhere else.
         if ($verbose_pages) {
+            $this->add_page_number_rules($lang_regex, true);
             $this->add_page_endpoint_rules($lang_regex);
         }
+    }
+
+    /**
+ * The next pages of a page or a post under a language folder (<!--nextpage-->) and their comment pages:
+ * /es/<page>/2/, /es/<parent>/<child>/2/, /es/<post>/2/, /es/<page or post>/comment-page-2/.
+ *
+ * Core builds them without the folder, `(.?.+?)(?:/([0-9]+))?/?$` => `pagename=$matches[1]&page=$matches[2]` and
+ * `([^/]+)(?:/([0-9]+))?/?$` => `name=$matches[1]&page=$matches[2]`; under a folder "es" is the first segment
+ * of the path ("es/hello-world" is no page, with /%category%/%postname%/ "es" is a category), so the address
+ * was read as pagename "hello-world/2" or fell through to a 404, and redirect_404_to_home sent the visitor
+ * to /es/. The same rules with the folder in front, the page before the post as in core.
+ *
+ * Where the rules go, as for the endpoints (add_page_endpoint_rules): after the generic page rule and the
+ * post rule where WordPress skips a "pagename=" rule for a page that does not exist (verbose page rules): a
+ * real page whose path ends in a number (/es/year/2024/) keeps winning, and the endpoint rules stay the last
+ * ones (/es/my-account/orders/2/ is no page "my-account/orders", WordPress drops the rule and the endpoint
+ * rule takes it). With any other structure the generic rule takes every address, so the page rules stand in
+ * front of it (core's own page rules do the same without the folder), behind the endpoint rules, which have
+ * to win there; a post has no address under such a structure but its dated one (add_rewrite_rules), so no
+ * post rules.
+ *
+ * @param string $lang_regex Active language codes joined by |.
+ * @param bool $with_posts Add the rules for a post under /es/<post>/ too (the post rule of add_rewrite_rules is there).
+ */
+    private function add_page_number_rules($lang_regex, $with_posts) {
+        $folder = '^(' . $lang_regex . ')/';
+        add_rewrite_rule(
+            $folder . '(.+?)/([0-9]+)/?$',
+            'index.php?lang=$matches[1]&pagename=$matches[2]&page=$matches[3]',
+            'top'
+        );
+        add_rewrite_rule(
+            $folder . '(.+?)/comment-page-([0-9]{1,})/?$',
+            'index.php?lang=$matches[1]&pagename=$matches[2]&cpage=$matches[3]',
+            'top'
+        );
+        if (!$with_posts) {
+            return;
+        }
+        add_rewrite_rule(
+            $folder . '([^/]+)/([0-9]+)/?$',
+            'index.php?lang=$matches[1]&name=$matches[2]&page=$matches[3]',
+            'top'
+        );
+        add_rewrite_rule(
+            $folder . '([^/]+)/comment-page-([0-9]{1,})/?$',
+            'index.php?lang=$matches[1]&name=$matches[2]&cpage=$matches[3]',
+            'top'
+        );
     }
 
     /**
@@ -1401,23 +1495,173 @@ class LANGFORGE_Core {
                     continue;
                 }
             }
-            $body = ltrim($regex, '^');
-            if ($body === '' || strpos($body, $group) === 0 || strpos($regex, '^' . $group) === 0) {
-                continue;
-            }
-            if ($this->regex_has_top_level_alternative($body)) {
-                $body = '(?:' . $body . ')';
-            }
-            $query = preg_replace_callback('/\$matches\[([0-9]+)\]/', static function ($m) {
-                return '$matches[' . ((int) $m[1] + 1) . ']';
-            }, ltrim(substr($query, strlen('index.php?')), '&'));
-            $key = '^' . $group . '/' . $body;
-            if (isset($rules[$key])) {
+            $copy = $this->language_rule_copy($regex, $query, $group);
+            if ($copy === null || isset($rules[$copy[0]])) {
                 continue; // the plugin has this rule already (the category, the tag, the month): keep it where it is
             }
-            $copies[$key] = 'index.php?lang=$matches[1]&' . $query;
+            $copies[$copy[0]] = $copy[1];
         }
         return $copies ? $copies + $rules : $rules;
+    }
+
+    /**
+ * The same rule with the language folder in front: ^(en|es|de)/<the regex>, lang=$matches[1] first in the
+ * query, every group of the rule one place up.
+ *
+ * @param string $regex The key of a rule.
+ * @param string $query Its query, "index.php?name=$matches[1]".
+ * @param string $group The folder group, "(en|es|de)".
+ * @return array{0:string,1:string}|null Key and query of the copy; null for a rule that has the folder already.
+ */
+    private function language_rule_copy($regex, $query, $group) {
+        $body = ltrim($regex, '^');
+        if ($body === '' || strpos($body, $group) === 0 || strpos($regex, '^' . $group) === 0) {
+            return null;
+        }
+        if ($this->regex_has_top_level_alternative($body)) {
+            $body = '(?:' . $body . ')';
+        }
+        $query = preg_replace_callback('/\$matches\[([0-9]+)\]/', static function ($m) {
+            return '$matches[' . ((int) $m[1] + 1) . ']';
+        }, ltrim(substr($query, strlen('index.php?')), '&'));
+        return ['^' . $group . '/' . $body, 'index.php?lang=$matches[1]&' . $query];
+    }
+
+    /**
+ * Posts under a language folder with any permalink structure: /es/<post>/, /es/2026/10/<post>/, /es/archives/133,
+ * /es/blog/<post>/, /es/<author>/<post>/, /es/<post>.html, with their next pages, comment pages, attachments,
+ * embed and trackback.
+ *
+ * Until now there were rules for a post under /%postname%/ and under the date structure of /%year%/%monthnum%/%day%/
+ * only; with "Month and name", "Numeric" (two of the five presets of WordPress), /blog/%postname%/ and the like the
+ * address met the generic page rule of the folder (pagename=2026/10/hello, taken as it is, since with these
+ * structures WordPress does not skip a page that does not exist), no page was found, and redirect_404_to_home
+ * sent the visitor to /es/ before core could guess a post. Core's own rules do not know the folder: "es" is the
+ * first segment of what they read. Every rule of the final rules array that names a post (name, p, attachment,
+ * alone or with the date, the category or the author of the structure; not the feeds, those are copied by
+ * add_language_feed_rules on its own) now gets a copy with the folder in front, in core's order. A rule that
+ * has the same regex already (the dated post rules of add_rewrite_rules) is left where it is, no copy is added.
+ *
+ * Where the copies go, as in core: with a structure that starts with a date or a number the post rules stand in
+ * front of the page rules (the generic page rule takes every address, and so would the rule for the number after
+ * a post: /es/2026/10/hello/2/), in front of the number and endpoint rules of pages, which stand there for the same
+ * reason (add_page_number_rules); with %postname%, %category%, %tag% and %author% (verbose page rules, WordPress
+ * skips a "pagename=" rule whose page does not exist) behind the pages and their endpoints (a page that exists is
+ * no post: /es/my-account/orders/ with /%category%/%postname%/ is the page and its endpoint). The lenient rules of
+ * add_rewrite_rules for a single segment (the name, its next pages and comment pages) go behind the copies
+ * then: they would take /es/hello.html as the name "hello.html", and /es/blog/12345/ as the next page of "blog".
+ *
+ * Filter on rewrite_rules_array, in front of add_language_feed_rules (priority 98): the feed and archive
+ * copies of that one go to the top of the array and must not be in the way of what is put here.
+ *
+ * @param mixed $rules WP_Rewrite rules (regex => query).
+ * @return mixed
+ */
+    public function add_language_post_rules($rules) {
+        if (!is_array($rules) || !$rules || get_option('langforge_url_format', 'directory') !== 'directory') {
+            return $rules;
+        }
+        $languages = array_keys($this->get_active_languages());
+        if (!$languages) {
+            return $rules;
+        }
+        $group    = '(' . implode('|', $languages) . ')';
+        $prefix   = '^' . $group . '/';
+        $original = $rules;
+        $allowed  = $this->language_post_query_vars();
+        $wanted   = [];
+        foreach ($rules as $regex => $query) {
+            if (!is_string($regex) || !is_string($query) || strpos($query, 'index.php?') !== 0 || !$this->is_post_rule_query($query, $allowed)) {
+                continue;
+            }
+            $copy = $this->language_rule_copy($regex, $query, $group);
+            if ($copy !== null) {
+                $wanted[$copy[0]] = $copy[1];
+            }
+        }
+        if (!array_diff_key($wanted, $rules)) {
+            return $original; // all of them are there: a second run (or a rules array that went through here already)
+        }
+        $lenient = [];
+        if ($this->uses_verbose_page_rules()) {
+            foreach ([$prefix . '([^/]+)/?$', $prefix . '([^/]+)/([0-9]+)/?$', $prefix . '([^/]+)/comment-page-([0-9]{1,})/?$'] as $key) {
+                if (isset($rules[$key])) {
+                    $lenient[$key] = $rules[$key];
+                    unset($rules[$key]);
+                }
+            }
+        }
+        $at = $this->post_rules_position(array_keys($rules), $prefix);
+        if ($at === null) {
+            return $original;
+        }
+        // A rule that has the same regex stays where it is: the ones of the plugin (the dated post of add_rewrite_rules)
+        // stand in front of the copies, behind them there was never one (measured on every structure of the tests).
+        $copies = array_diff_key($wanted, $rules);
+        return array_slice($rules, 0, $at, true) + $copies + array_diff_key($lenient, $copies) + array_slice($rules, $at, null, true);
+    }
+
+    /**
+ * Where the language copies of the rules for a post go: the index in the rules array they are put in front of.
+ * See add_language_post_rules.
+ *
+ * @param array<int,string|int> $keys The keys of the rules array (without the lenient rules of the plugin).
+ * @param string $prefix The start of the plugin's rules, "^(en|es|de)/".
+ * @return int|null Null when the rules of the plugin are not there (something took them away): nothing is added then.
+ */
+    private function post_rules_position(array $keys, $prefix) {
+        if ($this->uses_verbose_page_rules()) {
+            // Behind the last rule of the plugin: the pages and their endpoints come before.
+            $last = false;
+            foreach ($keys as $i => $key) {
+                if (is_string($key) && strpos($key, $prefix) === 0) {
+                    $last = $i;
+                }
+            }
+            return $last === false ? null : (int) $last + 1;
+        }
+        $before = [$prefix . '(.+?)/?$', $prefix . '(.+?)/([0-9]+)/?$', $prefix . '(.+?)/comment-page-([0-9]{1,})/?$'];
+        foreach ($this->get_page_endpoints() as $name => $query_var) {
+            $before[] = $prefix . '(.+?)/' . $name . '(/(.*))?/?$';
+        }
+        foreach ($keys as $i => $key) {
+            if (in_array($key, $before, true)) {
+                return (int) $i;
+            }
+        }
+        return null;
+    }
+
+    /**
+ * The query variables a rule for a post may carry: those of the post itself, of the date, category, tag and author
+ * of a permalink structure, and the ones the paging, embed and trackback of a post add. No "feed" (a feed rule is
+ * copied by add_language_feed_rules), no "pagename", no "post_type" (the post types have their own rules).
+ *
+ * @return string
+ */
+    private function language_post_query_vars() {
+        $vars = array_diff($this->language_archive_query_vars(), ['s']);
+        return array_merge($vars, ['name', 'p', 'page', 'cpage', 'paged', 'attachment', 'attachment_id', 'hour', 'minute', 'second', 'tb', 'embed']);
+    }
+
+    /**
+ * Is the query of a rewrite rule one for a post or an attachment: only the variables of a post and its structure
+ * (language_post_query_vars), and the name or the ID of the post, or the name of the attachment, among them.
+ *
+ * @param string $query The rule's query, "index.php?year=$matches[1]&name=$matches[2]".
+ * @param string $allowed Names of the variables a post rule may carry.
+ * @return bool
+ */
+    private function is_post_rule_query($query, array $allowed) {
+        $names = [];
+        foreach (explode('&', ltrim(substr($query, strlen('index.php?')), '&')) as $pair) {
+            $name = strstr($pair, '=', true);
+            if ($name === false || $name === '') {
+                return false;
+            }
+            $names[] = $name;
+        }
+        return array_intersect($names, ['name', 'p', 'attachment', 'attachment_id']) && !array_diff($names, $allowed);
     }
 
     /**
@@ -1503,6 +1747,17 @@ class LANGFORGE_Core {
  */
     public function reset_page_endpoints_seen() {
         update_option(self::PAGE_ENDPOINTS_SEEN_OPTION, [], true);
+    }
+
+    /**
+ * Forget the stored rewrite signature, so that the next request builds the rules again. Called when the
+ * permalink structure changes: the rules for the next page of a post or page (/es/<post>/2/) stand before
+ * or after the generic page rule depending on it (use_verbose_page_rules), and the signature of a site
+ * without page endpoints does not tell the structure. The request that saves the structure has run init
+ * already, its rules were added for the old one.
+ */
+    public function forget_rewrite_signature() {
+        delete_option('langforge_rewrite_signature');
     }
 
     /**
@@ -1601,6 +1856,36 @@ class LANGFORGE_Core {
         if (false === $stored) {
             add_option(self::PAGE_ENDPOINTS_SEEN_OPTION, [], '', true);
         }
+    }
+
+    /**
+ * The slug of a post type with the front of the permalink structure before it ("blog/works"), '' when it has
+ * none. WordPress puts the front (what stands in the structure before its first tag: /blog/, /archives/) before
+ * the slug of a post type registered with "with_front", which is the default: with /blog/%postname%/ the entry
+ * is at /blog/works/item/, and the rules of this plugin knew "works" only.
+ *
+ * @param object $cpt The post type object.
+ * @param string $slug Its rewrite slug.
+ * @return string
+ */
+    private function get_cpt_front_slug($cpt, $slug) {
+        global $wp_rewrite;
+        if (!is_object($wp_rewrite) || empty($wp_rewrite->front) || !is_string($wp_rewrite->front)) {
+            return '';
+        }
+        $rewrite = is_object($cpt) && isset($cpt->rewrite) && is_array($cpt->rewrite) ? $cpt->rewrite : [];
+        if (array_key_exists('with_front', $rewrite) && !$rewrite['with_front']) {
+            return '';
+        }
+        $front = trim($wp_rewrite->front, '/');
+        if (strpos($front, 'index.php') === 0) {
+            $front = trim(substr($front, strlen('index.php')), '/'); // the index of a site without rewrite support is no part of a rule
+        }
+        $slug = trim((string) $slug, '/');
+        if ($front === '' || $slug === '' || strpos($slug, $front . '/') === 0) {
+            return '';
+        }
+        return $front . '/' . $slug;
     }
 
     /**
@@ -2825,6 +3110,37 @@ class LANGFORGE_Core {
             return $link;
         }
         return $this->localize_url($link, $current);
+    }
+
+    /**
+ * The links "Pages: 1 2 3" of a post with <!--nextpage--> (wp_link_pages) carry the language of the page being viewed.
+ *
+ * wp_link_pages makes each address from get_permalink of the post plus the page number. The permalink
+ * filter gives the folder to a post that has a language; a post with none stored (written before the plugin
+ * was there) is shown under every language folder and keeps its plain permalink, so on /es/<post>/ the links
+ * led to /<post>/2/, the language of the site. The href of the link now goes through localize_url like the
+ * feed links do (idempotent: a link that has the language stays as it is). The page the visitor is on is no
+ * link and comes back untouched.
+ *
+ * @param string $link The HTML of the link, <a href="..." class="post-page-numbers">2</a>.
+ * @param int $page The page the link leads to.
+ * @return string
+ */
+    public function filter_page_link($link, $page = 0) {
+        if (!is_string($link) || strpos($link, '<a ') === false || $this->in_url_filter || is_admin() || !did_action('wp')) {
+            return $link;
+        }
+        $current = $this->get_current_language();
+        if (!$current || $current === $this->default_language) {
+            return $link;
+        }
+        $changed = preg_replace_callback('/(<a\s[^>]*?\bhref=)(["\'])(.*?)\2/i', function ($m) use ($current) {
+            // The address was escaped for HTML by esc_url (&#038;): put it back to read it, escape it again.
+            $url       = html_entity_decode($m[3], ENT_QUOTES, 'UTF-8');
+            $localized = $this->localize_url($url, $current);
+            return $localized === $url ? $m[0] : $m[1] . $m[2] . esc_url($localized) . $m[2];
+        }, $link, 1);
+        return is_string($changed) ? $changed : $link;
     }
 
     /**
