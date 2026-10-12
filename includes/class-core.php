@@ -21,6 +21,8 @@ class LANGFORGE_Core {
 
     private static $instance = null;
     private $current_language = null;
+    /** @var string|null The language detect_language_early set on plugins_loaded; null where the address names none. */
+    private $early_language = null;
     private $default_language = null;
     private $active_languages = [];
     private $all_languages = [];
@@ -31,10 +33,17 @@ class LANGFORGE_Core {
     private $in_url_filter = false;
     // Languages to go back to, one per switch_language not yet undone by restore_language.
     private $language_stack = [];
+    /** @var bool Set while filter_staff_user_locale reads the locale the person chose, so that the read does not ask it again. */
+    private $in_staff_locale_lookup = false;
     
     public static function instance() {
         if (self::$instance === null) {
             self::$instance = new self();
+            // The language the address names is known from the moment the core exists, so everything
+            // that loads a text domain after this (the add-on at plugins_loaded 6, the 'forge' domain in
+            // langforge_init, WooCommerce on after_setup_theme) loads it for the language of the page.
+            // Not in the constructor: the home_url filter below may ask for the instance.
+            self::$instance->detect_language_early();
         }
         return self::$instance;
     }
@@ -45,8 +54,12 @@ class LANGFORGE_Core {
     }
     
     private function init_hooks() {
+        // The early language is set by instance, right after this object exists, not on a hook: the
+        // add-on loads its texts at plugins_loaded 6 and, loaded first, would run before our own hook of
+        // that priority. Init 1 below stays the full detection.
         add_action('init', [$this, 'detect_language'], 1);
         add_filter('locale', [$this, 'filter_locale']);
+        add_filter('get_user_metadata', [$this, 'filter_staff_user_locale'], 10, 4);
 
         // LF-RTL: when the current language is right-to-left (Arabic / Hebrew /
         // Persian / Urdu / Kurdish), make WordPress + every theme automatically
@@ -642,63 +655,82 @@ class LANGFORGE_Core {
         $this->load_settings();
     }
     
-    public function detect_language() {
+    /**
+ * The language the address of this request names: a language subdomain, a mapped domain, a language
+ * folder, or ?lang= (frontend only). '' when the address names none.
+ *
+ * Reads only $_SERVER, $_GET, the options and home_url: no $wp_rewrite, no WP_Query, no cookie. It
+ * is what both detect_language (init 1) and detect_language_early (plugins_loaded) rely on, so
+ * the two cannot come to different languages for the same address.
+ *
+ * @return string Code of an active language, or ''.
+ */
+    private function language_named_by_address() {
         $url_format = get_option('langforge_url_format', 'directory');
-        $active_languages = $this->get_active_languages();
+        // Only the domain format has a map to read.
+        $domain_map = $url_format === 'domain' ? get_option('langforge_domain_map', []) : [];
 
-        // Check subdomain format first (en.site.com)
-        if ($url_format === 'subdomain') {
-            $host = sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'] ?? ''));
-            $site_host = wp_parse_url(home_url(), PHP_URL_HOST);
-            // Check if current host is a subdomain of the main site
-            if ($host !== $site_host && strpos($host, '.') !== false) {
-                $subdomain = explode('.', $host)[0];
-                if (isset($active_languages[$subdomain])) {
-                    $this->current_language = $subdomain;
-                    return;
-                }
-            }
-        }
-
-        // Check domain mapping (en => en.site.com or en.other-domain.com)
-        if ($url_format === 'domain') {
-            $domain_map = get_option('langforge_domain_map', []);
-            $current_host = sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'] ?? ''));
-            foreach ($domain_map as $lang => $domain) {
-                if ($current_host === $domain && isset($active_languages[$lang])) {
-                    $this->current_language = $lang;
-                    return;
-                }
-            }
-        }
-
-        // Check URL prefix (directory format: /en/page)
         // wp_parse_url returns null when the URL has no path component (site
         // installed at root without a trailing slash, or malformed REQUEST_URI).
         // PHP 8.1+ emits a deprecation on trim(null) — 12k+ events on prod
         // traced to this path (LF telemetry 2026-04-24). Cast to string so
         // the default "" flows through harmlessly.
         $request_uri = sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'] ?? ''));
-        $path = trim((string) wp_parse_url($request_uri, PHP_URL_PATH), '/');
+        $home_url = home_url();
 
-        // Remove site subdirectory from path
-        $home_path = trim((string) wp_parse_url(home_url(), PHP_URL_PATH), '/');
-        if ($home_path && strpos($path, $home_path) === 0) {
-            $path = substr($path, strlen($home_path));
-            $path = trim($path, '/');
+        // ?lang= — frontend only
+        $lang_param = isset($_GET['lang']) ? sanitize_key(wp_unslash($_GET['lang'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only language routing from URL param, no data mutation.
+        if (is_admin()) {
+            $lang_param = '';
         }
 
-        $path_parts = explode('/', $path);
+        // A damaged option is not an array: this runs when the core is made, a TypeError here is a white screen.
+        return LANGFORGE_Url_Helper::language_named_by_request(
+            (array) $this->get_active_languages(),
+            $url_format,
+            is_array($domain_map) ? $domain_map : [],
+            sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'] ?? '')),
+            wp_parse_url($home_url, PHP_URL_HOST),
+            trim((string) wp_parse_url($request_uri, PHP_URL_PATH), '/'),
+            trim((string) wp_parse_url($home_url, PHP_URL_PATH), '/'),
+            $lang_param
+        );
+    }
 
-        if (!empty($path_parts[0]) && isset($active_languages[$path_parts[0]])) {
-            $this->current_language = $path_parts[0];
+    /**
+ * Set the language when the core is made (LANGFORGE_Core::instance) if the address names it, and only then.
+ *
+ * WooCommerce loads its text domain on after_setup_theme, and WordPress keeps a failed load for good.
+ * The language learned on init 1 came too late for the PHP texts of WooCommerce and of the core on
+ * /es/ and /de/ pages: they stayed in the language of the site. From here on get_locale answers
+ * the locale of the page (filter_locale) before any text domain is loaded.
+ *
+ * An address that names no language (the root, wp-admin without ?lang=, cron, REST, wp-cli) is left
+ * to detect_language on init 1 with everything it does there: default language, browser language
+ * redirect. Nothing here reads the cookie or touches $wp_rewrite and the request of WordPress, which
+ * do not exist yet.
+ */
+    public function detect_language_early() {
+        $language = $this->language_named_by_address();
+        if ($language === '') {
             return;
         }
-        
-        // Check ?lang= parameter (for parameter format) — frontend only
-        $lang_param = isset($_GET['lang']) ? sanitize_key(wp_unslash($_GET['lang'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only language routing from URL param, no data mutation.
-        if (!is_admin() && !empty($lang_param) && isset($active_languages[$lang_param])) {
-            $this->current_language = $lang_param;
+        $this->current_language = $language;
+        $this->early_language = $language;
+    }
+
+    /**
+ * Was the language of this request known before WordPress started to load text domains and made its
+ * locale switcher? Then the locale the switcher goes back to is the locale of the page.
+ */
+    public function language_known_from_start() {
+        return $this->early_language !== null && $this->early_language === $this->current_language;
+    }
+
+    public function detect_language() {
+        $named = $this->language_named_by_address();
+        if ($named !== '') {
+            $this->current_language = $named;
             return;
         }
 
@@ -991,6 +1023,71 @@ class LANGFORGE_Core {
             return $this->get_active_languages()[$this->current_language]['locale'];
         }
         return $locale;
+    }
+
+    /**
+ * The language WordPress writes its notifications to the staff in: the language of the site, not of the page.
+ *
+ * WordPress switches to the language of the person it writes to (switch_to_user_locale), and for a
+ * person who has chosen none that is get_locale: since filter_locale makes it the language of the
+ * page, the administrator of the site read "new user", "comment awaiting moderation" and "password
+ * changed" in the language of the visitor who caused them. A person who may edit_posts and has no
+ * language of their own gets the locale of the default language of Lang Forge for the length of that
+ * switch. A customer or subscriber gets what the core gives (the language of the page: a password
+ * reset from /es/ is written in Spanish), a person with a language of their own keeps it.
+ *
+ * The seam is the read of the 'locale' meta in get_user_locale: it has no hook of its own and no
+ * hook runs before it. So the meta is answered only when that read happens inside
+ * switch_to_user_locale (the call stack says so; it is looked at only on a page in another language
+ * than the site's, after every cheaper check): the profile screen, the interface language of wp-admin
+ * (determine_locale reads the same meta outside a switch), REST and everything else read the meta
+ * as it is stored. Where the language of the page became known after WordPress made its locale switcher
+ * (init 1, from a cookie) nothing is changed: the switcher would go back to the language of the site
+ * after the email, not to the one of the page. Emails of other plugins that switch no language are
+ * not touched either.
+ *
+ * @param mixed $value null unless another filter has answered.
+ * @param int $object_id User ID.
+ * @param string $meta_key Meta key.
+ * @param bool $single Whether one value is asked for.
+ * @return mixed The locale of the default language, or $value.
+ */
+    public function filter_staff_user_locale($value, $object_id = 0, $meta_key = '', $single = false) {
+        if ($value !== null || $meta_key !== 'locale' || !$single || $this->in_staff_locale_lookup) {
+            return $value;
+        }
+        $user_id = (int) $object_id;
+        if ($user_id <= 0 || !$this->language_known_from_start() || $this->current_language === $this->default_language
+            || $this->should_defer_frontend_to_wpml()) {
+            return $value;
+        }
+        $languages = $this->get_active_languages();
+        $site_locale = isset($languages[$this->default_language]['locale']) ? $languages[$this->default_language]['locale'] : '';
+        if (!is_string($site_locale) || $site_locale === '' || !$this->is_locale_switched_for_a_user()) {
+            return $value;
+        }
+        $this->in_staff_locale_lookup = true;
+        try {
+            $chosen = get_user_meta($user_id, 'locale', true);
+            $is_staff = ($chosen === '' || $chosen === false || $chosen === null) && user_can($user_id, 'edit_posts');
+        } finally {
+            $this->in_staff_locale_lookup = false;
+        }
+        return $is_staff ? $site_locale : $value;
+    }
+
+    /** Is the code running inside WordPress's switch_to_user_locale? */
+    private function is_locale_switched_for_a_user() {
+        if (!function_exists('wp_debug_backtrace_summary')) {
+            return false;
+        }
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_wp_debug_backtrace_summary -- only the names of the callers are read to see whether switch_to_user_locale is running; nothing is logged or printed, and get_user_locale has no filter to use instead
+        foreach ((array) wp_debug_backtrace_summary(null, 0, false) as $caller) {
+            if ($caller === 'switch_to_user_locale' || substr((string) $caller, -strlen('->switch_to_user_locale')) === '->switch_to_user_locale') {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function add_rewrite_rules() {

@@ -5,7 +5,7 @@ Tags: multilingual, translation, language switcher, hreflang, woocommerce
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.5
+Stable tag: 1.2.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -157,6 +157,13 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 == Changelog ==
 
+= 1.2.6 =
+* WooCommerce and WordPress texts on a translated page (cart, checkout, My account, login, field labels) are now shown in the language of that page when its language pack is installed. Before, they were in the language of the site.
+* WooCommerce emails to the shop staff stay in the language of the site, also when they are sent from a translated page.
+* WordPress emails to the site staff who have no language of their own in their profile (password changed, comment waiting for moderation, new user) are written in the language of the site; emails to customers in the language of the page.
+* The texts of Lang Forge Pro on a translated page are now in the language of that page too.
+* Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before.
+
 = 1.2.5 =
 * WooCommerce emails to the customer about an order (order confirmation, status changes, customer notes, refunds, invoices) are now written in the language the order was placed in, also when they are sent from wp-admin, in bulk, by a scheduled task or through the REST API: subject, heading and text. A subject, heading or additional text saved in the email settings is sent as saved. Emails to the shop staff stay in the language of the site. Before, customer emails went out in the language of the screen or task that sent them. With WPML active, for a language that is not enabled in Lang Forge, or for a language whose WordPress language pack is not installed, emails go out as before.
 * Orders placed through the Checkout block are saved in the language of the cart or checkout page the customer saw last. Before, on a site that uses language folders or ?lang= in the address, such an order could be saved in the default language.
@@ -298,6 +305,9 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 == Upgrade Notice ==
 
+
+= 1.2.6 =
+Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before. WooCommerce and WordPress texts on translated pages (cart, checkout, My account) are now in the language of the page, not of the site.
 
 = 1.2.5 =
 Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before. WooCommerce emails to the customer go out in the language of the order, store pages under a language folder open, and the Plain switcher shows the language name.

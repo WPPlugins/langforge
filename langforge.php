@@ -3,7 +3,7 @@
  * Plugin Name: Lang Forge – Multilingual, Translation & hreflang SEO
  * Plugin URI: https://langforgewp.com
  * Description: Multilingual plugin for WordPress — language routing (4 URL formats), manual translation, language switcher, string translation, hreflang SEO, Glossary, WooCommerce, unlimited languages, REST/WP-CLI, WPML compatibility, and one-click migration. AI translation available via the Lang Forge Pro add-on.
- * Version: 1.2.5
+ * Version: 1.2.6
  * Author: Avakode
  * Author URI: https://avakode.com
  * Text Domain: langforge
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LANGFORGE_VERSION', '1.2.5');
+define('LANGFORGE_VERSION', '1.2.6');
 // Schema version is independent from plugin version. Bump only when one of
 // the langforge_* tables changes shape; LANGFORGE_Schema::maybe_upgrade compares
 // this against the `langforge_db_version` option on every plugins_loaded.
@@ -160,6 +160,27 @@ function langforge_migrate_license_option() {
 
 // Initialize plugin
 function langforge_init() {
+    // Schema migrations — runs only when stored `lf_db_version` differs from
+    // the LANGFORGE_DB_VERSION constant. Cold installs hit this on the very first
+    // page load after activation; warm updates from Freemius / wp.org get
+    // their schema bump here (the activation hook itself doesn't fire on
+    // updates, so a separate path is mandatory).
+    require_once LANGFORGE_PLUGIN_DIR . 'includes/class-schema.php';
+    LANGFORGE_Schema::maybe_upgrade();
+
+    // One-time: consolidate the license store onto lf_license_data (see
+    // langforge_migrate_license_option). Runs before LANGFORGE_Forge_API reads
+    // the option so a freshly-migrated key is visible on the same request.
+    langforge_migrate_license_option();
+
+    // An add-on too old for this core is kept from booting (LANGFORGE_MIN_PRO).
+    LANGFORGE_Pro_Bridge::keep_outdated_addon_from_booting();
+
+    // Initialize core. From here on the locale is the one of the page (the language of an address
+    // such as /es/ is set when the core is made), so the text domains below and the ones of the add-on
+    // (plugins_loaded 6) and of WooCommerce load for the language of the page.
+    LANGFORGE_Core::instance();
+
     // Text domain 'langforge' is loaded automatically by WordPress (just-in-time
     // since 4.6) from the plugin's Domain Path (/languages) and from
     // wp-content/languages/plugins — no load_plugin_textdomain call needed.
@@ -177,25 +198,6 @@ function langforge_init() {
         $lf_forge_mo = LANGFORGE_PLUGIN_DIR . 'languages/langforge-' . $forge_locale . '.mo';
     }
     if (is_readable($lf_forge_mo)) { load_textdomain('forge', $lf_forge_mo); }
-
-    // Schema migrations — runs only when stored `lf_db_version` differs from
-    // the LANGFORGE_DB_VERSION constant. Cold installs hit this on the very first
-    // page load after activation; warm updates from Freemius / wp.org get
-    // their schema bump here (the activation hook itself doesn't fire on
-    // updates, so a separate path is mandatory).
-    require_once LANGFORGE_PLUGIN_DIR . 'includes/class-schema.php';
-    LANGFORGE_Schema::maybe_upgrade();
-
-    // One-time: consolidate the license store onto lf_license_data (see
-    // langforge_migrate_license_option). Runs before LANGFORGE_Forge_API reads
-    // the option so a freshly-migrated key is visible on the same request.
-    langforge_migrate_license_option();
-
-    // An add-on too old for this core is kept from booting (LANGFORGE_MIN_PRO).
-    LANGFORGE_Pro_Bridge::keep_outdated_addon_from_booting();
-
-    // Initialize core
-    LANGFORGE_Core::instance();
 
     // Initialize Free components.
     // Pro killer features (Translation Memory, Visual Editor, Frontend Editor,

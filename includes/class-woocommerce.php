@@ -28,6 +28,8 @@ class LANGFORGE_WooCommerce {
     private $email_locale_depth = 0;
     /** @var int How many notifications were running when that email started. */
     private $email_level = 0;
+    /** @var bool The email that switched the language is one to the shop staff, written in the language of the site. */
+    private $email_staff = false;
     /** @var int How many notifications were running when each email action started, innermost last. */
     private $email_action_marks = [];
     /** @var string The locale in use right before the locale of an email is switched to. */
@@ -740,6 +742,22 @@ class LANGFORGE_WooCommerce {
             return $setup;
         }
 
+        $this->start_email_language($language, $email);
+        return $setup;
+    }
+
+    /**
+ * Write the email being set up in $language: switch the plugin language and the locale, and write
+ * the texts of the email again. The caller has checked that the email may be written in it.
+ *
+ * Everything that has to be undone is remembered here and undone by release_email_language.
+ *
+ * @param array $language As [code, locale].
+ * @param object|null $email The email object, for its texts.
+ * @return bool Whether the email is now written in $language.
+ */
+    private function start_email_language(array $language, $email) {
+        $core = LANGFORGE_Core::instance();
         $request_locale = function_exists('determine_locale') ? determine_locale() : get_locale();
         // A page in a language other than the default one, in the locale of the order (the classic
         // checkout of /es/, whose request is /es/?wc-ajax=checkout): WooCommerce and WordPress load
@@ -755,7 +773,7 @@ class LANGFORGE_WooCommerce {
         $texts_may_be_stale = $request_locale === $language[1]
             && ($texts_locale !== '' ? $texts_locale !== $request_locale : $core->get_current_language() !== $core->get_default_language());
         if (!$core->switch_language($language[0])) {
-            return $setup;
+            return false;
         }
         $switched = false;
         $translator_locale = '';
@@ -774,7 +792,7 @@ class LANGFORGE_WooCommerce {
             if (!$switched) {
                 // No language pack for that locale. Left alone, WooCommerce falls back to the site language.
                 $core->restore_language();
-                return $setup;
+                return false;
             }
         }
         $this->email_translator_locale = $translator_locale;
@@ -782,7 +800,7 @@ class LANGFORGE_WooCommerce {
         $this->email_locale_depth = $switched ? 1 : 0;
         $this->email_level = count($this->email_orders);
         $this->write_email_texts_in_this_language($email);
-        return $setup;
+        return true;
     }
 
     /**
@@ -792,7 +810,59 @@ class LANGFORGE_WooCommerce {
     public function email_comes_next($allow, $email = null) {
         // Asked for every email, but only a customer email is followed by woocommerce_email_setup_locale.
         $this->email_next = is_object($email) && method_exists($email, 'is_customer_email') && $email->is_customer_email() ? $email : null;
+        if ($allow && is_object($email) && method_exists($email, 'is_customer_email') && !$email->is_customer_email()) {
+            $this->setup_staff_email_language($email);
+        }
         return $allow;
+    }
+
+    /**
+ * An email to the shop staff is about to be written: write it in the language of the site, whatever
+ * language the page it is sent from is in ("Emails to the shop staff stay in the language of the site").
+ *
+ * WooCommerce switches nothing for such an email, so it takes the language of the request. A page in
+ * another language (/es/) used to get the language of the site by accident, because WooCommerce had
+ * loaded its texts before the plugin knew the language of the address; since the language of the
+ * address is known on plugins_loaded those texts are the page's, and the staff email has to be moved
+ * back on purpose, the way a customer email is moved to the language of its order.
+ *
+ * Only where the language of the page was known from the start (LANGFORGE_Core::language_known_from_start):
+ * only there does WordPress's locale switcher go back, after the email, to the locale of the page.
+ * Nothing is switched for a page in the language of the site, in wp-admin (the language of the
+ * request is the default one there), with WPML, or for a language without a locale or a language pack.
+ * The end is release_email_language, asked for in email_restore_allowed: WooCommerce itself
+ * restores nothing after an email that is not a customer's.
+ *
+ * @param object $email The email object.
+ */
+    private function setup_staff_email_language($email) {
+        // An earlier email to the staff that never came back. A customer email being written is not touched:
+        // an email to the staff sent from inside it goes out the way it did before.
+        if ($this->email_staff) {
+            $this->release_email_language(false);
+        }
+        $core = LANGFORGE_Core::instance();
+        $default = $core->get_default_language();
+        if ($this->email_language || !function_exists('switch_to_locale') || !function_exists('restore_previous_locale')
+            || !$core->language_known_from_start() || $core->get_current_language() === $default) {
+            return;
+        }
+        $languages = $core->get_active_languages();
+        $locale = isset($languages[$default]['locale']) ? $languages[$default]['locale'] : '';
+        if (!is_string($locale) || $locale === '') {
+            return;
+        }
+        try {
+            $started = $this->start_email_language([$default, $locale], $email);
+        } catch (\Throwable $e) {
+            $this->release_email_language(false);
+            return;
+        }
+        if ($started) {
+            $this->email_staff = true;
+            // The notification around the email (if any) ends this email too, should it never be restored.
+            $this->email_level++;
+        }
     }
 
     /**
@@ -867,6 +937,11 @@ class LANGFORGE_WooCommerce {
         if (!$allowed && (!is_object($email) || !method_exists($email, 'is_customer_email') || $email->is_customer_email())) {
             $this->release_email_language(false);
         }
+        // An email to the staff is written in the language of the site by setup_staff_email_language,
+        // and WooCommerce restores nothing after it: this is its end, whatever the answer.
+        if ($this->email_staff && is_object($email) && method_exists($email, 'is_customer_email') && !$email->is_customer_email()) {
+            $this->release_email_language(false);
+        }
         return $allowed;
     }
 
@@ -876,6 +951,7 @@ class LANGFORGE_WooCommerce {
  * @param bool $woocommerce_restores WooCommerce is about to call restore_previous_locale itself.
  */
     private function release_email_language($woocommerce_restores) {
+        $this->email_staff = false;
         $this->restore_email_texts();
         if ($this->email_language) {
             $this->email_language = false;

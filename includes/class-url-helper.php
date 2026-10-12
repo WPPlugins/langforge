@@ -62,6 +62,66 @@ class LANGFORGE_Url_Helper {
     }
 
     /**
+ * The language the ADDRESS of a request names, or '' when it names none.
+ *
+ * The one reading of an address that LANGFORGE_Core::detect_language (init 1) and
+ * LANGFORGE_Core::detect_language_early (plugins_loaded) share: a language subdomain, a mapped
+ * domain, a /<code>/ folder right after the home subdirectory, then ?lang=, in that order. Cookies,
+ * browser preference and the site default are not addresses and are not looked at.
+ *
+ * Pure function of its inputs (no WP calls). The caller passes '' for $lang_param where ?lang= does
+ * not count (wp-admin).
+ *
+ * @param array $active_languages Keyed language map (code => data).
+ * @param string $url_format directory|parameter|subdomain|domain.
+ * @param array $domain_map Language => host map (domain format).
+ * @param string $host Request host, e.g. "es.example.com".
+ * @param string $site_host Host of home_url.
+ * @param string $path URL path, e.g. "/shop/es/about/".
+ * @param string $home_prefix Home subdirectory, slash-trimmed ("" for root installs).
+ * @param string $lang_param Sanitized ?lang= value ("" when absent or not to be used).
+ * @return string Code of an active language, '' for none.
+ */
+    public static function language_named_by_request(array $active_languages, $url_format, array $domain_map, $host, $site_host, $path, $home_prefix, $lang_param) {
+        $host = (string) $host;
+
+        // Host-carried language: subdomain format (es.example.com).
+        if ($url_format === 'subdomain' && $host !== $site_host && strpos($host, '.') !== false) {
+            $subdomain = explode('.', $host)[0];
+            if (isset($active_languages[$subdomain])) {
+                return (string) $subdomain;
+            }
+        }
+
+        // Host-carried language: domain-mapping format (en => en.site.com or en.other-domain.com).
+        if ($url_format === 'domain') {
+            foreach ($domain_map as $lang => $domain) {
+                if ($host === $domain && isset($active_languages[$lang])) {
+                    return (string) $lang;
+                }
+            }
+        }
+
+        // Path-carried language: /<code>/ right after the home subdirectory, cut on a path-segment
+        // boundary (home "/blog" and a page "/blogen/" must not leave "en").
+        $rel = ltrim((string) $path, '/');
+        if ($home_prefix !== '' && ($rel === $home_prefix || strpos($rel, $home_prefix . '/') === 0)) {
+            $rel = ltrim(substr($rel, strlen($home_prefix)), '/');
+        }
+        $first = $rel === '' ? '' : explode('/', $rel)[0];
+        if ($first !== '' && isset($active_languages[$first])) {
+            return $first;
+        }
+
+        // Query-carried language.
+        if ($lang_param !== '' && isset($active_languages[$lang_param])) {
+            return (string) $lang_param;
+        }
+
+        return '';
+    }
+
+    /**
  * Whether the request itself names a language — a /<code>/ path prefix,
  * a ?lang= query, a language subdomain / mapped domain, or the
  * lf_language switch cookie.
