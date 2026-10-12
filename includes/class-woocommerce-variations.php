@@ -65,6 +65,16 @@ class LANGFORGE_WooCommerce_Variations {
     /** The text of a variation that the translation writes in its own words. */
     const DESCRIPTION_META = '_variation_description';
 
+    /** The attributes of a product, as WooCommerce keeps them (the text attributes among them hold their values as one text: "Red | Blue"). */
+    const PRODUCT_ATTRIBUTES = '_product_attributes';
+
+    /**
+ * Meta of a variation of a translation: for the text attributes (attribute_color), the value of the original's
+ * variation that its own value was made from. It tells a value the original changed from one that only moved.
+ * The plugin's own record: an older version that meets it knows nothing of it, and nothing in it is read as data.
+ */
+    const SOURCE_META = '_langforge_attribute_source';
+
     private static $instance = null;
 
     /** @var bool A sync is running: what it writes is not news to the hooks. */
@@ -98,6 +108,9 @@ class LANGFORGE_WooCommerce_Variations {
         // Deleted for good (not the trash: a variation in the trash comes back, and so does its pair's place).
         add_action('woocommerce_before_delete_product_variation', [$this, 'on_variation_deleting'], 10, 1);
         add_action('before_delete_post', [$this, 'on_product_deleting'], 5, 2);
+        // A product was saved by WooCommerce (after its attributes are written, which save_post_product is not): a translation whose values
+        // of a text attribute were written or changed has its variations stand on them.
+        add_action('woocommerce_update_product', [$this, 'on_product_updated'], 30, 1);
         // The stock changed on a product or a variation (an order, a refund, a cancellation, a person): it changes on the whole group.
         add_action('woocommerce_product_set_stock', [$this, 'on_stock_changed'], 20, 1);
         add_action('woocommerce_variation_set_stock', [$this, 'on_stock_changed'], 20, 1);
@@ -130,6 +143,7 @@ class LANGFORGE_WooCommerce_Variations {
             $this->busy = true;
             try {
                 $this->structure($source_id, $target_id);
+                $this->settle_values($target_id);
             } finally {
                 $this->busy = false;
             }
@@ -173,8 +187,41 @@ class LANGFORGE_WooCommerce_Variations {
                         $this->share($post_id, $member, $touched);
                     }
                 } else {
+                    if ($authority > 0) {
+                        $this->translate_values($authority, $post_id);
+                    }
                     $this->refresh_titles($post_id);
                 }
+            } finally {
+                $this->busy = false;
+            }
+        } catch (\Throwable $e) {
+            $this->busy = false;
+        }
+    }
+
+    /**
+ * A product was saved through WooCommerce (woocommerce_update_product), which writes the attributes of the product
+ * before it fires; save_post_product fires before they are written. For a translation, the values of its text
+ * attributes may have changed: its variations stand on them (translate_values). The original has nothing to
+ * do here: what it changes reaches its translations by on_product_saved and on_variation_saved.
+ */
+    public function on_product_updated($product_id) {
+        try {
+            $product_id = (int) $product_id;
+            if ($product_id <= 0 || $this->busy) {
+                return;
+            }
+            if (get_post_type($product_id) !== 'product' || !$this->is_live($product_id)) {
+                return;
+            }
+            $authority = $this->authority_of($product_id);
+            if ($authority <= 0 || $authority === $product_id) {
+                return;
+            }
+            $this->busy = true;
+            try {
+                $this->translate_values($authority, $product_id);
             } finally {
                 $this->busy = false;
             }
@@ -215,6 +262,7 @@ class LANGFORGE_WooCommerce_Variations {
                     if ($changed) {
                         $this->finish($member);
                     }
+                    $this->settle_values($member);
                 }
             } finally {
                 $this->busy = false;
@@ -539,6 +587,30 @@ class LANGFORGE_WooCommerce_Variations {
         if ($changed) {
             $this->finish($to);
         }
+        $this->settle_values($to);
+    }
+
+    /**
+ * A translation was saved: the values of its text attributes (the ones a person wrote in the translation) are
+ * the values of its variations, which stood on the original's until now. Only the values of those attributes;
+ * nothing else of a translation is written by its save, and nothing is written into the original.
+ */
+    private function translate_values($from, $to) {
+        if (!$this->is_live($from) || !$this->is_live($to) || !$this->has_text_attributes($to)) {
+            return;
+        }
+        $pairs = $this->by_root($this->children($to));
+        $changed = false;
+        foreach ($this->children($from) as $variation) {
+            $root = $this->root($variation);
+            if (isset($pairs[$root]) && $this->copy_shared($variation, $pairs[$root], true)) {
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            $this->finish($to);
+        }
+        $this->settle_values($to);
     }
 
     /**
@@ -586,32 +658,56 @@ class LANGFORGE_WooCommerce_Variations {
             }
         }
         $this->copy_terms((int) $from_variation, $new_id, self::SHIPPING_CLASS);
+        // The values of its text attributes are the translation's own words where it has them.
+        $this->copy_shared((int) $from_variation, $new_id, true);
         return $new_id;
     }
 
     /**
  * What the two variations of a pair have in common goes from $from to $to.
  *
+ * The value of a text attribute (attribute_color) is the translation's own word where the translation has
+ * one (translated_attribute); that is all an $attributes_only pass writes.
+ *
+ * @param bool $attributes_only Only the values of the text attributes that the translation says in its own words.
  * @return bool Whether anything was written.
  */
-    private function copy_shared($from, $to) {
+    private function copy_shared($from, $to, $attributes_only = false) {
         $source = (array) get_post_meta($from);
         $target = (array) get_post_meta($to);
-        $keys = self::SHARED_META;
+        $keys = $attributes_only ? [] : self::SHARED_META;
         foreach (array_merge(array_keys($source), array_keys($target)) as $key) {
             if (strpos((string) $key, 'attribute_') === 0) {
                 $keys[] = (string) $key;
             }
         }
+        $context = $this->attribute_context($from, $to);
+        $sources = [];
         $changed = false;
         foreach (array_unique($keys) as $key) {
             $rows = isset($source[$key]) ? array_values((array) $source[$key]) : [];
             $have = isset($target[$key]) ? array_values((array) $target[$key]) : [];
+            if (strpos($key, 'attribute_') === 0) {
+                $mapped = null;
+                if (count($rows) === 1 && is_string($rows[0])) {
+                    $mapped = $this->translated_attribute($context, $key, $rows[0], count($have) === 1 ? (string) $have[0] : '');
+                }
+                if ($mapped !== null) {
+                    $sources[$key] = $rows[0];
+                    $rows = [$mapped];
+                } elseif ($attributes_only) {
+                    continue;
+                }
+            }
             if ($rows === $have) {
                 continue;
             }
             $this->write_rows((int) $to, $key, $rows, $have);
             $changed = true;
+        }
+        $this->remember_sources((int) $to, $context['known'], $sources);
+        if ($attributes_only) {
+            return $changed;
         }
         // The shipping class is a term.
         if ($this->copy_terms((int) $from, (int) $to, self::SHIPPING_CLASS)) {
@@ -673,6 +769,291 @@ class LANGFORGE_WooCommerce_Variations {
     /** Whether a row is a text that update_post_meta stores as it is (not serialized, not NULL). */
     private function is_plain_row($row) {
         return is_string($row) && !preg_match('/^(?:[aOsibdCE]:|N;)/', ltrim($row));
+    }
+
+    // ------------------------------------------------------------------ the values of a text attribute
+
+    /**
+ * What is needed to say a value of a text attribute in the translation's words: the two products and what the
+ * variation of the translation says of where its values came from.
+ *
+ * @return array{from:int,to:int,known:array<string,string>}
+ */
+    private function attribute_context($from, $to) {
+        $known = get_post_meta((int) $to, self::SOURCE_META, true);
+        return ['from' => $this->parent_of($from), 'to' => $this->parent_of($to), 'known' => is_array($known) ? $known : []];
+    }
+
+    /**
+ * The value of the text attribute $key (attribute_color) for the variation of the translation whose pair in the
+ * original has $value.
+ *
+ * A person writes the values of a text attribute in the translation as the list of the product ("Rojo | Azul",
+ * the same count and order as the original's "Red | Blue"); WooCommerce offers the values of that list that
+ * some variation stands on, so a variation has to stand on one of its own list. In this order:
+ * - the value it has stays when it is still a word of the list of the translation and the value of the
+ * original it was made from has not changed (a person's correction, an earlier pass, a reorder of the
+ * original's list all leave it alone);
+ * - else, with lists of the same length, the word of the translation at the place the original's value has in
+ * the original's list;
+ * - else the value of the original, as it always was (settle_values puts it into the list).
+ *
+ * @param array{from:int,to:int,known:array<string,string>} $context
+ * @param string $key The meta key of the variation (attribute_color).
+ * @param string $value The value of the pair in the original.
+ * @param string $have The value the variation has now ('' when it has none).
+ * @return string|null The value, or null for what is no text attribute of both products (a taxonomy attribute, an empty "any" value).
+ */
+    private function translated_attribute(array $context, $key, $value, $have) {
+        if ($value === '' || $context['from'] <= 0 || $context['to'] <= 0 || $context['from'] === $context['to']) {
+            return null;
+        }
+        $name = substr($key, strlen('attribute_'));
+        $original = $this->text_attribute($context['from'], $name);
+        $own = $this->text_attribute($context['to'], $name);
+        if ($original === null || $own === null) {
+            return null;
+        }
+        $mine = $this->values_of($own['value']);
+        if ($have !== '' && isset($context['known'][$key]) && $context['known'][$key] === $value && in_array($have, $mine, true)) {
+            return $have;
+        }
+        $theirs = $this->values_of($original['value']);
+        if (count($theirs) === count($mine) && count(array_unique($mine)) === count($mine) && $this->lines_up($context['to'], $key, $theirs, $mine)) {
+            $at = array_search($value, $theirs, true);
+            if ($at !== false) {
+                return $mine[$at];
+            }
+        }
+        return $value;
+    }
+
+    /**
+ * Whether the list of the translation ($mine) is the list of the original ($theirs) word for word, the one thing
+ * that lets a value be read by its place. The variations of the translation that were made here know a place in
+ * both: the value of the original they were made from and the word they stand on. They line up when each such
+ * variation stands on the word whose place in $mine is the place its value has in $theirs; one that does not
+ * (the original's list was put in another order, a word was added in the middle) says that the places mean
+ * nothing now, and a value is not given the word at its place: it would stand where another variation stands.
+ * Without such a variation (a translation just made) there is nothing against it.
+ *
+ * @param int $to The product of the translation.
+ * @param string $key The meta key of the variations (attribute_color).
+ * @param string $theirs The values of the original.
+ * @param string $mine The words of the translation.
+ */
+    private function lines_up($to, $key, array $theirs, array $mine) {
+        foreach ($this->children((int) $to) as $variation) {
+            if ($this->link_of($variation) <= 0) {
+                continue;
+            }
+            $known = get_post_meta($variation, self::SOURCE_META, true);
+            if (!is_array($known) || !isset($known[$key]) || !is_string($known[$key])) {
+                continue;
+            }
+            $of = array_search($known[$key], $theirs, true);
+            $word = array_search((string) get_post_meta($variation, $key, true), $mine, true);
+            if ($of !== false && $word !== false && $of !== $word) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The record of where the values of a variation came from is written when it differs from what it was. */
+    private function remember_sources($variation, array $known, array $sources) {
+        $merged = array_merge($known, $sources);
+        if ($sources && $merged !== $known) {
+            update_post_meta($variation, self::SOURCE_META, wp_slash($merged));
+        }
+    }
+
+    /**
+ * The list of values of a text attribute of a translation holds every value its variations stand on: a value that
+ * the original has and the translation does not (added to the original after the translation was made, or not yet
+ * translated) is put at the end of the list, in the language of the original, until a person translates it. Only
+ * the variations this class made count, and nothing is ever taken out of the list or put into the original.
+ */
+    private function settle_values($to) {
+        $to = (int) $to;
+        $entries = get_post_meta($to, self::PRODUCT_ATTRIBUTES, true);
+        if (!is_array($entries) || !$entries) {
+            return;
+        }
+        $made = null;
+        $changed = false;
+        foreach ($entries as $name => $entry) {
+            if (!$this->is_text_variation_attribute($entry)) {
+                continue;
+            }
+            if ($made === null) {
+                $made = [];
+                foreach ($this->children($to) as $variation) {
+                    if ($this->link_of($variation) > 0) {
+                        $made[] = $variation;
+                    }
+                }
+            }
+            $values = $this->values_of($entry['value']);
+            $theirs = $this->values_in_the_original($to, $name);
+            if ($this->separate_shared_words($made, 'attribute_' . $name, $theirs, $values)) {
+                $this->finish($to);
+            }
+            $missing = [];
+            foreach ($made as $variation) {
+                $value = (string) get_post_meta($variation, 'attribute_' . $name, true);
+                if ($value !== '' && !in_array($value, $values, true) && !in_array($value, $missing, true)) {
+                    $missing[] = $value;
+                }
+            }
+            if ($missing) {
+                $entries[$name]['value'] = implode(' | ', $this->place_missing($to, $name, $theirs, $values, $missing));
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            update_post_meta($to, self::PRODUCT_ATTRIBUTES, wp_slash($entries));
+            $this->finish($to);
+        }
+    }
+
+    /** @return string|null The values of the text attribute $name in the original of the translation $to, null when it has none. */
+    private function values_in_the_original($to, $name) {
+        $authority = $this->authority_of($to);
+        $original = ($authority > 0 && $authority !== (int) $to) ? $this->text_attribute($authority, $name) : null;
+        return $original === null ? null : $this->values_of($original['value']);
+    }
+
+    /**
+ * The values that the variations stand on and the list does not have, put into the list. At the place they have
+ * in the original's list when the list of the translation is the original's, word for word, without them (the
+ * translated words stay in the order of the original, and what a person writes in place of the new one is read
+ * by position later); else at the end, in the order they were found.
+ *
+ * @param string|null $theirs The values of the original (null: it has none).
+ * @param string $values The words of the translation.
+ * @param string $missing The values to put in.
+ * @return string
+ */
+    private function place_missing($to, $name, $theirs, array $values, array $missing) {
+        if ($theirs === null) {
+            return array_merge($values, $missing);
+        }
+        $rest = [];
+        foreach ($theirs as $word) {
+            if (!in_array($word, $missing, true)) {
+                $rest[] = $word;
+            }
+        }
+        if (count($rest) !== count($values) || count($rest) === count($theirs) || !$this->lines_up($to, 'attribute_' . $name, $rest, $values)) {
+            return array_merge($values, $missing);
+        }
+        $left = $missing;
+        foreach ($theirs as $at => $word) {
+            if (in_array($word, $left, true) && !in_array($word, $values, true)) {
+                array_splice($values, min($at, count($values)), 0, [$word]);
+                $left = array_values(array_diff($left, [$word]));
+            }
+        }
+        return array_merge($values, $left);
+    }
+
+    /**
+ * Two variations of the translation whose originals stand on different values must not stand on one word: the
+ * shopper chooses a word and gets one of them. Where they do (a list that names a word twice, a person who put
+ * two variations on one word, a word of the translation that is another value of the original), the one whose
+ * word is at the place its value has in the original's list stays (when the two lists are of one length, and
+ * the word is not the original's own value of another), and every other that stands on a word of the translation goes back to the value of its original, which is distinct
+ * for each; the value is put into the list by the caller. Until none is left, so the result is one word for one
+ * value.
+ *
+ * @param int $made The variations of the translation that were made here.
+ * @param string $key The meta key of the variations (attribute_color).
+ * @param string|null $theirs The values of the original (null: it has none).
+ * @param string $mine The words of the translation.
+ * @return bool Whether a variation was written.
+ */
+    private function separate_shared_words(array $made, $key, $theirs, array $mine) {
+        $written = false;
+        $by_place = $theirs !== null && count($theirs) === count($mine);
+        for ($round = 0; $round <= count($made); $round++) {
+            $holders = [];
+            foreach ($made as $variation) {
+                $word = (string) get_post_meta($variation, $key, true);
+                $source = (string) get_post_meta($this->root($variation), $key, true);
+                if ($word !== '' && $source !== '') {
+                    $holders[] = [$word, $source, $variation];
+                }
+            }
+            $sources_of = [];
+            $own_word = [];
+            foreach ($holders as $holder) {
+                $sources_of['w' . $holder[0]][$holder[1]] = true;
+                if ($holder[0] === $holder[1]) {
+                    $own_word['w' . $holder[0]] = true;
+                }
+            }
+            $again = false;
+            foreach ($holders as $holder) {
+                if (count($sources_of['w' . $holder[0]]) < 2 || $holder[0] === $holder[1]) {
+                    continue;
+                }
+                // A word that is the value of the original of one of them is that one's: it is not given up for a place.
+                if ($by_place && !isset($own_word['w' . $holder[0]])) {
+                    $place = array_search($holder[0], $mine, true);
+                    if ($place !== false && $place === array_search($holder[1], $theirs, true)) {
+                        continue;
+                    }
+                }
+                update_post_meta($holder[2], $key, wp_slash($holder[1]));
+                $this->remember_sources($holder[2], $this->known_of($holder[2]), [$key => $holder[1]]);
+                $again = true;
+                $written = true;
+            }
+            if (!$again) {
+                break;
+            }
+        }
+        return $written;
+    }
+
+    /** @return array<string,string> What the variation of a translation says of where its values came from. */
+    private function known_of($variation) {
+        $known = get_post_meta((int) $variation, self::SOURCE_META, true);
+        return is_array($known) ? $known : [];
+    }
+
+    /** @return array|null The entry of a text attribute (not a taxonomy) of a product, or null. */
+    private function text_attribute($product_id, $name) {
+        $entries = get_post_meta((int) $product_id, self::PRODUCT_ATTRIBUTES, true);
+        if (!is_array($entries) || !isset($entries[$name]) || !is_array($entries[$name]) || !isset($entries[$name]['value']) || !is_string($entries[$name]['value'])) {
+            return null;
+        }
+        return empty($entries[$name]['is_taxonomy']) ? $entries[$name] : null;
+    }
+
+    /** Whether the product has a text attribute that its variations stand on. */
+    private function has_text_attributes($product_id) {
+        $entries = get_post_meta((int) $product_id, self::PRODUCT_ATTRIBUTES, true);
+        foreach (is_array($entries) ? $entries : [] as $entry) {
+            if ($this->is_text_variation_attribute($entry)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function is_text_variation_attribute($entry) {
+        return is_array($entry) && empty($entry['is_taxonomy']) && !empty($entry['is_variation']) && isset($entry['value']) && is_string($entry['value']);
+    }
+
+    /** @return string The values of a text attribute, as WooCommerce reads them from "Red | Blue". */
+    private function values_of($text) {
+        $text = (string) $text;
+        if (function_exists('wc_get_text_attributes')) {
+            return array_values(array_map('strval', (array) wc_get_text_attributes($text)));
+        }
+        return array_values(array_filter(array_map('trim', explode('|', $text)), 'strlen'));
     }
 
     /** The terms of $from in a taxonomy go to $to. @return bool Whether $to changed. */

@@ -122,6 +122,80 @@ class LANGFORGE_Url_Helper {
     }
 
     /**
+ * Whether an address (or the path given to site_url) is the login screen of the site: its path ends in
+ * wp-login.php, as a whole file name.
+ *
+ * Only what comes before the query and the fragment counts. An address with a host (absolute or
+ * protocol-relative) is the login screen of THIS site only when the host is $site_host: a redirect to
+ * another host, to "example.com.evil.net" or to "example.com@evil.net" is none. The port is not compared.
+ *
+ * Pure function of its inputs (no WP calls).
+ *
+ * @param mixed $location Address, or path relative to the site ("wp-login.php?action=register").
+ * @param string $site_host Host of the site, without port ("" when not known: no address with a host matches).
+ * @return bool
+ */
+    public static function is_login_address($location, $site_host = '') {
+        if (!is_string($location) || $location === '') {
+            return false;
+        }
+        $head = preg_split('/[?#]/', $location, 2)[0];
+        $path = $head;
+        if (preg_match('#^(?:[a-z][a-z0-9+.\-]*:)?//([^/]*)(.*)$#is', $head, $parts)) {
+            $authority = $parts[1];
+            $path = $parts[2];
+            // A user name in front of the host stays in $host and never equals the host of the site.
+            $host = strtolower((string) preg_replace('/:\d*$/', '', $authority));
+            if ((string) $site_host === '' || $host !== strtolower((string) $site_host)) {
+                return false;
+            }
+        } elseif (preg_match('#^[a-z][a-z0-9+.\-]*:#i', $head)) {
+            return false; // mailto:, javascript:, and the like
+        }
+        return preg_match('#(?:^|/)wp-login\.php$#', $path) === 1;
+    }
+
+    /**
+ * The address with ?lang=<code> added at the end of its query (before the fragment), every other byte
+ * as it was. An address that already has a lang argument is returned as it is.
+ *
+ * Not add_query_arg: that re-encodes what is already in the query, and the address of the link to
+ * reset a password is written into an email, where its bytes matter.
+ *
+ * Pure function of its inputs (no WP calls).
+ *
+ * @param string $url Address or relative address.
+ * @param string $code Language code ("" leaves the address alone).
+ * @return string
+ */
+    public static function with_language_arg($url, $code) {
+        $url = (string) $url;
+        $code = (string) $code;
+        if ($url === '' || $code === '') {
+            return $url;
+        }
+        $fragment = '';
+        $hash = strpos($url, '#');
+        if ($hash !== false) {
+            $fragment = substr($url, $hash);
+            $url = substr($url, 0, $hash);
+        }
+        $mark = strpos($url, '?');
+        $query = $mark === false ? '' : substr($url, $mark + 1);
+        if ($query !== '' && preg_match('/(?:^|&)lang=/', $query)) {
+            return $url . $fragment;
+        }
+        if ($mark === false) {
+            $glue = '?';
+        } elseif ($query === '' || substr($url, -1) === '&') {
+            $glue = '';
+        } else {
+            $glue = '&';
+        }
+        return $url . $glue . 'lang=' . rawurlencode($code) . $fragment;
+    }
+
+    /**
  * Whether the request itself names a language — a /<code>/ path prefix,
  * a ?lang= query, a language subdomain / mapped domain, or the
  * lf_language switch cookie.

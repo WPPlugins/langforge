@@ -5,7 +5,7 @@ Tags: multilingual, translation, language switcher, hreflang, woocommerce
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.7
+Stable tag: 1.2.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -156,6 +156,15 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 6. Migration — Lang Forge detects an existing WPML, Polylang or TranslatePress install and imports it without touching the original data.
 
 == Changelog ==
+
+= 1.2.8 =
+* Feeds under a language folder now work: the feed of the site (/es/feed/), of a category, tag, author or search, the comments feed of a post, and the comments feed of the language (/es/comments/feed/), which lists only the comments on posts in that language. The feed links in the head of a translated page point at them. Fixed: these addresses led to a page or to the feed of the default language.
+* Archive pages under a language folder (category, tag, date, author, search results, the shop and a product category) now list their posts and products on a site with a static front page, and their page 2, author, search and date addresses open. Fixed: such a page could come out as the front page without posts, and some addresses sent the visitor to the language home page.
+* A variable WooCommerce product on a translated page now shows the values of its attributes: a global attribute (for example Color) shows the name of its translated term, a custom attribute its translated values, and the name of the variation in the cart, the order and the emails is in the language of the product. A value that is not translated yet is shown in the language of the original. Fixed: the choices of a variable product could come out empty.
+* The language of the page is kept by the login, registration, lost password and password reset forms (for example wp-login.php?lang=es): the screen after you send the form, the email and the link in it stay in that language when its language pack is installed.
+* WordPress emails to the admin address in Settings, General (new user, password changed, comment waiting for moderation) are written in the language of the site also when no user has that address. Before, they followed the language of the page.
+* The new feed and archive addresses start to work with the first page view after the update: you do not need to save Permalinks again.
+* Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before.
 
 = 1.2.7 =
 * Variations of a variable WooCommerce product are now created for each translation and follow the product in the default language: price, SKU, GTIN, image, attributes and shipping class. Translations made before get their variations the next time the original or the translation is saved.
@@ -314,6 +323,9 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 == Upgrade Notice ==
 
+
+= 1.2.8 =
+Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before. Feeds and archives under a language folder work, attribute values show on translated product pages, and the login forms keep the language of the page.
 
 = 1.2.7 =
 Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before. Variable WooCommerce products get their variations in every translation, and stock changes in one language update the others.

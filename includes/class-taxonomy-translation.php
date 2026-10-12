@@ -25,6 +25,9 @@ class LANGFORGE_Taxonomy_Translation {
     /** @var bool Whether taxonomy translations have been preloaded */
     private $preloaded = false;
 
+    /** @var string|null While the title of a variation is made: the language its attribute names are read in. */
+    private $naming_language = null;
+
     public static function instance() {
         if (self::$instance === null) {
             self::$instance = new self();
@@ -50,6 +53,11 @@ class LANGFORGE_Taxonomy_Translation {
         // Filter terms by language on frontend
         add_filter('get_terms_args', [$this, 'filter_terms_by_language'], 10, 2);
         add_filter('get_terms', [$this, 'filter_terms_results'], 10, 4);
+
+        // The value of a global attribute (pa_*) is read in the language of the page by its name only: the slug stays
+        // the original's, which is what the variations and the cart hold. After the string translation (10).
+        add_filter('get_term', [$this, 'translate_attribute_term_name'], 11, 2);
+        add_filter('woocommerce_product_variation_title', [$this, 'name_variation_in_its_language'], 1, 4);
 
         // AJAX handlers
         add_action('wp_ajax_langforge_link_term_translation', [$this, 'ajax_link_term_translation']);
@@ -481,6 +489,15 @@ class LANGFORGE_Taxonomy_Translation {
 
         $taxonomy = is_array($taxonomies) ? reset($taxonomies) : $taxonomies;
 
+        // The terms of a product itself (the query names the product): what a variable product offers to choose from.
+        $of_a_product = !empty($args['object_ids']);
+        $present = [];
+        if ($of_a_product) {
+            foreach ($terms as $term) {
+                $present[(int) $term->term_id] = true;
+            }
+        }
+
         $filtered = [];
         foreach ($terms as $term) {
             $term_lang = $this->get_term_language($term->term_id, $taxonomy);
@@ -493,6 +510,12 @@ class LANGFORGE_Taxonomy_Translation {
                     // If this term IS the current language version, keep it
                     if ($translations[$current_lang] == $term->term_id) {
                         $filtered[] = $term;
+                    } elseif ($of_a_product && $this->is_attribute_taxonomy($taxonomy) && !isset($present[(int) $translations[$current_lang]])) {
+                        // The value of a global attribute of a translated product: the product keeps the term of its
+                        // original (the translated term is attached to nothing) and its variations hold the slug of
+                        // that term. Dropping it left the product with no value to choose; it is kept, and the name
+                        // the shopper reads is the translated one (translate_attribute_term_name).
+                        $filtered[] = $term;
                     }
                     // If there's a translation, skip the default version (will be added via translation)
                 } else {
@@ -504,6 +527,136 @@ class LANGFORGE_Taxonomy_Translation {
         }
 
         return $filtered;
+    }
+
+    /** Whether a taxonomy is a global attribute of WooCommerce (pa_color, pa_size, ...). */
+    private function is_attribute_taxonomy($taxonomy) {
+        return is_string($taxonomy) && strpos($taxonomy, 'pa_') === 0;
+    }
+
+    /**
+ * The name of a value of a global attribute (a term of pa_*) in the language of the page.
+ *
+ * The product in another language keeps the term of its original and its variations the slug of that term, so
+ * the slug cannot change. A person translates the value as a term of its own, linked to the original ("Language
+ * & Translations" of the value); that term is attached to nothing. The shopper reads the name of the linked
+ * term wherever WooCommerce reads the name of the term it holds: the list of variations, the cart, the checkout,
+ * the order, the mails, the name of the variation. Only the name changes, only for the terms of attributes, only
+ * outside the admin (but in an email the plugin writes in the language of an order, from the admin too) and only on a language other than the site's; a value without a linked term, or one whose
+ * linked term has no name, is read as before.
+ *
+ * @param mixed $term The term (what get_term hands over).
+ * @param string $taxonomy Its taxonomy.
+ * @return mixed The term.
+ */
+    public function translate_attribute_term_name($term, $taxonomy = '') {
+        if (!is_object($term) || !isset($term->term_id)) {
+            return $term;
+        }
+        // The admin reads the names as they are, except while the plugin works in another language for somebody (an
+        // order email sent from wp-admin is written in the language of the order: switch_language).
+        if ($this->naming_language === null && is_admin() && !wp_doing_ajax() && !LANGFORGE_Core::instance()->is_language_switched()) {
+            return $term;
+        }
+        $taxonomy = isset($term->taxonomy) ? $term->taxonomy : $taxonomy;
+        if (!$this->is_attribute_taxonomy($taxonomy)) {
+            return $term;
+        }
+        $current_lang = $this->naming_language !== null ? $this->naming_language : LANGFORGE_Core::instance()->get_current_language();
+        $default_lang = LANGFORGE_Core::instance()->get_default_language();
+        if (!$current_lang || $current_lang === $default_lang) {
+            return $term;
+        }
+        if ($this->get_term_language($term->term_id, $taxonomy) !== $default_lang) {
+            return $term;
+        }
+        $linked = (int) $this->get_term_translation($term->term_id, $taxonomy, $current_lang);
+        if ($linked <= 0 || $linked === (int) $term->term_id) {
+            return $term;
+        }
+        $translated = get_term($linked, $taxonomy);
+        if (!is_object($translated) || is_wp_error($translated) || !isset($translated->name) || $translated->name === '') {
+            return $term;
+        }
+        // wp_update_term reads the term with get_term and writes back every field the caller did not give, the
+        // name among them: a partial update (REST on /es/?lang=es, an AJAX call from a page in /es/) would rename the
+        // original after its translation. Inside an update the term is the term as it is stored.
+        if ($this->is_term_being_updated()) {
+            return $term;
+        }
+        $term->name = $translated->name;
+        return $term;
+    }
+
+    /** Is the code running inside wp_update_term? */
+    private function is_term_being_updated() {
+        if (!function_exists('wp_debug_backtrace_summary')) {
+            return false;
+        }
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_wp_debug_backtrace_summary -- only the names of the callers are read to see whether wp_update_term is running; nothing is logged or printed, and get_term tells nothing of its caller
+        foreach ((array) wp_debug_backtrace_summary(null, 0, false) as $caller) {
+            if ($caller === 'wp_update_term') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+ * The title WooCommerce stores for a variation ("Shirt - Red") is made in the language of the product it belongs to.
+ *
+ * The title is stored, and WooCommerce makes it again each time it loads the variation and finds it different
+ * from the stored one. The names of the values are read through get_term, which now answers in the language of
+ * the request: a title made on a page in /es/, then in the Store API request that places the order (the default
+ * language), then in the admin, would be written to the database each time the language changed, and an order
+ * line would carry the language the checkout request happened to have. Made in the language of the product, the
+ * title is the same whoever asks: "Camisa - Rojo" for the Spanish product, "Shirt - Red" for its original.
+ *
+ * Runs first, so the title is still as WooCommerce made it; a title another filter changed is left to it.
+ *
+ * @param mixed $title The title WooCommerce made.
+ * @param mixed $product The variation.
+ * @param mixed $title_base The title of the parent product.
+ * @param mixed $title_suffix The formatted values it was made with.
+ * @return mixed
+ */
+    public function name_variation_in_its_language($title, $product = null, $title_base = '', $title_suffix = '') {
+        try {
+            if (!is_string($title) || !is_string($title_suffix) || $title_suffix === '' || !is_object($product)
+                || !method_exists($product, 'get_attributes') || !method_exists($product, 'get_parent_id')
+                || !function_exists('wc_get_formatted_variation')) {
+                return $title;
+            }
+            $has_attribute_terms = false;
+            foreach (array_keys((array) $product->get_attributes()) as $name) {
+                if ($this->is_attribute_taxonomy((string) $name)) {
+                    $has_attribute_terms = true;
+                    break;
+                }
+            }
+            $length = strlen($title_suffix);
+            if (!$has_attribute_terms || strlen($title) < $length || substr($title, -$length) !== $title_suffix) {
+                return $title;
+            }
+            $core = LANGFORGE_Core::instance();
+            $parent = (int) $product->get_parent_id();
+            $language = ($parent > 0 && class_exists('LANGFORGE_Post_Translation'))
+                ? LANGFORGE_Post_Translation::instance()->get_post_language($parent)
+                : $core->get_default_language();
+            $before = $this->naming_language;
+            $this->naming_language = (string) $language;
+            try {
+                $suffix = wc_get_formatted_variation($product, true, false);
+            } finally {
+                $this->naming_language = $before;
+            }
+            if (!is_string($suffix) || $suffix === '' || $suffix === $title_suffix) {
+                return $title;
+            }
+            return substr($title, 0, strlen($title) - $length) . $suffix;
+        } catch (\Throwable $e) {
+            return $title;
+        }
     }
 
     /**

@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.2.7\n"
+"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.2.8\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/langforge\n"
 "POT-Creation-Date: 2026-10-10T11:01:48+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -104,7 +104,7 @@ msgstr ""
 #: includes/class-admin-tabs.php:40
 #: includes/class-media-sync.php:55
 #: includes/class-post-translation.php:609
-#: includes/class-taxonomy-translation.php:126
+#: includes/class-taxonomy-translation.php:134
 #: assets/js/gutenberg-sidebar.js:202
 msgid "Translations"
 msgstr ""
@@ -441,9 +441,9 @@ msgstr ""
 #: admin/class-admin.php:2640
 #: includes/class-post-translation.php:518
 #: includes/class-post-translation.php:958
-#: includes/class-taxonomy-translation.php:92
-#: includes/class-taxonomy-translation.php:114
-#: includes/class-taxonomy-translation.php:427
+#: includes/class-taxonomy-translation.php:100
+#: includes/class-taxonomy-translation.php:122
+#: includes/class-taxonomy-translation.php:435
 #: assets/js/gutenberg-sidebar.js:196
 msgid "Language"
 msgstr ""
@@ -1511,7 +1511,7 @@ msgstr ""
 msgid "%s sections"
 msgstr ""
 
-#: includes/class-core.php:590
+#: includes/class-core.php:609
 msgid "Lang"
 msgstr ""
 
@@ -1876,28 +1876,28 @@ msgstr ""
 msgid "Translation unlinked"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:100
+#: includes/class-taxonomy-translation.php:108
 msgid "Select the language for this term."
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:147
+#: includes/class-taxonomy-translation.php:155
 msgid "Term ID to link"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:149
+#: includes/class-taxonomy-translation.php:157
 msgid "Enter term ID"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:516
-#: includes/class-taxonomy-translation.php:537
+#: includes/class-taxonomy-translation.php:669
+#: includes/class-taxonomy-translation.php:690
 msgid "Permission denied"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:527
+#: includes/class-taxonomy-translation.php:680
 msgid "Term translation linked"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:561
+#: includes/class-taxonomy-translation.php:714
 msgid "Term translation unlinked"
 msgstr ""
 

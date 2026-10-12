@@ -99,6 +99,8 @@ class LANGFORGE_Core {
         // 404s, and gets bounced to /en/.
         add_action('init', [$this, 'add_rewrite_rules'], 20);
         add_action('init', [$this, 'maybe_refresh_rewrite_rules'], 99);
+        // Feeds under a language folder (/es/feed/, /es/<post>/feed/, /es/category/<x>/feed/): core's own feed rules, with the folder in front.
+        add_filter('rewrite_rules_array', [$this, 'add_language_feed_rules'], 99);
         // The page endpoints seen on earlier requests are kept only while the plugins and the permalink structure stay as they are.
         add_action('update_option_active_plugins', [$this, 'reset_page_endpoints_seen']);
         add_action('update_site_option_active_sitewide_plugins', [$this, 'reset_page_endpoints_seen']);
@@ -119,7 +121,24 @@ class LANGFORGE_Core {
         // handled by LANGFORGE_Post_Translation::filter_permalink.
         add_filter('home_url', [$this, 'filter_home_url'], 10, 4);
         add_filter('term_link', [$this, 'filter_term_link'], 10, 3);
-        
+        // The feed links of the page head (<link rel="alternate" type="application/rss+xml">) and of the feed icons:
+        // core builds them with home_url('feed/') and friends, which the filter above leaves alone (a sub-path).
+        add_filter('feed_link', [$this, 'filter_feed_link']);
+        add_filter('post_comments_feed_link', [$this, 'filter_feed_link']);
+        add_filter('search_feed_link', [$this, 'filter_feed_link']);
+        add_filter('author_feed_link', [$this, 'filter_feed_link']);
+        add_filter('post_type_archive_feed_link', [$this, 'filter_feed_link']);
+        // The site-wide comments feed of a language folder (/es/comments/feed/): the comments of the posts of that language.
+        add_filter('comment_feed_join', [$this, 'filter_comment_feed_join'], 10, 2);
+        add_filter('comment_feed_where', [$this, 'filter_comment_feed_where'], 10, 2);
+
+        // The language of the page survives the forms of wp-login.php (registration, lost password, login)
+        // and the addresses WordPress builds after them: their action, the redirect to "check your email",
+        // the link to set a password in the email.
+        add_filter('site_url', [$this, 'filter_login_site_url'], 10, 4);
+        add_filter('network_site_url', [$this, 'filter_login_network_site_url'], 10, 3);
+        add_filter('wp_redirect', [$this, 'filter_login_redirect'], 10, 2);
+
         // Switch to translated page if available
         add_action('template_redirect', [$this, 'switch_to_translated_page'], 1);
 
@@ -1020,9 +1039,62 @@ class LANGFORGE_Core {
             && is_string($this->get_active_languages()[$this->current_language]['locale'])
             && $this->get_active_languages()[$this->current_language]['locale'] !== ''
         ) {
-            return $this->get_active_languages()[$this->current_language]['locale'];
+            $site_locale = $this->site_locale_for_an_email_to_an_address_with_no_user();
+            return $site_locale !== '' ? $site_locale : $this->get_active_languages()[$this->current_language]['locale'];
         }
         return $locale;
+    }
+
+    /**
+ * The functions of WordPress that write to the staff and, when the address they write to belongs to no
+ * user, ask get_locale for the language to switch to: switch_to_locale( get_locale ).
+ *
+ * @var string
+ */
+    private const STAFF_EMAIL_FUNCTIONS = [
+        'wp_new_user_notification',
+        'wp_password_change_notification',
+        'wp_notify_moderator',
+        'wp_notify_postauthor',
+        'wpmu_new_site_admin_notification',
+    ];
+
+    /**
+ * The language of the site, when it is get_locale of an email to the staff that asks for the locale of the page.
+ *
+ * filter_staff_user_locale keeps the emails of WordPress to the staff in the language of the site when
+ * the address is a user's. When admin_email belongs to no user the core does not look up a user's
+ * locale but writes switch_to_locale( get_locale ), and get_locale is the language of the page:
+ * the administrator read "new user" or "password changed" in the language of the visitor again. The
+ * seam is that one call of get_locale; the name of the function that makes it says it is one of the
+ * emails to the staff (STAFF_EMAIL_FUNCTIONS), every other get_locale gets the language of the page.
+ * The same conditions as in filter_staff_user_locale: a page in a language other than the site's,
+ * known from the start (the switcher of WordPress goes back to it), not WPML. The call stack is looked
+ * at last, only on such a page and only as far as 24 frames (get_locale is four frames deep under the hook runner of WordPress).
+ *
+ * @return string Locale of the default language, or '' when the page's own locale is the answer.
+ */
+    private function site_locale_for_an_email_to_an_address_with_no_user() {
+        if ($this->current_language === $this->default_language || !$this->language_known_from_start()) {
+            return '';
+        }
+        $languages = $this->get_active_languages();
+        $site_locale = isset($languages[$this->default_language]['locale']) ? $languages[$this->default_language]['locale'] : '';
+        if (!is_string($site_locale) || $site_locale === '') {
+            return '';
+        }
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- only the name of the function that called get_locale is read; nothing is logged or printed, and get_locale has no argument that says who asks
+        $frames = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 24);
+        foreach ($frames as $index => $frame) {
+            if (isset($frame['class']) || !isset($frame['function']) || $frame['function'] !== 'get_locale') {
+                continue;
+            }
+            $caller = isset($frames[$index + 1]) ? $frames[$index + 1] : [];
+            return !isset($caller['class']) && isset($caller['function']) && in_array($caller['function'], self::STAFF_EMAIL_FUNCTIONS, true)
+                ? $site_locale
+                : '';
+        }
+        return '';
     }
 
     /**
@@ -1286,6 +1358,130 @@ class LANGFORGE_Core {
                 'top'
             );
         }
+    }
+
+    /**
+ * Feeds under a language folder: /es/feed/, /es/<post>/feed/, /es/<page>/feed/, /es/category/<x>/feed/, ...
+ *
+ * Core (and plugins, for their own post types and taxonomies) build the feed rules without a language
+ * folder: feed/(feed|rdf|rss|rss2|atom)/?$, category/(.+?)/feed/(...)/?$, ([^/]+)/feed/(...)/?$. Under a
+ * folder the request met no rule of ours (only pages, posts and archives have one), fell to the last
+ * attachment rule of core, [^/]+/([^/]+)/(feed|...)/?$ ("es" is the first segment, the post slug the
+ * attachment), and WordPress sent it (301) to a feed without the folder: /es/hello-world/feed/ to the
+ * wrong feed, /es/feed/ was a 404, /es/category/x/feed/ an HTML archive. Every rule of the final rules
+ * array whose query names a feed type now gets a copy with the language folder in front
+ * (^(en|es|de)/ and lang=$matches[1]; the groups of the rule move one place up), in core's own order, ahead
+ * of everything else: the generic page rule below would take them as pages otherwise. The feed then
+ * is the one of the folder's language, the post query filter of this plugin reads the language from the
+ * request. Feeds without a folder, and everything that is not a feed, are not touched.
+ *
+ * @param mixed $rules WP_Rewrite rules (regex => query).
+ * @return mixed
+ */
+    public function add_language_feed_rules($rules) {
+        if (!is_array($rules) || !$rules || get_option('langforge_url_format', 'directory') !== 'directory') {
+            return $rules;
+        }
+        $languages = array_keys($this->get_active_languages());
+        if (!$languages) {
+            return $rules;
+        }
+        $group   = '(' . implode('|', $languages) . ')';
+        $allowed = null;
+        $copies  = [];
+        foreach ($rules as $regex => $query) {
+            if (!is_string($regex) || !is_string($query) || strpos($query, 'index.php?') !== 0) {
+                continue;
+            }
+            if (!preg_match('/[?&]feed=\$matches\[[0-9]+\]/', $query)) {
+                if ($allowed === null) {
+                    $allowed = $this->language_archive_query_vars();
+                }
+                if (!$this->is_archive_rule_query($query, $allowed)) {
+                    continue;
+                }
+            }
+            $body = ltrim($regex, '^');
+            if ($body === '' || strpos($body, $group) === 0 || strpos($regex, '^' . $group) === 0) {
+                continue;
+            }
+            if ($this->regex_has_top_level_alternative($body)) {
+                $body = '(?:' . $body . ')';
+            }
+            $query = preg_replace_callback('/\$matches\[([0-9]+)\]/', static function ($m) {
+                return '$matches[' . ((int) $m[1] + 1) . ']';
+            }, ltrim(substr($query, strlen('index.php?')), '&'));
+            $key = '^' . $group . '/' . $body;
+            if (isset($rules[$key])) {
+                continue; // the plugin has this rule already (the category, the tag, the month): keep it where it is
+            }
+            $copies[$key] = 'index.php?lang=$matches[1]&' . $query;
+        }
+        return $copies ? $copies + $rules : $rules;
+    }
+
+    /**
+ * The query variables an archive rule may carry: those of core's archives and the ones of the taxonomies
+ * the site registers (a shop's product categories and tags, a portfolio's genres).
+ *
+ * @return string
+ */
+    private function language_archive_query_vars() {
+        $vars = ['category_name', 'tag', 'author_name', 's', 'year', 'monthnum', 'day'];
+        if (function_exists('get_taxonomies')) {
+            foreach ((array) get_taxonomies(['_builtin' => false], 'objects') as $taxonomy) {
+                if (is_object($taxonomy) && !empty($taxonomy->query_var) && is_string($taxonomy->query_var)) {
+                    $vars[] = $taxonomy->query_var;
+                }
+            }
+        }
+        return $vars;
+    }
+
+    /**
+ * Is the query of a rewrite rule an archive: only the variables of archives (and "paged"), at least one
+ * of them besides "paged"? Pages, posts, attachments, embeds, post type rules, comment pages and rules
+ * with a variable nobody here knows are not.
+ *
+ * @param string $query The rule's query, "index.php?category_name=$matches[1]&paged=$matches[2]".
+ * @param string $allowed Names of the variables of archives.
+ * @return bool
+ */
+    private function is_archive_rule_query($query, array $allowed) {
+        $names = [];
+        foreach (explode('&', ltrim(substr($query, strlen('index.php?')), '&')) as $pair) {
+            $name = strstr($pair, '=', true);
+            if ($name === false || $name === '') {
+                return false;
+            }
+            $names[] = $name;
+        }
+        $content = array_diff($names, ['paged']);
+        return $content && !array_diff($content, $allowed);
+    }
+
+    /** Whether a rewrite regex has a "|" outside every group and character class ("a|b" without brackets). */
+    private function regex_has_top_level_alternative($regex) {
+        $depth = 0;
+        $class = false;
+        $len   = strlen($regex);
+        for ($i = 0; $i < $len; $i++) {
+            $c = $regex[$i];
+            if ($c === '\\') {
+                $i++;
+            } elseif ($class) {
+                $class = $c !== ']';
+            } elseif ($c === '[') {
+                $class = true;
+            } elseif ($c === '(') {
+                $depth++;
+            } elseif ($c === ')') {
+                $depth--;
+            } elseif ($c === '|' && $depth === 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -1563,6 +1759,14 @@ class LANGFORGE_Core {
             return;
         }
 
+        // Only the root of the language is its front page. A feed (/es/feed/, /es/category/news/feed/), an
+        // archive (category, tag, author, date, post type, taxonomy), a search, an attachment or a request WordPress
+        // found nothing for carries more than the language: it goes its own way (a feed was one item, the front
+        // page; an archive and a search were a "page" without a post: empty for the visitor and the search engine).
+        if (!$this->is_language_root_query($query)) {
+            return;
+        }
+
         $front_page_id = (int) get_option('page_on_front');
         if (!$front_page_id || get_option('show_on_front') !== 'page') {
             return;
@@ -1595,6 +1799,44 @@ class LANGFORGE_Core {
         $query->is_singular = true;
         $query->is_home = false;
         $query->is_archive = false;
+    }
+
+    /**
+ * Is the main query the root of a language folder (/es/) or one of its pages (/es/page/2/, ?preview=true)?
+ *
+ * The query WordPress builds for the root carries the language and nothing else ("lang", plus "paged" /
+ * "page" / "cpage" / "preview" the way core's own front page test allows them). Everything that names
+ * something more is not the root: a feed, a search, a category / tag / author / date / post type / taxonomy
+ * archive, an attachment, an embed, a request that matched no rule ("error" = 404). The flags WP_Query sets
+ * from the request say the same and are the fallback where the query has no request array.
+ *
+ * @param object $query The main WP_Query (at pre_get_posts).
+ * @return bool
+ */
+    private function is_language_root_query($query) {
+        foreach (['is_feed', 'is_comment_feed', 'is_search', 'is_archive', 'is_category', 'is_tag', 'is_tax', 'is_author',
+                  'is_date', 'is_post_type_archive', 'is_attachment', 'is_embed', 'is_404', 'is_robots', 'is_favicon',
+                  'is_sitemap', 'is_sitemap_stylesheet', 'is_trackback'] as $flag) {
+            if (!empty($query->$flag)) {
+                return false;
+            }
+        }
+        if ($query->get('feed')) {
+            return false;
+        }
+
+        $request = isset($query->query) && is_array($query->query) ? $query->query : [];
+        foreach ($request as $name => $value) {
+            if (in_array($name, ['lang', 'paged', 'page', 'cpage', 'preview'], true)) {
+                continue;
+            }
+            // A rule can leave a variable empty (core ignores an empty "pagename" for the same reason).
+            if ($value === '' || $value === null || $value === []) {
+                continue;
+            }
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -1949,6 +2191,11 @@ class LANGFORGE_Core {
         $this->language_stack[] = $this->current_language;
         $this->current_language = $code;
         return true;
+    }
+
+    /** Whether a switch_language is open: the language in use is one somebody asked for, not the one of the request. */
+    public function is_language_switched() {
+        return !empty($this->language_stack);
     }
 
     /**
@@ -2554,6 +2801,174 @@ class LANGFORGE_Core {
             return $url;
         }
         return $this->localize_url($url, $current);
+    }
+
+    /**
+ * Feed links of a page of another language point at the feeds of that language.
+ *
+ * get_feed_link (the site feed and the comments feed of the page head), the comments feed of a page,
+ * the feed of a search, of an author and of a post type are built without the language: /feed/,
+ * /comments/feed/, /author/x/feed/. On /es/... they now carry the folder (or the host, or the language
+ * parameter, as the URL format says) like permalinks and term links do; the rules of
+ * add_language_feed_rules answer them with the feed of that language. Idempotent: a link that has the
+ * language already stays as it is (the feed of a category is built from the term link, which is localized).
+ *
+ * @param string $link The feed link.
+ * @return string
+ */
+    public function filter_feed_link($link) {
+        if (!is_string($link) || $link === '' || $this->in_url_filter || is_admin() || !did_action('wp')) {
+            return $link;
+        }
+        $current = $this->get_current_language();
+        if (!$current || $current === $this->default_language) {
+            return $link;
+        }
+        return $this->localize_url($link, $current);
+    }
+
+    /**
+ * The language the site-wide comments feed has to be limited to, '' when it is not limited.
+ *
+ * Only the comments feed WP_Query builds with a fixed JOIN and WHERE (the one that is neither a post's, an
+ * archive's nor a search's: those carry the language through the post and the post query filter) and only on
+ * a page of another language than the main one: the feed of the main language stays as it was.
+ *
+ * @param object $query The query the filter got.
+ * @return string
+ */
+    private function comment_feed_language($query) {
+        if (is_admin() || $this->should_defer_frontend_to_wpml() || !is_object($query) || !method_exists($query, 'is_main_query') || !$query->is_main_query()) {
+            return '';
+        }
+        if (empty($query->is_comment_feed) || !empty($query->is_singular) || !empty($query->is_archive) || !empty($query->is_search)) {
+            return '';
+        }
+        $current = $this->get_current_language();
+        return ($current && $current !== $this->default_language) ? $current : '';
+    }
+
+    /**
+ * JOIN of the language of the post to the comments feed query (see comment_feed_language).
+ *
+ * @param string $join The JOIN clause of the comments feed query.
+ * @param object $query The WP_Query.
+ * @return string
+ */
+    public function filter_comment_feed_join($join, $query = null) {
+        global $wpdb;
+        if ($this->comment_feed_language($query) === '' || !is_string($join)) {
+            return $join;
+        }
+        return $join . ' ' . $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- core table names
+            "LEFT JOIN {$wpdb->postmeta} AS lf_comment_lang ON ( lf_comment_lang.post_id = {$wpdb->posts}.ID AND lf_comment_lang.meta_key = %s )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- core table names
+            '_langforge_language'
+        );
+    }
+
+    /**
+ * WHERE of the comments feed query: the comments of the posts of the language, or of posts without one
+ * (the same rule as the posts of that language, see filter_posts_by_language).
+ *
+ * @param string $where The WHERE clause of the comments feed query.
+ * @param object $query The WP_Query.
+ * @return string
+ */
+    public function filter_comment_feed_where($where, $query = null) {
+        global $wpdb;
+        $language = $this->comment_feed_language($query);
+        if ($language === '' || !is_string($where)) {
+            return $where;
+        }
+        return $where . ' ' . $wpdb->prepare('AND ( lf_comment_lang.meta_value = %s OR lf_comment_lang.meta_value IS NULL )', $language);
+    }
+
+    /**
+ * Keep the language of the page in the addresses built for wp-login.php.
+ *
+ * wp-login.php?lang=es shows its form in Spanish, but the action of the form, the link to the login
+ * screen, the link to reset a password in the email and the like are built by WordPress with
+ * site_url / network_site_url and know nothing of ?lang=: the POST, the screen "check your email"
+ * and the email itself came in the language of the site. The directory format cannot help here
+ * (wp-login.php is a file, there is no /es/wp-login.php), so ?lang= is the way for every URL format; the
+ * early language of the core reads it on the next request.
+ *
+ * Only for an address whose path is wp-login.php, only on a page in a language other than the
+ * default, never in wp-admin or under WPML, and never for an address that already names a language.
+ * The rest of the address is not touched.
+ *
+ * @param string $url Address built by WordPress.
+ * @param string $path Path given to site_url.
+ * @param string $scheme Scheme given to site_url.
+ * @param int|null $blog_id Site of the address; null for the current one.
+ * @return string
+ */
+    public function filter_login_site_url($url, $path = '', $scheme = null, $blog_id = null) {
+        if ($blog_id !== null && (int) $blog_id !== get_current_blog_id()) {
+            return $url;
+        }
+        return $this->login_address_in_page_language($url, $path);
+    }
+
+    /**
+ * The same on multisite, where network_site_url builds the address of wp-login.php itself.
+ *
+ * @param string $url Address built by WordPress.
+ * @param string $path Path given to network_site_url.
+ * @param string|null $scheme Scheme given to network_site_url.
+ * @return string
+ */
+    public function filter_login_network_site_url($url, $path = '', $scheme = null) {
+        return $this->login_address_in_page_language($url, $path);
+    }
+
+    /**
+ * Keep the language of the page in the redirects wp-login.php makes to itself.
+ *
+ * After a registration and after a request for a new password WordPress redirects to the relative
+ * address "wp-login.php?checkemail=registered" (confirm): no site_url, no ?lang=, and the screen
+ * "check your email" came in the language of the site. Only on wp-login.php and only to the login
+ * screen of this site: the redirect after a login (wp-admin, a page of the site given as redirect_to)
+ * and every redirect to another host are left as they are.
+ *
+ * @param string $location Address of the redirect.
+ * @param int $status HTTP status.
+ * @return string
+ */
+    public function filter_login_redirect($location, $status = 302) {
+        if (!is_string($location) || ($GLOBALS['pagenow'] ?? '') !== 'wp-login.php') {
+            return $location;
+        }
+        $site_host = (string) wp_parse_url(site_url(), PHP_URL_HOST);
+        if (!LANGFORGE_Url_Helper::is_login_address($location, $site_host)) {
+            return $location;
+        }
+        return LANGFORGE_Url_Helper::with_language_arg($location, $this->login_language());
+    }
+
+    private function login_address_in_page_language($url, $path) {
+        if (!is_string($url) || !is_string($path) || strpos($path, 'wp-login.php') === false
+            || !LANGFORGE_Url_Helper::is_login_address($path)) {
+            return $url;
+        }
+        return LANGFORGE_Url_Helper::with_language_arg($url, $this->login_language());
+    }
+
+    /**
+ * The language to write into the addresses of wp-login.php: that of the page when it is not the
+ * language of the site, '' (leave the addresses alone) in every other case.
+ *
+ * @return string
+ */
+    private function login_language() {
+        if (is_admin() || $this->should_defer_frontend_to_wpml()) {
+            return '';
+        }
+        $code = $this->get_current_language();
+        if ($code === $this->default_language || !isset($this->get_active_languages()[$code])) {
+            return '';
+        }
+        return (string) $code;
     }
 
     public function get_url_format() {
