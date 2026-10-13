@@ -426,13 +426,13 @@ class LANGFORGE_String_Translation {
         
         if ($language) {
             return $wpdb->get_results($wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
-                "SELECT * FROM $table WHERE string_domain = %s AND string_language = %s ORDER BY string_name", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix, values are %-prepared.
+                "SELECT * FROM $table WHERE string_domain = %s AND string_language = %s ORDER BY LOWER(string_name), string_name", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix, values are %-prepared.
                 $domain, $language
             ));
         }
 
         return $wpdb->get_results($wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
-            "SELECT * FROM $table WHERE string_domain = %s ORDER BY string_name, string_language", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix, values are %-prepared.
+            "SELECT * FROM $table WHERE string_domain = %s ORDER BY LOWER(string_name), string_name, string_language", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix, values are %-prepared.
             $domain
         ));
     }
@@ -444,7 +444,7 @@ class LANGFORGE_String_Translation {
         global $wpdb;
         $table = $wpdb->prefix . 'langforge_strings';
         
-        return $wpdb->get_col("SELECT DISTINCT string_domain FROM $table ORDER BY string_domain"); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
+        return $wpdb->get_col("SELECT string_domain FROM $table GROUP BY string_domain ORDER BY LOWER(string_domain), string_domain"); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
     }
     
     /**
@@ -470,7 +470,7 @@ class LANGFORGE_String_Translation {
              WHERE s1.string_domain = %s
                 AND s1.string_language = %s
                 AND s2.id IS NULL
-             ORDER BY s1.string_name",
+             ORDER BY LOWER(s1.string_name), s1.string_name",
             $target_language, $domain, $default_lang
         );
         // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared

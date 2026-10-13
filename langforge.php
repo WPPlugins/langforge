@@ -3,7 +3,7 @@
  * Plugin Name: Lang Forge – Multilingual, Translation & hreflang SEO
  * Plugin URI: https://langforgewp.com
  * Description: Multilingual plugin for WordPress — language routing (4 URL formats), manual translation, language switcher, string translation, hreflang SEO, Glossary, WooCommerce, unlimited languages, REST/WP-CLI, WPML compatibility, and one-click migration. AI translation available via the Lang Forge Pro add-on.
- * Version: 1.2.9
+ * Version: 1.2.10
  * Author: Avakode
  * Author URI: https://avakode.com
  * Text Domain: langforge
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LANGFORGE_VERSION', '1.2.9');
+define('LANGFORGE_VERSION', '1.2.10');
 // Schema version is independent from plugin version. Bump only when one of
 // the langforge_* tables changes shape; LANGFORGE_Schema::maybe_upgrade compares
 // this against the `langforge_db_version` option on every plugins_loaded.
@@ -27,7 +27,7 @@ define('LANGFORGE_VERSION', '1.2.9');
 // dropped (dbDelta read the table name as `IF` and compared no column)
 // and DEFAULT '' dropped from the TEXT columns. Both landed after 1.0.2
 // shipped, so without this bump the pin matches and neither is applied.
-define('LANGFORGE_DB_VERSION', '1.0.3');
+define('LANGFORGE_DB_VERSION', '1.0.4');
 define('LANGFORGE_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('LANGFORGE_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('LANGFORGE_PLUGIN_BASENAME', plugin_basename(__FILE__));

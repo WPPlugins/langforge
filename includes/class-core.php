@@ -3517,12 +3517,18 @@ class LANGFORGE_Core {
             KEY language_code (language_code)
         ) $charset_collate;";
         
-        // Strings table
+        // Strings table. The domain and the name of a string are compared byte for byte (<charset>_bin): gettext and
+        // WooCommerce tell "Size" from "size" and "Résumé" from "Resume", and under the collation of an ordinary site
+        // (utf8mb4_unicode_ci) the unique key does not, so the second string was never listed and a lookup answered
+        // with the translation of the other one. An existing table gets the same through
+        // LANGFORGE_Schema::migrate_strings_key, because dbDelta does not compare collations.
+        if (!class_exists('LANGFORGE_Schema')) { require_once LANGFORGE_PLUGIN_DIR . 'includes/class-schema.php'; }
+        $strings_key_charset = LANGFORGE_Schema::strings_key_charset_clause();
         $table_strings = $wpdb->prefix . 'langforge_strings';
         $sql_strings = "CREATE TABLE $table_strings (
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-            string_domain varchar(160) NOT NULL DEFAULT 'default',
-            string_name varchar(160) NOT NULL,
+            string_domain varchar(160){$strings_key_charset} NOT NULL DEFAULT 'default',
+            string_name varchar(160){$strings_key_charset} NOT NULL,
             string_value text NOT NULL,
             string_language varchar(10) NOT NULL,
             status tinyint(1) NOT NULL DEFAULT 0,

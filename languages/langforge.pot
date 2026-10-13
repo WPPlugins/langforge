@@ -2,9 +2,9 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.2.9\n"
+"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.2.10\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/langforge\n"
-"POT-Creation-Date: 2026-10-12T22:21:40+00:00\n"
+"POT-Creation-Date: 2026-10-13T02:21:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -61,7 +61,7 @@ msgstr ""
 #: admin/class-admin.php:135
 #: includes/class-translation-failures.php:839
 #: includes/class-translation-failures.php:846
-#: includes/class-woo-strings.php:639
+#: includes/class-woo-strings.php:696
 msgid "Permission denied."
 msgstr ""
 
@@ -105,7 +105,7 @@ msgstr ""
 #: includes/class-admin-tabs.php:40
 #: includes/class-media-sync.php:55
 #: includes/class-post-translation.php:609
-#: includes/class-taxonomy-translation.php:183
+#: includes/class-taxonomy-translation.php:202
 #: assets/js/gutenberg-sidebar.js:202
 msgid "Translations"
 msgstr ""
@@ -442,9 +442,9 @@ msgstr ""
 #: admin/class-admin.php:2651
 #: includes/class-post-translation.php:518
 #: includes/class-post-translation.php:958
-#: includes/class-taxonomy-translation.php:149
-#: includes/class-taxonomy-translation.php:171
-#: includes/class-taxonomy-translation.php:484
+#: includes/class-taxonomy-translation.php:168
+#: includes/class-taxonomy-translation.php:190
+#: includes/class-taxonomy-translation.php:503
 #: assets/js/gutenberg-sidebar.js:196
 msgid "Language"
 msgstr ""
@@ -820,7 +820,7 @@ msgid "Copy name"
 msgstr ""
 
 #: admin/class-admin.php:2056
-#: admin/class-strings-screen.php:252
+#: admin/class-strings-screen.php:279
 msgid "Source value (read-only)"
 msgstr ""
 
@@ -1512,48 +1512,56 @@ msgstr ""
 msgid "For a value of a global attribute, the translation linked in the \"Translations\" field of the value wins over the one entered here."
 msgstr ""
 
-#: admin/class-strings-screen.php:70
+#: admin/class-strings-screen.php:72
 msgid "Find WooCommerce strings"
 msgstr ""
 
-#: admin/class-strings-screen.php:72
+#: admin/class-strings-screen.php:75
+msgid "The last search stopped before it was done. The button goes on from where it stopped."
+msgstr ""
+
+#: admin/class-strings-screen.php:75
+msgid "Start over"
+msgstr ""
+
+#: admin/class-strings-screen.php:77
 msgid "Looks through the shop in small steps and lists attribute names, attribute values and saved email texts. Nothing is changed or deleted, and the translations you have are kept."
 msgstr ""
 
-#: admin/class-strings-screen.php:85
+#: admin/class-strings-screen.php:90
 msgid "Reading attribute names…"
 msgstr ""
 
-#: admin/class-strings-screen.php:86
+#: admin/class-strings-screen.php:91
 msgid "Reading email texts…"
 msgstr ""
 
-#: admin/class-strings-screen.php:87
+#: admin/class-strings-screen.php:92
 msgid "Reading attribute values…"
 msgstr ""
 
-#: admin/class-strings-screen.php:88
+#: admin/class-strings-screen.php:93
 msgid "Reading the attributes of products…"
 msgstr ""
 
-#: admin/class-strings-screen.php:89
+#: admin/class-strings-screen.php:94
 msgid "Show the updated list"
 msgstr ""
 
-#: admin/class-strings-screen.php:90
+#: admin/class-strings-screen.php:95
 msgid "Something went wrong. Please try again."
 msgstr ""
 
-#: admin/class-strings-screen.php:253
+#: admin/class-strings-screen.php:280
 msgid "(source: edit it in the email settings of WooCommerce)"
 msgstr ""
 
-#: admin/class-strings-screen.php:261
+#: admin/class-strings-screen.php:288
 msgid "(source)"
 msgstr ""
 
 #. translators: %s: names of the other domains that hold a string of the same name.
-#: admin/class-strings-screen.php:272
+#: admin/class-strings-screen.php:299
 #, php-format
 msgid "Same name also in: %s. Pick that domain in the domain filter to translate it."
 msgstr ""
@@ -1944,38 +1952,38 @@ msgstr ""
 msgid "Translation unlinked"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:123
+#: includes/class-taxonomy-translation.php:142
 msgid "The Language and Translations fields show on the values of an attribute that has Enable archives? ticked. To get them, tick Enable archives? in the settings of this attribute (Products > Attributes); that also gives the attribute public archive pages on the front end."
 msgstr ""
 
 #. translators: %s: the word taxonomy in a code tag (the domain of the string).
-#: includes/class-taxonomy-translation.php:130
+#: includes/class-taxonomy-translation.php:149
 #, php-format
-msgid "Without archives, translate the values as strings: in Lang Forge > Translations > String Translation, use Add New String, type the value exactly as the original has it in String Name (ID) and in Default Value, and type %s in Domain."
+msgid "Without archives, the values are translated as strings: each value you save is listed in Lang Forge > Translations > String Translation under the domain %s, and the \"Find WooCommerce strings\" button on that screen lists the values saved before. A value without a translation stays as the original has it."
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:157
+#: includes/class-taxonomy-translation.php:176
 msgid "Select the language for this term."
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:204
+#: includes/class-taxonomy-translation.php:223
 msgid "Term ID to link"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:206
+#: includes/class-taxonomy-translation.php:225
 msgid "Enter term ID"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:805
-#: includes/class-taxonomy-translation.php:826
+#: includes/class-taxonomy-translation.php:991
+#: includes/class-taxonomy-translation.php:1012
 msgid "Permission denied"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:816
+#: includes/class-taxonomy-translation.php:1002
 msgid "Term translation linked"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:850
+#: includes/class-taxonomy-translation.php:1036
 msgid "Term translation unlinked"
 msgstr ""
 
@@ -2018,12 +2026,16 @@ msgstr ""
 msgid "This page was created, but the AI did not translate it."
 msgstr ""
 
-#: includes/class-woo-strings.php:643
+#: includes/class-woo-strings.php:700
 msgid "WooCommerce is not active."
 msgstr ""
 
+#: includes/class-woo-strings.php:756
+msgid "Continuing the last search from where it stopped."
+msgstr ""
+
 #. translators: %d: number of new strings found so far.
-#: includes/class-woo-strings.php:680
+#: includes/class-woo-strings.php:867
 #, php-format
 msgid "%d new string found so far."
 msgid_plural "%d new strings found so far."
@@ -2031,30 +2043,30 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of new strings found.
-#: includes/class-woo-strings.php:684
+#: includes/class-woo-strings.php:871
 #, php-format
 msgid "Done. %d new string is in the list."
 msgid_plural "Done. %d new strings are in the list."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-woo-strings.php:686
+#: includes/class-woo-strings.php:873
 msgid "Done. Nothing new was added."
 msgstr ""
 
-#: includes/class-woo-strings.php:688
+#: includes/class-woo-strings.php:875
 msgid "Done. Nothing new: the list already has everything."
 msgstr ""
 
 #. translators: %d: number of names the pass left out.
-#: includes/class-woo-strings.php:692
+#: includes/class-woo-strings.php:879
 #, php-format
 msgid "%d name was skipped: the screen cannot save a translation under a name with square brackets, line breaks, tags or more than 160 characters."
 msgid_plural "%d names were skipped: the screen cannot save a translation under a name with square brackets, line breaks, tags or more than 160 characters."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-woocommerce.php:1107
+#: includes/class-woocommerce.php:1166
 msgid "Price, SKU, and stock are automatically synced across all product translations."
 msgstr ""
 

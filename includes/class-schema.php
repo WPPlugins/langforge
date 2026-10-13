@@ -13,6 +13,10 @@
  *
  * `maybe_upgrade` is a no-op when the stored version matches LANGFORGE_DB_VERSION.
  *
+ * Versions: 1.0.2 = lf_ -> langforge_ prefix rename; 1.0.3 = the migrations reach existing tables again (see
+ * langforge.php); 1.0.4 = the key of wp_langforge_strings (string_domain, string_name) is compared byte for byte
+ * (migrate_strings_key: dbDelta never compares collations, so an existing table needs its own ALTER).
+ *
  * @package LangForge
  * @since 1.0.1
  */
@@ -24,6 +28,28 @@ class LANGFORGE_Schema {
     const OPTION_KEY = 'langforge_db_version';
 
     /**
+ * What became of the change of the key of the strings table: ['status' => done|failed|skipped|no_table, 'tries', 'at',
+ * 'error', 'version'] ('version' only for no_table: the schema version the answer was given under).
+ */
+    const STRINGS_KEY_STATE = 'langforge_strings_key_state';
+    /** Held (a timestamp) while a request rebuilds the strings table. */
+    const STRINGS_KEY_LOCK = 'langforge_strings_key_lock';
+    /** A table with more rows than this is not rebuilt in the request of an administrator (a rebuild of that size is minutes, not seconds). */
+    const STRINGS_KEY_MAX_ROWS = 500000;
+    /** How many times a refused change is attempted in all. */
+    const STRINGS_KEY_MAX_TRIES = 3;
+    /** The least time between two attempts. */
+    const STRINGS_KEY_RETRY_AFTER = 21600;
+    /**
+ * How long "there is no strings table" holds before the table is looked for again. The table is made by the activation
+ * and by run_migrations (a new schema version), and a version change is looked at once, so a day is only the net under
+ * a table that appears some other way (an import, a restored backup).
+ */
+    const STRINGS_KEY_NO_TABLE_RETRY_AFTER = 86400;
+    /** How long a lock nobody let go of holds the table (a request that died). */
+    const STRINGS_KEY_LOCK_TTL = 900;
+
+    /**
  * Hook for `plugins_loaded`. Cheap on the hot path: one option read,
  * one strcmp, return.
  */
@@ -31,13 +57,17 @@ class LANGFORGE_Schema {
         $current = defined('LANGFORGE_DB_VERSION') ? LANGFORGE_DB_VERSION : '1.0.1';
         $stored  = (string) get_option(self::OPTION_KEY, '');
 
-        if ($stored === $current) {
-            return;
+        if ($stored !== $current) {
+            self::run_migrations();
+
+            update_option(self::OPTION_KEY, $current, false);
         }
 
-        self::run_migrations();
-
-        update_option(self::OPTION_KEY, $current, false);
+        // Rebuilding the strings table is a job for a page of the admin (see maybe_migrate_strings_key): the request
+        // that finds the new version may be a visitor's, who must never wait for an ALTER. Nothing is added to the front.
+        if (is_admin()) {
+            add_action('admin_init', [__CLASS__, 'maybe_migrate_strings_key']);
+        }
     }
 
     /**
@@ -158,5 +188,283 @@ class LANGFORGE_Schema {
         // Renamed option_name / meta_key rows were written under the cache via
         // direct SQL, so drop the stale object cache to force a fresh read.
         wp_cache_flush();
+    }
+
+    // =========================================================================
+    // The key of the strings table
+    // =========================================================================
+
+    /**
+ * The column clause that makes the domain and the name of a string compare byte for byte, for the CREATE TABLE
+ * of the strings table: " CHARACTER SET utf8mb4 COLLATE utf8mb4_bin" in the charset of the site (and the binary
+ * collation of the family of the site's collation, see below), or '' when the server has no such collation (the
+ * table is then made as before and the migration tries again later).
+ *
+ * @return string
+ */
+    public static function strings_key_charset_clause() {
+        global $wpdb;
+        $charset = strtolower((string) $wpdb->charset);
+        // The family of the collation the site makes its tables in, as a migration takes it from the column: on MySQL 8
+        // (utf8mb4_0900_ai_ci, NO PAD) the key is utf8mb4_0900_bin, so that a new table and a migrated one tell "a" from "a "
+        // alike; utf8mb4_unicode_520_ci, utf8mb4_general_ci and the like give utf8mb4_bin.
+        $collation = self::binary_collation_for($charset, strtolower((string) ($wpdb->collate ?? '')));
+        return $collation === '' ? '' : " CHARACTER SET {$charset} COLLATE {$collation}";
+    }
+
+    /**
+ * The binary collation of a charset that the server knows, in the family of a collation the column has: the
+ * *_0900_* collations of MySQL 8 and the *_nopad_* ones of MariaDB do not ignore trailing spaces, utf8mb4_bin
+ * does, so a column that kept "a" and "a " apart is moved to the binary collation of its own family, or the
+ * change would make two rows one and the ALTER would stop on the unique key.
+ *
+ * @param string $charset The charset of the column ("utf8mb4").
+ * @param string $family_of A collation of the column today ("utf8mb4_0900_ai_ci"), or '' for a new column.
+ * @return string The collation ("utf8mb4_bin"), or '' when there is none.
+ */
+    private static function binary_collation_for($charset, $family_of) {
+        global $wpdb;
+        // The name goes into a statement: only a plain word does.
+        if (!preg_match('/^[a-z0-9]+$/', $charset)) {
+            return '';
+        }
+        $family = '';
+        if (strpos($family_of, '_0900_') !== false) {
+            $family = '0900_';
+        } elseif (strpos($family_of, '_nopad_') !== false) {
+            $family = 'nopad_';
+        }
+        $names = [$charset . '_' . $family . 'bin'];
+        if ($charset === 'utf8') {
+            // MySQL 8 lists the collations of utf8 as utf8mb3_*.
+            $names[] = 'utf8mb3_' . $family . 'bin';
+        }
+        foreach ($names as $name) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a question to the server about its own collations.
+            if ((string) $wpdb->get_var($wpdb->prepare('SHOW COLLATION WHERE Collation = %s', $name)) === $name) {
+                return $name;
+            }
+        }
+        return '';
+    }
+
+    /** The schema version that runs now (the one maybe_upgrade compares with the stored one). */
+    private static function schema_version() {
+        return defined('LANGFORGE_DB_VERSION') ? (string) LANGFORGE_DB_VERSION : '1.0.1';
+    }
+
+    /**
+ * `admin_init`: make the key of the strings table binary on a page of the admin, once.
+ *
+ * Never on the request of a visitor (the front of the site, admin-ajax.php that visitors reach, cron), and only
+ * for a person who manages the site. Once it is done (or given up on) this is one option read, and the
+ * option is autoloaded. A refused change is tried again after a few hours, three times in all.
+ */
+    public static function maybe_migrate_strings_key() {
+        if (!is_admin() || wp_doing_ajax() || wp_doing_cron() || !current_user_can('manage_options')) {
+            return;
+        }
+        $state = get_option(self::STRINGS_KEY_STATE, []);
+        if (is_array($state)) {
+            $status = isset($state['status']) ? (string) $state['status'] : '';
+            if ($status === 'done' || $status === 'skipped') {
+                return;
+            }
+            if ($status === 'failed') {
+                if ((int) ($state['tries'] ?? 0) >= self::STRINGS_KEY_MAX_TRIES) {
+                    return;
+                }
+                if (time() < (int) ($state['at'] ?? 0) + self::STRINGS_KEY_RETRY_AFTER) {
+                    return;
+                }
+            }
+            // No table: asked at most once a day, and at once when the schema version is not the one the answer was given
+            // under (that is when the migrations make the table). Not a question to the server on every page of the admin.
+            if ($status === 'no_table'
+                && (string) ($state['version'] ?? '') === self::schema_version()
+                && time() < (int) ($state['at'] ?? 0) + self::STRINGS_KEY_NO_TABLE_RETRY_AFTER) {
+                return;
+            }
+        }
+        self::migrate_strings_key();
+    }
+
+    /**
+ * Make the domain and the name of the strings table compare byte for byte, on a table made before.
+ *
+ * dbDelta compares types, defaults and indexes, never collations, so the CREATE TABLE of a new version does not
+ * reach an existing table; this is the one ALTER that does. Under the old key (utf8mb4_unicode_ci and its
+ * relatives) "Size" and "size", "Résumé" and "Resume" were one key. A binary collation of the same charset
+ * (and family: see binary_collation_for) can only make rows more different, never equal, so the unique key
+ * holds and no row is lost; the ALTER is one statement, atomic, and changes nothing when the server refuses.
+ * The language column and the text are left alone.
+ *
+ * What it does not do: it does not run on a request of a visitor (see maybe_migrate_strings_key), nor on a table
+ * of more than STRINGS_KEY_MAX_ROWS rows (unless $ignore_row_limit, which is what `wp langforge strings-key --yes`
+ * passes: a command may take as long as the ALTER takes, a page of the admin may not), nor while another request
+ * holds the lock. A failure leaves the table as it was and the site working as before.
+ *
+ * @param bool $ignore_row_limit True from the command line: the table is rebuilt however many rows it has.
+ * @return string 'migrated', 'already' (the key was binary), 'skipped' (too big), 'busy' (another request is
+ * at it), 'failed' or 'no_table' (the activation makes it, with the new statement; the answer is kept
+ * with its time and the schema version, see maybe_migrate_strings_key).
+ */
+    public static function migrate_strings_key($ignore_row_limit = false) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'langforge_strings';
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- one change of the plugin's own table; the name is $wpdb->prefix plus a literal, the clauses are built from the server's own answers (SHOW FULL COLUMNS, SHOW COLLATION: a plain word and a type that matched a pattern) and the one default value goes through prepare.
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+            update_option(self::STRINGS_KEY_STATE, ['status' => 'no_table', 'at' => time(), 'version' => self::schema_version()], true);
+            return 'no_table';
+        }
+
+        $columns = self::strings_key_columns($table);
+        if ($columns === null) {
+            return self::strings_key_failed('The columns of the strings table could not be read.');
+        }
+        $changes = self::strings_key_changes($columns);
+        if (is_string($changes)) {
+            return self::strings_key_failed($changes);
+        }
+        if (!$changes) {
+            update_option(self::STRINGS_KEY_STATE, ['status' => 'done', 'at' => time()], true);
+            return 'already';
+        }
+
+        if (!$ignore_row_limit && (int) $wpdb->get_var("SELECT COUNT(*) FROM `{$table}`") > self::STRINGS_KEY_MAX_ROWS) {
+            update_option(self::STRINGS_KEY_STATE, ['status' => 'skipped', 'at' => time(), 'error' => 'The table is too big to be rebuilt in a request.'], true);
+            return 'skipped';
+        }
+
+        if (!self::take_strings_key_lock()) {
+            return 'busy';
+        }
+        try {
+            $suppressed = $wpdb->suppress_errors(true);
+            $result = $wpdb->query("ALTER TABLE `{$table}` " . implode(', ', $changes));
+            $error = (string) $wpdb->last_error;
+            $wpdb->suppress_errors($suppressed);
+            if ($result === false) {
+                return self::strings_key_failed($error !== '' ? $error : 'The server refused the change.');
+            }
+            // Look again: a server that said yes and kept the old collation is not "done".
+            $after = self::strings_key_columns($table);
+            if ($after === null || self::strings_key_changes($after) !== []) {
+                return self::strings_key_failed('The collation of the key did not change.');
+            }
+        } finally {
+            delete_option(self::STRINGS_KEY_LOCK);
+        }
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+
+        update_option(self::STRINGS_KEY_STATE, ['status' => 'done', 'at' => time()], true);
+        return 'migrated';
+    }
+
+    /**
+ * What the key of the strings table is now, for `wp langforge strings-key`: whether the table is there, how many
+ * rows it has, whether the key compares byte for byte (null when the columns cannot be read or are not the varchar
+ * the change is made for), and the answer a page of the admin left (see maybe_migrate_strings_key).
+ *
+ * @return array{table:bool,rows:int,binary:?bool,state:array}
+ */
+    public static function strings_key_overview() {
+        global $wpdb;
+        $table = $wpdb->prefix . 'langforge_strings';
+        $state = get_option(self::STRINGS_KEY_STATE, []);
+        $state = is_array($state) ? $state : [];
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- reads of the plugin's own table; the name is $wpdb->prefix plus a literal.
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+            return ['table' => false, 'rows' => 0, 'binary' => null, 'state' => $state];
+        }
+        $columns = self::strings_key_columns($table);
+        $changes = $columns === null ? null : self::strings_key_changes($columns);
+        $rows = (int) $wpdb->get_var("SELECT COUNT(*) FROM `{$table}`");
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+
+        return ['table' => true, 'rows' => $rows, 'binary' => is_array($changes) ? $changes === [] : null, 'state' => $state];
+    }
+
+    /**
+ * The columns of the key as the server has them now.
+ *
+ * @return array<string,object>|null Field => row of SHOW FULL COLUMNS, null when the table cannot be read.
+ */
+    private static function strings_key_columns($table) {
+        global $wpdb;
+        $rows = $wpdb->get_results("SHOW FULL COLUMNS FROM `{$table}`"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- the plugin's own table: $wpdb->prefix plus a literal.
+        if (!is_array($rows)) {
+            return null;
+        }
+        $out = [];
+        foreach ($rows as $row) {
+            if (is_object($row) && isset($row->Field) && in_array($row->Field, ['string_domain', 'string_name'], true)) {
+                $out[$row->Field] = $row;
+            }
+        }
+        return count($out) === 2 ? $out : null;
+    }
+
+    /**
+ * The MODIFY clauses that make the key binary, from the columns as they are.
+ *
+ * @param array<string,object> $columns
+ * @return string|string The clauses ( when the key is binary already), or a sentence saying why it cannot be done.
+ */
+    private static function strings_key_changes(array $columns) {
+        global $wpdb;
+        $changes = [];
+        foreach (['string_domain', 'string_name'] as $field) {
+            $column = $columns[$field];
+            $collation = strtolower((string) $column->Collation);
+            if ($collation === '') {
+                return "The column {$field} is not a text column.";
+            }
+            if (substr($collation, -4) === '_bin') {
+                continue;
+            }
+            $type = strtolower((string) $column->Type);
+            if (!preg_match('/^varchar\(\d{1,4}\)$/', $type)) {
+                return "The column {$field} is {$type}, not the varchar this change is made for.";
+            }
+            $charset = (string) strtok($collation, '_');
+            $binary = self::binary_collation_for($charset, $collation);
+            if ($binary === '') {
+                return "The server has no binary collation for {$charset}.";
+            }
+            $clause = "MODIFY `{$field}` {$type} CHARACTER SET {$charset} COLLATE {$binary} " . (strtoupper((string) $column->Null) === 'YES' ? 'NULL' : 'NOT NULL');
+            if ($column->Default !== null) {
+                $clause .= ' DEFAULT ' . $wpdb->prepare('%s', (string) $column->Default);
+            }
+            $changes[] = $clause;
+        }
+        return $changes;
+    }
+
+    private static function strings_key_failed($message) {
+        $state = get_option(self::STRINGS_KEY_STATE, []);
+        $tries = is_array($state) ? (int) ($state['tries'] ?? 0) : 0;
+        update_option(self::STRINGS_KEY_STATE, [
+            'status' => 'failed',
+            'tries'  => $tries + 1,
+            'at'     => time(),
+            'error'  => function_exists('mb_substr') ? mb_substr((string) $message, 0, 200) : substr((string) $message, 0, 200),
+        ], true);
+        return 'failed';
+    }
+
+    /** One request at a time rebuilds the table; a lock nobody let go of (the request died) is taken over after a while. */
+    private static function take_strings_key_lock() {
+        if (add_option(self::STRINGS_KEY_LOCK, time(), '', 'no')) {
+            return true;
+        }
+        $since = (int) get_option(self::STRINGS_KEY_LOCK, 0);
+        if ($since > 0 && time() - $since < self::STRINGS_KEY_LOCK_TTL) {
+            return false;
+        }
+        update_option(self::STRINGS_KEY_LOCK, time(), false);
+        return true;
     }
 }

@@ -5,7 +5,7 @@ Tags: multilingual, translation, language switcher, hreflang, woocommerce
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.9
+Stable tag: 1.2.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,6 +109,10 @@ Any string passed through WordPress translation functions is registered automati
 
 Yes. Lang Forge ships WP-CLI commands for listing languages, linking and unlinking translations, importing and exporting translation data, and running bulk operations — useful for staging deployments and scripted workflows.
 
+= My site has a very large String Translation table. How do I update its key? =
+
+After an update Lang Forge rebuilds the key of its strings table once, when an admin page is opened, so that names that differ only in case or accent ("Size" and "size", "Resume" and "Résumé") are separate strings. On a site whose strings table has more than 500,000 rows it does not change the table when the admin is opened, because a web request must not hold such a table for minutes, and the admin shows no notice about it. Run `wp langforge strings-key` to see the state and `wp langforge strings-key --yes` to rebuild the key, whatever the number of rows. Until then the site works as before.
+
 = Is there a way to export translations to XLIFF or CSV? =
 
 Import and export of XLIFF and CSV files is available in Lang Forge Pro, for sending content to external translators or translation agencies.
@@ -156,6 +160,17 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 6. Migration — Lang Forge detects an existing WPML, Polylang or TranslatePress install and imports it without touching the original data.
 
 == Changelog ==
+
+= 1.2.10 =
+* Strings that differ only in letter case or accent ("Size" and "size", "Resume" and "Résumé") are now separate strings on the String Translation screen, each with its own translation on the translated page. Before, the second one was never listed and the page showed the translation of the first. The first admin page you open after the update changes the strings table; your strings and translations are kept. On a store with more than 500,000 strings run `wp langforge strings-key --yes` (see the FAQ).
+* The "Find WooCommerce strings" button goes on from where it stopped after you close the tab or the connection drops, says "Continuing the last search from where it stopped." and does not count a string twice. A new "Start over" link searches from the beginning.
+* WooCommerce refund emails go out in the language of the order, with the subject, heading and text you saved or translated, also when two refunds are sent in one request. Fixed: the second email of such a request could go out with the default WooCommerce text.
+* Fixed: saving the WooCommerce email settings from a page in a translated language, or through the REST API, could store the translated texts as the texts of the original.
+* The summary WooCommerce saves with a variation of a translated product (for example "Color: Red") is written in the language of that product, whichever language the page is in when the variation is saved. The variation of the original product keeps the original language.
+* The hint above the values of an attribute without Enable archives? now says that each value you save is listed on the String Translation screen and that "Find WooCommerce strings" lists the values saved before. Before, it sent you to Add New String.
+* New WP-CLI command `wp langforge strings-key`: it shows the state of the strings table and, with --yes, rebuilds its key on a store with a very large strings table.
+* `wp langforge import` now lists, one line each, the rows of the file that the import did not take as written (a row the page has no place for, tags that were mended, a block that was rebuilt), the same notes the import screen shows. It needs Lang Forge Pro 1.3.5, which reports them; with an older Pro the command prints only the count.
+* Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before.
 
 = 1.2.9 =
 * The String Translation screen now lists the texts of your WooCommerce emails (subject, heading, additional content and the footer), and a new "Find WooCommerce strings" button looks through the shop in small steps and adds the texts, attribute names and attribute values that were saved before. A translation typed there is used in the email sent in the language of the order, the partial refund email included; a text without a translation stays as you wrote it. Links in a translated email text are kept, scripts are removed.
@@ -332,6 +347,9 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 == Upgrade Notice ==
 
+
+= 1.2.10 =
+Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before. Strings that differ only in case or accent get their own translations, and "Find WooCommerce strings" goes on after a break. The first admin page after the update changes the strings table.
 
 = 1.2.9 =
 Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before. Translated posts open under the language folder with every permalink structure, and email texts and WooCommerce strings can be translated on the String Translation screen.

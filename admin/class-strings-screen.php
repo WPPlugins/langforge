@@ -65,10 +65,15 @@ class LANGFORGE_Strings_Screen {
 
     /** The box with the "Find WooCommerce strings" button (drawn where WooCommerce runs). */
     public static function render_find_box() {
+        // A pass that stopped before it was done leaves its place on the server: the button goes on from there.
+        $stopped = LANGFORGE_Woo_Strings::instance()->saved_place() !== null;
         ?>
         <div class="lf-find-woo">
             <button type="button" class="button" id="lf-find-woo-strings"><?php esc_html_e('Find WooCommerce strings', 'langforge'); ?></button>
             <span id="lf-find-woo-status" class="lf-find-woo-status" role="status" aria-live="polite"></span>
+            <?php if ($stopped) : ?>
+            <p class="description" id="lf-find-woo-resume"><?php esc_html_e('The last search stopped before it was done. The button goes on from where it stopped.', 'langforge'); ?> <button type="button" class="button-link" id="lf-find-woo-restart"><?php esc_html_e('Start over', 'langforge'); ?></button></p>
+            <?php endif; ?>
             <p class="description"><?php esc_html_e('Looks through the shop in small steps and lists attribute names, attribute values and saved email texts. Nothing is changed or deleted, and the translations you have are kept.', 'langforge'); ?></p>
         </div>
         <?php
@@ -93,12 +98,19 @@ class LANGFORGE_Strings_Screen {
 (function ($) {
     var $btn = $('#lf-find-woo-strings');
     var $status = $('#lf-find-woo-status');
+    var $note = $('#lf-find-woo-resume');
+    var $restart = $('#lf-find-woo-restart');
     if (!$btn.length) { return; }
     var t = __TEXTS__;
     var found = 0;
     var skipped = 0;
     var sofar = '';
     var requests = 0;
+    // The first request of a press asks the server for the place the last pass stopped at (or, with "Start over", to throw it away);
+    // the server answers with a run, which every later request of the press sends back.
+    var starting = false;
+    var restarting = false;
+    var run = '';
 
     function stop(text) {
         $btn.prop('disabled', false);
@@ -125,13 +137,18 @@ class LANGFORGE_Strings_Screen {
             step: name,
             cursor: cursor,
             found: found,
-            skipped: skipped
+            skipped: skipped,
+            begin: starting && !restarting ? 1 : 0,
+            restart: starting && restarting ? 1 : 0,
+            run: run
         }).done(function (r) {
             if (!r || !r.success || !r.data) {
                 stop(r && r.data && r.data.message ? r.data.message : t.error);
                 return;
             }
             var d = r.data;
+            starting = false;
+            run = typeof d.run === 'string' ? d.run : '';
             found = parseInt(d.total_added, 10) || 0;
             skipped = parseInt(d.total_skipped, 10) || 0;
             var message = typeof d.message === 'string' ? d.message : '';
@@ -147,13 +164,23 @@ class LANGFORGE_Strings_Screen {
         });
     }
 
-    $btn.on('click', function () {
+    function press(over) {
         found = 0;
         skipped = 0;
         sofar = '';
         requests = 0;
+        run = '';
+        starting = true;
+        restarting = over;
+        $note.hide();
         $btn.prop('disabled', true);
         step('__FIRST__', 0);
+    }
+
+    $btn.on('click', function () { press(false); });
+    $restart.on('click', function (e) {
+        if (e && e.preventDefault) { e.preventDefault(); }
+        press(true);
     });
 })(jQuery);
 JS;

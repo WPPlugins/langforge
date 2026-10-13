@@ -49,6 +49,12 @@ class LANGFORGE_Woo_Strings {
     const NAME_LENGTH       = 160;
     /** The admin-ajax action of the "Find WooCommerce strings" button of the Strings screen. */
     const AJAX_ACTION       = 'langforge_find_woo_strings';
+    /** The option that holds where the pass stands (not autoloaded: only the button reads it). */
+    const PLACE_OPTION      = 'langforge_find_woo_place';
+    /** How long a saved place is trusted, in seconds: older than this, the pass starts from the beginning. */
+    const PLACE_TTL         = 86400;
+    /** How many left-out names the place remembers (a hash each); past this a name is still counted, but may be counted twice. */
+    const MAX_SKIPPED_KEYS  = 1000;
 
     /**
  * The fields of an email's settings that hold a text a person writes: the subject and the heading with the variants
@@ -62,6 +68,9 @@ class LANGFORGE_Woo_Strings {
 
     /** @var array<string,bool> The rows already sent in this request ("domain\0name"). */
     private $sent = [];
+
+    /** @var array<string,bool> The names this request left out, by the hash of "domain\0name" (see take_skipped_keys). */
+    private $skipped_keys = [];
 
     private $hooked = false;
 
@@ -192,6 +201,7 @@ class LANGFORGE_Woo_Strings {
             $this->sent[$key] = true;
             if (!self::is_savable_name($name)) {
                 $skipped++;
+                $this->skipped_keys[md5($key)] = true;
                 continue;
             }
             $rows[] = ['domain' => $domain, 'name' => $name, 'value' => $name];
@@ -219,6 +229,7 @@ class LANGFORGE_Woo_Strings {
             $key = self::email_key($email_id, $field);
             if (!self::is_savable_name($key)) {
                 $skipped++;
+                $this->skipped_keys[md5(self::DOMAIN_EMAILS . "\0" . $key)] = true;
                 continue;
             }
             $seen++;
@@ -367,9 +378,46 @@ class LANGFORGE_Woo_Strings {
         $email->settings = $this->translate_email_settings($email->settings, $email->id);
     }
 
+    /**
+ * Whether this request can save the settings of an email. WC_Settings_API::update_option writes the whole
+ * $this->settings of the email, so an email object that holds translations would put them over the owner's text:
+ * the mailer is not translated in such a request.
+ *
+ * What saves: a REST request that is not a read (the REST controller of the emails, the block email editor), and
+ * a POST to the settings screen of WooCommerce in the admin (process_admin_options). A read that asks WordPress
+ * for another method (?_method=, X-HTTP-Method-Override) is a write. REST is known from WordPress, and from the
+ * address too: the mailer may be made on init, before WordPress defines REST_REQUEST.
+ *
+ * An email written for the language of an order does not come through here (translate_email_object reads the
+ * saved row again for it), and neither does a page that posts (the checkout sends emails, it never saves them).
+ */
+    private function request_may_save_email_settings() {
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper((string) $_SERVER['REQUEST_METHOD']) : 'GET'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared with constants, never used.
+        $override = (isset($_GET['_method']) && is_string($_GET['_method']) && $_GET['_method'] !== '') // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only told apart from a read, nothing is saved here.
+            || !empty($_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE']);
+        if (in_array($method, ['GET', 'HEAD'], true) && !$override) {
+            return false;
+        }
+
+        $rest = function_exists('wp_is_serving_rest_request') ? (bool) wp_is_serving_rest_request() : (defined('REST_REQUEST') && REST_REQUEST);
+        if (!$rest) {
+            $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- searched for a prefix, never used.
+            $prefix = function_exists('rest_get_url_prefix') ? rest_get_url_prefix() : 'wp-json';
+            $rest = (is_string($prefix) && $prefix !== '' && strpos($uri, rtrim($prefix, '/') . '/') !== false)
+                || !empty($_GET['rest_route']); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only told apart from a page, nothing is saved here.
+        }
+        if ($rest) {
+            return true;
+        }
+
+        $screen = isset($_REQUEST['page']) && is_string($_REQUEST['page']) ? $_REQUEST['page'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- compared with a constant, never used.
+        return $method === 'POST' && is_admin() && $screen === 'wc-settings';
+    }
+
     /** WooCommerce made its emails ('woocommerce_email'): on a page in another language they are written in it. */
     public function on_mailer_ready($mailer) {
-        if (!is_object($mailer) || !method_exists($mailer, 'get_emails') || !$this->writes_in_another_language()) {
+        if (!is_object($mailer) || !method_exists($mailer, 'get_emails') || !$this->writes_in_another_language()
+            || $this->request_may_save_email_settings()) {
             return;
         }
         foreach ((array) $mailer->get_emails() as $email) {
@@ -632,7 +680,16 @@ class LANGFORGE_Woo_Strings {
         return ['seen' => $a['seen'] + $b['seen'], 'added' => $a['added'] + $b['added'], 'skipped' => $a['skipped'] + $b['skipped']];
     }
 
-    /** The "Find WooCommerce strings" button: one step of the pass (admin-ajax, for people who manage the site). */
+    /**
+ * The "Find WooCommerce strings" button: one step of the pass (admin-ajax, for people who manage the site).
+ *
+ * The server writes where the pass stands after each step (see the place below), so a page that was closed or a
+ * connection that dropped does not throw the work away: the next press (it asks with "begin") goes on from the place and
+ * says so, "Start over" ("restart") throws the place away. Every press gets a new run, a token the page sends back with each
+ * step; only the page that holds the run the server holds writes the place, so an old tab, or one that kept going after the
+ * pass was finished elsewhere, cannot move it. A request with no run is the old stateless one: the page carries the counts
+ * and nothing is saved.
+ */
     public function ajax_find() {
         check_ajax_referer('langforge_admin_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
@@ -646,15 +703,145 @@ class LANGFORGE_Woo_Strings {
         // phpcs:disable WordPress.Security.NonceVerification.Missing -- Verified above by check_ajax_referer.
         $step = isset($_POST['step']) ? sanitize_key(wp_unslash($_POST['step'])) : '';
         $cursor = isset($_POST['cursor']) ? absint(wp_unslash($_POST['cursor'])) : 0;
-        // What the pass found and skipped in the steps before this one: the button keeps the count, the server says it in words.
+        // What the pass found and skipped in the steps before this one: with no place on the server the button keeps the
+        // count and the server says it in words.
         $found = isset($_POST['found']) ? absint(wp_unslash($_POST['found'])) : 0;
         $skipped = isset($_POST['skipped']) ? absint(wp_unslash($_POST['skipped'])) : 0;
+        $restart = isset($_POST['restart']) && absint(wp_unslash($_POST['restart'])) === 1;
+        $begin = $restart || (isset($_POST['begin']) && absint(wp_unslash($_POST['begin'])) === 1);
+        $run = isset($_POST['run']) ? sanitize_key(wp_unslash($_POST['run'])) : '';
         // phpcs:enable WordPress.Security.NonceVerification.Missing
+
+        $place = null;
+        $resumed = false;
+        if ($begin) {
+            $place = $restart ? null : $this->saved_place();
+            $resumed = $place !== null;
+            if ($resumed) {
+                $step = $place['step'];
+                $cursor = $place['cursor'];
+            } else {
+                $place = ['step' => in_array($step, self::STEPS, true) ? $step : self::STEPS[0], 'cursor' => $cursor, 'found' => 0, 'skipped_keys' => [], 'lang' => $this->default_language(), 'started' => time()];
+            }
+            $place['run'] = bin2hex(random_bytes(8));
+            $this->write_place($place);
+        } elseif ($run !== '') {
+            $place = $this->place_of_run($run);
+        }
+
+        $this->skipped_keys = [];
         $result = $this->sweep($step, $cursor);
-        $result['total_added'] = $found + $result['added'];
-        $result['total_skipped'] = $skipped + $result['skipped'];
-        $result['message'] = self::progress_text($result['total_added'], $result['total_skipped'], $result['done']);
+
+        if ($place === null) {
+            $result['total_added'] = $found + $result['added'];
+            $result['total_skipped'] = $skipped + $result['skipped'];
+            $result['run'] = '';
+        } else {
+            $place['found'] += $result['added'];
+            $over = $this->remember_skipped($place, $this->take_skipped_keys());
+            $result['total_added'] = $place['found'];
+            $result['total_skipped'] = count($place['skipped_keys']) + $over + (int) ($place['skipped_over'] ?? 0);
+            $place['skipped_over'] = $over + (int) ($place['skipped_over'] ?? 0);
+            $result['run'] = $place['run'];
+            if ($result['done']) {
+                delete_option(self::PLACE_OPTION);
+            } else {
+                $place['step'] = $result['step'];
+                $place['cursor'] = $result['cursor'];
+                $this->write_place($place);
+            }
+        }
+        $result['resumed'] = $resumed;
+        $message = self::progress_text($result['total_added'], $result['total_skipped'], $result['done']);
+        $result['message'] = $resumed ? trim(__('Continuing the last search from where it stopped.', 'langforge') . ' ' . $message) : $message;
         wp_send_json_success($result);
+    }
+
+    // =========================================================================
+    // The place of the pass
+    // =========================================================================
+
+    /**
+ * The names the last sweep left out, by the hash of "domain\0name" (the request has registered each name once; the
+ * hashes let the server count a name once over all the requests of a pass).
+ *
+ * @return array<string,bool>
+ */
+    public function take_skipped_keys() {
+        $keys = $this->skipped_keys;
+        $this->skipped_keys = [];
+        return $keys;
+    }
+
+    /**
+ * The place a pass stopped at, when it can be trusted: written by this code, for a step that exists, for the language of
+ * the site, and not older than PLACE_TTL. Anything else is not a place (the pass starts from the beginning).
+ *
+ * @return array{run:string,step:string,cursor:int,found:int,skipped_keys:array<string,bool>,lang:string,started:int,updated:int}|null
+ */
+    public function saved_place() {
+        $place = $this->read_place();
+        if ($place === null || $place['lang'] !== $this->default_language() || time() - $place['updated'] > self::PLACE_TTL) {
+            return null;
+        }
+        return $place;
+    }
+
+    /** @return array|null The place of the pass the page with this run is running: the run is the one the server holds. */
+    private function place_of_run($run) {
+        $place = $this->read_place();
+        return $place !== null && hash_equals($place['run'], (string) $run) ? $place : null;
+    }
+
+    /** @return array|null The place as saved, if it has the shape this code writes. */
+    private function read_place() {
+        $place = get_option(self::PLACE_OPTION, null);
+        if (!is_array($place)
+            || !isset($place['run'], $place['step'], $place['cursor'], $place['found'], $place['lang'], $place['updated'])
+            || !is_string($place['run']) || $place['run'] === ''
+            || !is_string($place['step']) || !in_array($place['step'], self::STEPS, true)
+            || !is_string($place['lang']) || (int) $place['updated'] <= 0) {
+            return null;
+        }
+        $keys = isset($place['skipped_keys']) && is_array($place['skipped_keys']) ? $place['skipped_keys'] : [];
+        return [
+            'run'          => $place['run'],
+            'step'         => $place['step'],
+            'cursor'       => max(0, (int) $place['cursor']),
+            'found'        => max(0, (int) $place['found']),
+            'skipped_keys' => $keys,
+            'skipped_over' => max(0, (int) ($place['skipped_over'] ?? 0)),
+            'lang'         => $place['lang'],
+            'started'      => (int) ($place['started'] ?? $place['updated']),
+            'updated'      => (int) $place['updated'],
+        ];
+    }
+
+    private function write_place(array $place) {
+        $place['updated'] = time();
+        update_option(self::PLACE_OPTION, $place, false);
+    }
+
+    /**
+ * Add the names of one request to the ones the pass has left out. Past MAX_SKIPPED_KEYS a new name is not kept.
+ *
+ * @param array $place The place, by reference.
+ * @param array $keys The hashes of this request.
+ * @return int How many of the new names did not fit (they are counted, not kept).
+ */
+    private function remember_skipped(array &$place, array $keys) {
+        $over = 0;
+        foreach (array_keys($keys) as $key) {
+            if (isset($place['skipped_keys'][$key])) {
+                continue;
+            }
+            if (count($place['skipped_keys']) < self::MAX_SKIPPED_KEYS) {
+                $place['skipped_keys'][$key] = true;
+            } else {
+                $over++;
+            }
+        }
+        return $over;
     }
 
     /**

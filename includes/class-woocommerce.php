@@ -40,6 +40,8 @@ class LANGFORGE_WooCommerce {
     private $email_next = null;
     /** @var array|null The email whose texts are written in the language of its order: the object, and its settings and form fields as they were. */
     private $email_texts = null;
+    /** @var \SplObjectStorage|null Email object => the id it was registered under (see registered_email_id). Made when first needed. */
+    private $email_ids = null;
     /** @var string The locale WP_Translation_Controller was on before the switch of an email whose texts were stale; it is given back when that switch is gone. '' for every other email. */
     private $email_translator_locale = '';
 
@@ -116,6 +118,8 @@ class LANGFORGE_WooCommerce {
         add_action('template_redirect', [$this, 'remember_storefront_language'], 20);
         // ...and so is the address WooCommerce sends the shopper to afterwards (the thank-you page).
         add_filter('woocommerce_get_checkout_order_received_url', [$this, 'order_received_url_in_order_language'], PHP_INT_MAX, 2);
+        // The email objects as their constructors made them: before any of them has sent anything.
+        add_action('woocommerce_email', [$this, 'remember_email_ids'], PHP_INT_MIN);
         add_filter('woocommerce_allow_switching_email_locale', [$this, 'email_comes_next'], PHP_INT_MIN, 2);
         add_filter('woocommerce_email_setup_locale', [$this, 'setup_email_locale']);
         // Last on both filters of WC_Email::restore_locale: what counts is the answer WooCommerce acts on.
@@ -825,6 +829,8 @@ class LANGFORGE_WooCommerce {
  * the only place before setup_email_locale that names the email object.
  */
     public function email_comes_next($allow, $email = null) {
+        // The first time an email is asked about is before it has sent anything through this request.
+        $this->registered_email_id($email);
         // Asked for every email, but only a customer email is followed by woocommerce_email_setup_locale.
         $this->email_next = is_object($email) && method_exists($email, 'is_customer_email') && $email->is_customer_email() ? $email : null;
         if ($allow && is_object($email) && method_exists($email, 'is_customer_email') && !$email->is_customer_email()) {
@@ -902,7 +908,17 @@ class LANGFORGE_WooCommerce {
             return;
         }
         $this->email_texts = ['email' => $email, 'settings' => $email->settings, 'form_fields' => $email->form_fields];
+        // The settings are read from, and the translations are kept under, the id the email is registered with
+        // (its constructor's), not the one it holds right now: WC_Email_Customer_Refunded_Order::trigger sets
+        // $this->id to 'customer_partially_refunded_order' AFTER setup_locale, so the second email of a request
+        // finds the id of the first one's kind, a row that is not there and a key nobody translated.
+        $registered = $this->registered_email_id($email);
+        $held_id = isset($email->id) ? $email->id : null;
+        $swap_id = $registered !== null && $held_id !== $registered;
         try {
+            if ($swap_id) {
+                $email->id = $registered;
+            }
             $email->init_form_fields();
             $email->init_settings();
             // What a person typed on the Strings screen for this language: the texts the shop owner wrote are
@@ -913,7 +929,50 @@ class LANGFORGE_WooCommerce {
         } catch (\Throwable $e) {
             // A class that cannot rebuild its fields is written the way it was; what it caches while
             // it is written is still taken back with the rest.
+        } finally {
+            // The id is WooCommerce's own state (the email goes on with it, and the next send starts from it).
+            if ($swap_id) {
+                $email->id = $held_id;
+            }
         }
+    }
+
+    /**
+ * WooCommerce made its emails: note the id each of them was registered with.
+ *
+ * @param mixed $mailer WC_Emails.
+ */
+    public function remember_email_ids($mailer = null) {
+        if (!is_object($mailer) || !method_exists($mailer, 'get_emails')) {
+            return;
+        }
+        foreach ((array) $mailer->get_emails() as $email) {
+            $this->registered_email_id($email);
+        }
+    }
+
+    /**
+ * The id an email was registered with, which is the one its constructor gave it and the one the shop's settings
+ * of that email are saved under ('woocommerce_<id>_settings'); null for an object that is no email.
+ *
+ * An email may change $this->id while it works (the refund email does, per send), so the id is noted the first
+ * time the email is seen, before it sends anything: when WooCommerce announces its emails, else when it first
+ * asks whether it may switch the locale for one (the first thing every send does).
+ *
+ * @param mixed $email
+ * @return string|null
+ */
+    private function registered_email_id($email) {
+        if (!is_object($email) || !isset($email->id) || !is_string($email->id) || $email->id === '') {
+            return null;
+        }
+        if ($this->email_ids === null) {
+            $this->email_ids = new \SplObjectStorage();
+        }
+        if (!isset($this->email_ids[$email])) {
+            $this->email_ids[$email] = $email->id;
+        }
+        return $this->email_ids[$email];
     }
 
     /** The email object gets back the settings and form fields it had before it was written. */
@@ -1111,9 +1170,44 @@ class LANGFORGE_WooCommerce {
 
     /**
  * Translate product attribute labels
+ *
+ * The label is part of the attribute summary WooCommerce stores for a variation ("Color: Red"): that text is stored in
+ * the language of the product the variation belongs to, not of the request. For a product in the default language the
+ * label is the one the owner wrote; for a product in another language it is the one the Strings screen has for that
+ * language, whatever language the request speaks (the admin saves it in the language of the site).
  */
     public function translate_attribute_label($label, $name, $product) {
-        return langforge_translate_dynamic($label, 'woocommerce-attributes');
+        $translated = langforge_translate_dynamic($label, 'woocommerce-attributes');
+        // A page in the language of the site reads no translation, and nothing is made for it, unless the label is asked
+        // for a variation (the one place the text of a variation is made: it is looked for only there).
+        if ($translated === $label && !($product instanceof \WC_Product_Variation)) {
+            return $translated;
+        }
+        $language = $this->variation_text_language();
+        if ($language === null) {
+            return $translated;
+        }
+        $core = LANGFORGE_Core::instance();
+        if ($language === $core->get_default_language()) {
+            return $label;
+        }
+        if ($language === $core->get_current_language() || !$core->switch_language($language)) {
+            return $translated;
+        }
+        try {
+            return langforge_translate_dynamic($label, 'woocommerce-attributes');
+        } finally {
+            $core->restore_language();
+        }
+    }
+
+    /** The language of the product whose variation WooCommerce is making a text of (summary, title) right now, else null. */
+    private function variation_text_language() {
+        if (!class_exists('LANGFORGE_Taxonomy_Translation')) {
+            return null;
+        }
+        $taxonomy = LANGFORGE_Taxonomy_Translation::instance();
+        return is_callable([$taxonomy, 'variation_text_language']) ? $taxonomy->variation_text_language() : null;
     }
 
     /**
