@@ -12,7 +12,7 @@
  * plus a fixed list of known legacy lf_* option names by EXACT match. The
  * bare `lf_` prefix is never wildcard-swept: it is too short and could match
  * unrelated options owned by other plugins.
- * - delete postmeta keys (_langforge_*) and the dynamic _langforge_caption_* set.
+ * - delete postmeta keys (_langforge_*) and the dynamic _langforge_caption_* and _langforge_alt_* sets.
  * - delete user_meta keys with the langforge_ / _langforge_ prefix (+ the one
  * known legacy lf_ key by exact match).
  *
@@ -202,7 +202,7 @@ foreach ($langforge_transient_rows as $langforge_option_name) { // phpcs:ignore 
 // single wildcard sweep cleans them ALL — the static keys (_langforge_language,
 // _langforge_translation_group, _langforge_needs_update, _langforge_qa_result,
 // _langforge_media_translations, _langforge_menu_item_language, …), the dynamic
-// _langforge_caption_<lang> set, and the importer markers
+// _langforge_caption_<lang> and _langforge_alt_<lang> (the alt text of a language of an attachment) sets, and the importer markers
 // (_langforge_migrated_from_translatepress[_language]).
 // Legacy `_lf_` keys are renamed to `_langforge_` by the prefix migration, so
 // they are covered too. The prefix is long enough that this can never match a

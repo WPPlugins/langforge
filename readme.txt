@@ -5,7 +5,7 @@ Tags: multilingual, translation, language switcher, hreflang, woocommerce
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.10
+Stable tag: 1.2.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,12 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 6. Migration — Lang Forge detects an existing WPML, Polylang or TranslatePress install and imports it without touching the original data.
 
 == Changelog ==
+
+= 1.2.11 =
+* Alt text and caption of a picture can be translated. The Media Translations box on the full Edit Media screen of a picture (pictures only, not PDF or video files) now saves what you type for each language; before, the fields were shown and nothing was kept. A page in that language shows them: pictures in posts and pages, the WooCommerce product gallery in a classic theme (main picture, thumbnails, lightbox, the picture of a chosen variation) and the Product Gallery block of a block theme (alt text of the main picture, thumbnails and lightbox). A language left empty shows the text of the main language. The alt text and the caption of the media library and of the original language stay as they are.
+* Fixed: the text WooCommerce saves with a variation (for example "Color: Red" or "Color: Rojo") could take the attribute value in the wrong language when a plugin or the theme works on a copy of the value while it is read. It keeps the language of the product now.
+* Fixed: on a site where a language has its own subdomain or its own domain, the summary of a translated variation showed the original name ("Red", or "Crimson" after you renamed the value) instead of "Rojo" when you saved the variation or renamed an attribute value in the admin of that language. It stays in the language of the variation.
+* Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before.
 
 = 1.2.10 =
 * Strings that differ only in letter case or accent ("Size" and "size", "Resume" and "Résumé") are now separate strings on the String Translation screen, each with its own translation on the translated page. Before, the second one was never listed and the page showed the translation of the first. The first admin page you open after the update changes the strings table; your strings and translations are kept. On a store with more than 500,000 strings run `wp langforge strings-key --yes` (see the FAQ).
@@ -347,6 +353,9 @@ A glossary locks specific terms to a fixed translation — brand names, product 
 
 == Upgrade Notice ==
 
+
+= 1.2.11 =
+Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before. The alt text and the caption of a picture are saved per language and shown on pages in that language, and the text of a translated variation keeps its language.
 
 = 1.2.10 =
 Needs Lang Forge Pro 1.1.4 or newer if you run the add-on, as before. Strings that differ only in case or accent get their own translations, and "Find WooCommerce strings" goes on after a break. The first admin page after the update changes the strings table.

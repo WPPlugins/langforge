@@ -29,9 +29,19 @@ class LANGFORGE_Taxonomy_Translation {
     private $naming_language = null;
 
     /**
- * @var array<int,array{0:\WeakReference,1:string}> object id of a term being read => [the term, held weakly; its name before any
- * filter renamed it] (see keep_stored_term_name). A filter between the two hooks may fail, and then nothing runs after it:
- * the entry must neither keep the term alive nor be taken for the entry of another term that is given its object id.
+ * @var bool The attributes of a variation were read and no term read has found since that no text is being made. WooCommerce
+ * makes every text it stores for a variation (a save, a load, the summary made again) from the attributes it reads first, and
+ * has no hook around any of them that a variation has of its own (variation_text_may_be_in_the_making).
+ */
+    private $variation_attributes_read = false;
+
+    /**
+ * @var array<string,array<int,array{0:\WeakReference,1:string}>> "taxonomy:term_id" of a term being read => its reads that are
+ * not over, the latest last: [the term, held weakly; its name before any filter renamed it] (see keep_stored_term_name). The two
+ * hooks stand around the other filters of get_term, and one of them may hand over a copy of the term (a clone), so the term is
+ * known by what it is, not by which object it is. A filter between the two hooks may fail, and then nothing runs after it: the
+ * entry must not keep the term alive. WordPress holds the term it made until the filters are done, so a term that is gone
+ * belongs to a read that is over (forget_names_of_gone_terms).
  */
     private $names_before_renaming = [];
 
@@ -55,6 +65,20 @@ class LANGFORGE_Taxonomy_Translation {
     private function init_stored_names_hooks() {
         add_filter('get_term', [$this, 'note_term_name'], PHP_INT_MIN, 2);
         add_filter('get_term', [$this, 'keep_stored_term_name'], PHP_INT_MAX, 2);
+        // Where WooCommerce can be making that text (a save, a load, the summary made again): every path reads the attributes of the
+        // variation first, and that is told here. A variation has no action of its own around a save (it does those of a product).
+        add_filter('woocommerce_product_variation_get_attributes', [$this, 'note_variation_attributes_read'], PHP_INT_MIN);
+    }
+
+    /**
+ * woocommerce_product_variation_get_attributes: the attributes of a variation were read (WC_Data::get_prop, the 'view' context).
+ *
+ * @param mixed $attributes The attributes, handed back as they came.
+ * @return mixed
+ */
+    public function note_variation_attributes_read($attributes = null) {
+        $this->variation_attributes_read = true;
+        return $attributes;
     }
 
     private function init_hooks() {
@@ -831,12 +855,27 @@ class LANGFORGE_Taxonomy_Translation {
             && $this->is_attribute_taxonomy(isset($term->taxonomy) ? $term->taxonomy : $taxonomy)) {
             $core = LANGFORGE_Core::instance();
             $current = $core->get_current_language();
-            if (($current && $current !== $core->get_default_language()) || $this->variation_text_may_be_made_here()) {
+            $key = $this->term_read_key($term, $taxonomy);
+            if ($key !== null && (($current && $current !== $core->get_default_language()) || $this->variation_text_may_be_made_here())) {
                 $this->forget_names_of_gone_terms();
-                $this->names_before_renaming[spl_object_id($term)] = [\WeakReference::create($term), $term->name];
+                $this->names_before_renaming[$key][] = [\WeakReference::create($term), $term->name];
             }
         }
         return $term;
+    }
+
+    /**
+ * Which term a read is of: its taxonomy and id, the same for the term and for a copy of it.
+ *
+ * @param object $term The term.
+ * @param string $taxonomy The taxonomy get_term was given.
+ * @return string|null Null for an object that has no id.
+ */
+    private function term_read_key($term, $taxonomy = '') {
+        if (!isset($term->term_id) || !is_numeric($term->term_id)) {
+            return null;
+        }
+        return (string) (isset($term->taxonomy) ? $term->taxonomy : $taxonomy) . ':' . (int) $term->term_id;
     }
 
     /**
@@ -845,9 +884,16 @@ class LANGFORGE_Taxonomy_Translation {
  * a failure leaves its entry until the next read of an attribute and not a moment longer.
  */
     private function forget_names_of_gone_terms() {
-        foreach ($this->names_before_renaming as $id => $entry) {
-            if ($entry[0]->get() === null) {
-                unset($this->names_before_renaming[$id]);
+        foreach ($this->names_before_renaming as $key => $entries) {
+            foreach ($entries as $i => $entry) {
+                if ($entry[0]->get() === null) {
+                    unset($entries[$i]);
+                }
+            }
+            if ($entries) {
+                $this->names_before_renaming[$key] = array_values($entries);
+            } else {
+                unset($this->names_before_renaming[$key]);
             }
         }
     }
@@ -882,8 +928,9 @@ class LANGFORGE_Taxonomy_Translation {
  * - a variation of a product in the default language: the name the term was stored with is put back where a filter
  * changed it;
  * - a variation of a product in another language: the name of the linked term in that language, as the title of the
- * variation is made (name_variation_in_its_language), unless the request speaks that language itself, in which
- * case the filters have done it.
+ * variation is made (name_variation_in_its_language), unless the request speaks that language itself and a filter
+ * renamed the term, in which case the filters have done it (the admin on the host of that language reads the names
+ * as stored, and the term is named here).
  *
  * @param mixed $term The term.
  * @param string $taxonomy Its taxonomy.
@@ -893,16 +940,15 @@ class LANGFORGE_Taxonomy_Translation {
         if (!is_object($term)) {
             return $term;
         }
-        $key = spl_object_id($term);
-        if (!isset($this->names_before_renaming[$key])) {
+        $key = $this->term_read_key($term, $taxonomy);
+        if ($key === null || empty($this->names_before_renaming[$key])) {
             return $term;
         }
-        $entry = $this->names_before_renaming[$key];
-        unset($this->names_before_renaming[$key]);
-        if ($entry[0]->get() !== $term) {
-            // The entry of a term that was never finished (a filter failed after it was noted) and is gone; this is another
-            // term, that was given its object id.
-            return $term;
+        // The read that is not over, of this term or of the copy of it a filter handed over: the latest one (a read of the same term
+        // may come inside it).
+        $entry = array_pop($this->names_before_renaming[$key]);
+        if (!$this->names_before_renaming[$key]) {
+            unset($this->names_before_renaming[$key]);
         }
         $stored = $entry[1];
         // A page that nobody renamed a term on is a page: only a request that can write, or a name a filter changed, is
@@ -921,9 +967,11 @@ class LANGFORGE_Taxonomy_Translation {
             }
             return $term;
         }
-        // The title of a variation names the terms itself (naming_language), and the request that speaks the language of the
-        // product has had them named by the filters.
-        if ($this->naming_language !== null || $language === $core->get_current_language()) {
+        // The title of a variation names the terms itself (naming_language). The request that speaks the language of the product has
+        // had them named by the filters only where a filter renamed the term: the admin reads the names as stored (see
+        // translate_attribute_term_name), and the host of a language (the subdomain and domain formats: es.<host>/wp-admin) is in
+        // that language while the term is still "Red". Where nobody renamed it, it is named here, as the title of the variation is.
+        if ($this->naming_language !== null || ($language === $core->get_current_language() && $term->name !== $stored)) {
             return $term;
         }
         $term->name = $stored;
@@ -937,16 +985,6 @@ class LANGFORGE_Taxonomy_Translation {
     }
 
     /**
- * Is WooCommerce making the text it stores for a variation of a product in the default language right now?
- *
- * @return bool
- */
-    public function is_variation_text_in_the_making() {
-        $language = $this->variation_text_language();
-        return $language !== null && $language === LANGFORGE_Core::instance()->get_default_language();
-    }
-
-    /**
  * The language of the product a variation belongs to, while WooCommerce makes the text it stores for that variation.
  *
  * That is: inside generate_attribute_summary (the post_excerpt of the variation: when it is created, saved, or its
@@ -955,30 +993,71 @@ class LANGFORGE_Taxonomy_Translation {
  * could be part of such a text (see note_term_name, keep_stored_term_name) and not deeper than a few dozen frames
  * (the data store is a handful of frames above the term filter, the rest is room for hooks and wrappers).
  *
+ * The stack is not cheap (a few dozen frames, with their objects, for every name of every value the admin lists), so it is
+ * taken only where the data store can be in it (variation_text_may_be_in_the_making).
+ *
  * @return string|null The language code (the default language for a product with no language), null when no such text
  * is being made.
  */
     public function variation_text_language() {
-        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- only the names of the callers and the variation they were given are read, to see whether the data store of the variations is making its text; nothing is logged or printed.
-        $frames = debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 60);
-        foreach ($frames as $frame) {
+        if (!$this->variation_text_may_be_in_the_making()) {
+            return null;
+        }
+        $language = null;
+        foreach ($this->read_call_stack() as $frame) {
             if (!isset($frame['class'], $frame['function'])
                 || !in_array($frame['function'], ['generate_attribute_summary', 'generate_product_title'], true)
                 || !is_a($frame['class'], 'WC_Product_Variation_Data_Store_CPT', true)) {
                 continue;
             }
             $product = isset($frame['args'][0]) ? $frame['args'][0] : null;
-            if (!is_object($product) || !method_exists($product, 'get_parent_id')) {
-                return null;
+            if (is_object($product) && method_exists($product, 'get_parent_id')) {
+                $core = LANGFORGE_Core::instance();
+                $parent = (int) $product->get_parent_id();
+                $found = ($parent > 0 && class_exists('LANGFORGE_Post_Translation'))
+                    ? LANGFORGE_Post_Translation::instance()->get_post_language($parent)
+                    : $core->get_default_language();
+                $language = $found ? (string) $found : $core->get_default_language();
             }
-            $core = LANGFORGE_Core::instance();
-            $parent = (int) $product->get_parent_id();
-            $language = ($parent > 0 && class_exists('LANGFORGE_Post_Translation'))
-                ? LANGFORGE_Post_Translation::instance()->get_post_language($parent)
-                : $core->get_default_language();
-            return $language ? (string) $language : $core->get_default_language();
+            break;
         }
-        return null;
+        if ($language === null) {
+            // Nothing is being made: the terms read from here on are not read for a variation, until the next variation is read.
+            $this->variation_attributes_read = false;
+        }
+        return $language;
+    }
+
+    /**
+ * Can WooCommerce (WooCommerce 11.2.1: WC_Product_Variation_Data_Store_CPT) be making the text it stores for a variation now?
+ *
+ * Where it makes it (generate_product_title, generate_attribute_summary): create and update (WC_Product::save: the
+ * admin, REST, WP-CLI, an order), read (the title, each time a variation is loaded), get_attribute_summary (WC_Post_Data
+ * makes the summaries again after a term or an attribute changed). No action of WooCommerce stands around them that a
+ * variation has of its own: WC_Product_Variation keeps the object type of a product, so a save does woocommerce_before_product_object_save
+ * and woocommerce_after_product_object_save, and the actions named for a variation are never done. What all of the paths do first
+ * is read the attributes of the variation (get_attributes, WC_Data::get_prop: the filter
+ * woocommerce_product_variation_get_attributes), before the first term: that is told by $variation_attributes_read. (The title
+ * made by read ends in name_variation_in_its_language, which reads the values again from inside generate_product_title:
+ * naming_language.)
+ * The signal goes when a term read finds no text being made (variation_text_language), and a save that failed leaves it on:
+ * the stack is taken once more, never less.
+ *
+ * @return bool
+ */
+    private function variation_text_may_be_in_the_making() {
+        return $this->variation_attributes_read || $this->naming_language !== null;
+    }
+
+    /**
+ * The call stack, as far as the data store of the variations can be in it: the names of the callers and the variation they
+ * were given. A method of its own, so that a test can count how often it is taken.
+ *
+ * @return array<int,array<string,mixed>>
+ */
+    protected function read_call_stack() {
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- only the names of the callers and the variation they were given are read, to see whether the data store of the variations is making its text; nothing is logged or printed.
+        return debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 61); // the 61st is this method: 60 frames of the caller's own.
     }
 
     /**

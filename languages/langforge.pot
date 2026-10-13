@@ -2,9 +2,9 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.2.10\n"
+"Project-Id-Version: Lang Forge – Multilingual, Translation & hreflang SEO 1.2.11\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/langforge\n"
-"POT-Creation-Date: 2026-10-13T02:21:00+00:00\n"
+"POT-Creation-Date: 2026-10-13T05:47:39+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -103,9 +103,9 @@ msgstr ""
 
 #: admin/class-admin.php:327
 #: includes/class-admin-tabs.php:40
-#: includes/class-media-sync.php:55
+#: includes/class-media-sync.php:90
 #: includes/class-post-translation.php:609
-#: includes/class-taxonomy-translation.php:202
+#: includes/class-taxonomy-translation.php:226
 #: assets/js/gutenberg-sidebar.js:202
 msgid "Translations"
 msgstr ""
@@ -442,9 +442,9 @@ msgstr ""
 #: admin/class-admin.php:2651
 #: includes/class-post-translation.php:518
 #: includes/class-post-translation.php:958
-#: includes/class-taxonomy-translation.php:168
-#: includes/class-taxonomy-translation.php:190
-#: includes/class-taxonomy-translation.php:503
+#: includes/class-taxonomy-translation.php:192
+#: includes/class-taxonomy-translation.php:214
+#: includes/class-taxonomy-translation.php:527
 #: assets/js/gutenberg-sidebar.js:196
 msgid "Language"
 msgstr ""
@@ -1636,35 +1636,45 @@ msgstr ""
 msgid "Title:"
 msgstr ""
 
-#: includes/class-media-sync.php:57
-msgid "Media files are shared across all languages. Only metadata (alt text, caption, description) can be translated."
+#: includes/class-media-sync.php:92
+msgid "Media files are shared across all languages. You can translate the alt text and the caption in the Media Translations box on the full Edit Media screen; a language left empty shows the text of the main language."
 msgstr ""
 
-#: includes/class-media-sync.php:76
+#: includes/class-media-sync.php:170
 msgid "Media Translations"
 msgstr ""
 
-#: includes/class-media-sync.php:92
+#. translators: %s: name of the main language of the site
+#: includes/class-media-sync.php:198
+#, php-format
+msgid "%s is the main language: its alt text and caption are the Alternative Text and Caption fields of this screen."
+msgstr ""
+
+#: includes/class-media-sync.php:202
+msgid "Add another language in the Lang Forge settings to translate the alt text and the caption of this file."
+msgstr ""
+
+#: includes/class-media-sync.php:204
 msgid "Alt Text Translations:"
 msgstr ""
 
-#: includes/class-media-sync.php:93
+#: includes/class-media-sync.php:205
 msgid "Alt text per language"
 msgstr ""
 
-#: includes/class-media-sync.php:93
+#: includes/class-media-sync.php:205
 msgid "Per-language alt text for this image; falls back to the default when empty."
 msgstr ""
 
-#: includes/class-media-sync.php:108
+#: includes/class-media-sync.php:216
 msgid "Caption Translations:"
 msgstr ""
 
-#: includes/class-media-sync.php:109
+#: includes/class-media-sync.php:217
 msgid "Caption per language"
 msgstr ""
 
-#: includes/class-media-sync.php:109
+#: includes/class-media-sync.php:217
 msgid "Per-language caption for this attachment; used when rendered in that language."
 msgstr ""
 
@@ -1952,38 +1962,38 @@ msgstr ""
 msgid "Translation unlinked"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:142
+#: includes/class-taxonomy-translation.php:166
 msgid "The Language and Translations fields show on the values of an attribute that has Enable archives? ticked. To get them, tick Enable archives? in the settings of this attribute (Products > Attributes); that also gives the attribute public archive pages on the front end."
 msgstr ""
 
 #. translators: %s: the word taxonomy in a code tag (the domain of the string).
-#: includes/class-taxonomy-translation.php:149
+#: includes/class-taxonomy-translation.php:173
 #, php-format
 msgid "Without archives, the values are translated as strings: each value you save is listed in Lang Forge > Translations > String Translation under the domain %s, and the \"Find WooCommerce strings\" button on that screen lists the values saved before. A value without a translation stays as the original has it."
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:176
+#: includes/class-taxonomy-translation.php:200
 msgid "Select the language for this term."
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:223
+#: includes/class-taxonomy-translation.php:247
 msgid "Term ID to link"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:225
+#: includes/class-taxonomy-translation.php:249
 msgid "Enter term ID"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:991
-#: includes/class-taxonomy-translation.php:1012
+#: includes/class-taxonomy-translation.php:1070
+#: includes/class-taxonomy-translation.php:1091
 msgid "Permission denied"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:1002
+#: includes/class-taxonomy-translation.php:1081
 msgid "Term translation linked"
 msgstr ""
 
-#: includes/class-taxonomy-translation.php:1036
+#: includes/class-taxonomy-translation.php:1115
 msgid "Term translation unlinked"
 msgstr ""
 
