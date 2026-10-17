@@ -75,7 +75,9 @@ class Forge_Email_Template {
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="x-apple-disable-message-reformatting">
-  <style>
+  '
+        // wporg-advisory-ok: the head of an HTML email, not of a page: mail clients read the style from the message itself, there is no page to enqueue it into
+        . '<style>
     @media only screen and (max-width: 620px) {
       .forge-container { width: 100% !important; }
       .forge-px { padding-left: 20px !important; padding-right: 20px !important; }

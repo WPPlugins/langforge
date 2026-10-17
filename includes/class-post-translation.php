@@ -2662,6 +2662,8 @@ CSS
             'error'      => 'credits_exhausted',
             'remaining'  => $err_data['remaining'] ?? 0,
             'reset_date' => $err_data['reset_date'] ?? '',
+            // Where credits are bought (LANGFORGE_Forge_API: the server's avakode.com page, else the credits page).
+            'link'       => $err_data['link'] ?? '',
         ]);
     }
 

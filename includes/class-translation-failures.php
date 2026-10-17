@@ -73,6 +73,9 @@ class LANGFORGE_Translation_Failures {
     const CODE_TEMPORARY  = 'temporary_error';
     const CODE_PARTIAL    = 'partial_answer';
 
+    /** The one page where Avakode credits are bought (the same address the credits toast of the client falls back to). */
+    const BUY_CREDITS_URL = 'https://avakode.com/dashboard/credits/';
+
     /** The error code of the translation client that says a shortcode was lost (LANGFORGE_Forge_API::SHORTCODES_LOST). */
     const SHORTCODES_ERROR = 'langforge_ai_shortcodes_lost';
 
@@ -130,7 +133,7 @@ class LANGFORGE_Translation_Failures {
  * The shortage comes as the error code, as the HTTP status 402 of the translation service,
  * or - on the parallel path of the Pro add-on, which hands over only the words of the answer -
  * as a message that says the credits are exhausted ("credits_exhausted", "Trial credits
- * exhausted", "Monthly AI credits exhausted"). A daily limit is not that: it passes on its own.
+ * exhausted", and since 16.10.2026 "Your Avakode account has no credits left."). A daily limit is not that: it passes on its own.
  *
  * The refusal of a translation in which the AI lost or changed a shortcode is its own code too: it is
  * recognised by the error code of the client (or by its own code), and by nothing in its words.
@@ -154,7 +157,7 @@ class LANGFORGE_Translation_Failures {
                 return self::CODE_CREDITS;
             }
             $message = method_exists($error, 'get_error_message') ? (string) $error->get_error_message() : '';
-            if (preg_match('/credits[\s_]+exhausted/i', $message)) {
+            if (preg_match('/credits[\s_]+exhausted|no credits left/i', $message)) {
                 return self::CODE_CREDITS;
             }
             if ((string) $error->get_error_code() === self::SHORTCODES_ERROR) {
@@ -663,8 +666,8 @@ class LANGFORGE_Translation_Failures {
         echo '<div class="langforge-translate-failures__actions">';
         // The page of the link is for those who manage the site; an editor is told, and not sent to a page she cannot open.
         if ($credits && current_user_can('manage_options')) {
-            // Where the credits are topped up: the Lang Forge screens carry the credits chip in their header.
-            echo '<a class="button button-primary" href="' . esc_url(admin_url('admin.php?page=langforge-status')) . '">' . esc_html__('Top up credits', 'langforge') . '</a> ';
+            // Where credits are bought: the one page, not a Lang Forge screen from which the way is one step longer.
+            echo '<a class="button button-primary" href="' . esc_url(self::BUY_CREDITS_URL) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Buy credits', 'langforge') . '</a> ';
         }
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="langforge-translate-failures__dismiss">';
         echo '<input type="hidden" name="action" value="' . esc_attr(self::DISMISS_ACTION) . '" />';
@@ -809,7 +812,8 @@ class LANGFORGE_Translation_Failures {
         echo '<p><strong>' . esc_html__('This page was created, but the AI did not translate it.', 'langforge') . '</strong> '
             . esc_html($why) . '</p>';
         if ($reason === self::CODE_CREDITS && current_user_can('manage_options')) {
-            echo '<p><a class="button button-primary" href="' . esc_url(admin_url('admin.php?page=langforge-status')) . '">' . esc_html__('Top up credits', 'langforge') . '</a></p>';
+            // The toast of "Create + AI translate" has already left for this screen: the button goes to where credits are bought, not to a screen from which the way is one step longer.
+            echo '<p><a class="button button-primary" href="' . esc_url(self::BUY_CREDITS_URL) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Buy credits', 'langforge') . '</a></p>';
         }
         echo '</div>';
     }

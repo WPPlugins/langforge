@@ -72,10 +72,24 @@
  * Show credits exhausted message
  */
         showCreditsExhausted: function(data) {
+            // Credits are one pool of the account that does not refill by itself: a date comes only for a
+            // grandfathered quota, and the way on is the page where credits are bought (data.link, https only).
+            var s = langforgeAdmin.strings || {};
             var resetDate = data.reset_date ? new Date(data.reset_date).toLocaleDateString() : '';
-            var msg = (langforgeAdmin.strings && langforgeAdmin.strings.creditsExhausted) || 'Monthly AI credits exhausted.';
-            if (resetDate) msg += ' ' + ((langforgeAdmin.strings && langforgeAdmin.strings.resetsOn) || 'Resets on') + ' ' + resetDate + '.';
-            this.toast(msg, 'error');
+            var msg = s.creditsExhausted || 'Your Avakode account has no credits left.';
+            if (resetDate) msg += ' ' + (s.resetsOn || 'Resets on') + ' ' + resetDate + '.';
+            var link = (typeof data.link === 'string' && /^https:\/\//i.test(data.link)) ? data.link : '';
+            if (!link) {
+                this.toast(msg, 'error');
+                return;
+            }
+            var $toast = $('<div class="avl-toast avl-toast--error"></div>').text(msg + ' ');
+            $('<a target="_blank" rel="noopener noreferrer"></a>').attr('href', link).text(s.buyCredits || 'Buy credits').appendTo($toast);
+            $('body').append($toast);
+            // Longer than a plain toast: it carries a link to follow.
+            setTimeout(function() {
+                $toast.fadeOut(300, function() { $toast.remove(); });
+            }, 8000);
         },
 
         /**
