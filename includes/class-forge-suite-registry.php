@@ -1,11 +1,23 @@
 <?php
+/**
+ * Forge Suite registry — GENERATED, do not edit by hand.
+ * Source: forge-meta products/registry.json (updated 2026-10-05),
+ * generator: forge-meta scripts/gen-plugin-suite-registry.py.
+ * Shared Free-side file (forge-check-shared) — identical in all 8 plugins.
+ *
+ * The 12 tools of the Forge Suite line-up, in the order of the wall on avakode.com:
+ * name, main plugin file, core class, admin page, wordpress.org slug. What the shared
+ * queue, uninstall.php and the Forge Suite dashboard ask of the line-up (which tools
+ * there are, which are on this site, is another one still here).
+ *
+ * The make-up of the set and nothing more: whatever the dashboard shows beyond it
+ * is the dashboard's own.
+ */
 if (!defined('ABSPATH')) exit;
 
 if (!class_exists('Forge_Suite_Registry')) {
 class Forge_Suite_Registry {
     const UPDATED = '2026-10-05';
-    const HUB_URL = 'https://avakode.com';
-    const LADDER = [2 => 15, 3 => 25, 4 => 35];
 
     /** slug => tool. Order = the wall order on avakode.com. */
     const TOOLS = [
@@ -23,11 +35,6 @@ class Forge_Suite_Registry {
             'wporg'      => true,
             'wporg_slug' => 'langforge',
             'draft'      => false,
-            'plans'      => [
-                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 54],
-                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 114],
-                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 174],
-            ],
         ],
         'rankforge' => [
             'name'       => 'Rank Forge',
@@ -43,17 +50,12 @@ class Forge_Suite_Registry {
             'wporg'      => true,
             'wporg_slug' => 'rank-forge',
             'draft'      => false,
-            'plans'      => [
-                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 44],
-                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 84],
-                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 184],
-            ],
         ],
         'formforge' => [
-            'name'       => 'Form Forge',
+            'name'       => 'Fillin Forge',
             'tagline'    => 'AI forms, flows & submissions',
             'accent'     => '#3B82F6',
-            'site'       => 'https://formforgewp.com',
+            'site'       => 'https://fillinforge.com',
             'family'     => 'forge-wp',
             'status'     => 'live',
             'file'       => 'formforge/formforge.php',
@@ -63,11 +65,6 @@ class Forge_Suite_Registry {
             'wporg'      => false,
             'wporg_slug' => '',
             'draft'      => false,
-            'plans'      => [
-                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 54],
-                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 154],
-                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 224],
-            ],
         ],
         'fieldforge' => [
             'name'       => 'Field Forge',
@@ -83,11 +80,6 @@ class Forge_Suite_Registry {
             'wporg'      => true,
             'wporg_slug' => 'fieldforge',
             'draft'      => false,
-            'plans'      => [
-                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 40],
-                ['key' => 'professional', 'label' => 'Professional · 10 sites', 'price' => 104],
-                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 174],
-            ],
         ],
         'guardforge' => [
             'name'       => 'Guard Forge',
@@ -103,11 +95,6 @@ class Forge_Suite_Registry {
             'wporg'      => true,
             'wporg_slug' => 'guardforge',
             'draft'      => false,
-            'plans'      => [
-                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 59],
-                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 129],
-                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 219],
-            ],
         ],
         'velocityforge' => [
             'name'       => 'Velocity Forge',
@@ -123,11 +110,6 @@ class Forge_Suite_Registry {
             'wporg'      => true,
             'wporg_slug' => 'velocityforge',
             'draft'      => false,
-            'plans'      => [
-                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 49],
-                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 109],
-                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 189],
-            ],
         ],
         'draftforge' => [
             'name'       => 'Draft Forge',
@@ -143,11 +125,6 @@ class Forge_Suite_Registry {
             'wporg'      => false,
             'wporg_slug' => '',
             'draft'      => false,
-            'plans'      => [
-                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 39],
-                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 89],
-                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 159],
-            ],
         ],
         'flowforge' => [
             'name'       => 'Cascade Forge',
@@ -163,11 +140,6 @@ class Forge_Suite_Registry {
             'wporg'      => true,
             'wporg_slug' => 'cascadeforge',
             'draft'      => false,
-            'plans'      => [
-                ['key' => 'personal', 'label' => 'Personal · 1 site', 'price' => 49],
-                ['key' => 'professional', 'label' => 'Professional · 5 sites', 'price' => 119],
-                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 199],
-            ],
         ],
         'clearwayforge' => [
             'name'       => 'Clearway Forge',
@@ -179,15 +151,10 @@ class Forge_Suite_Registry {
             'file'       => 'clearwayforge/clearwayforge.php',
             'wporg_file' => '',
             'core_class' => '',
-            'admin_page' => 'ai-channel',
+            'admin_page' => 'cwforge',
             'wporg'      => true,
             'wporg_slug' => 'clearwayforge',
             'draft'      => false,
-            'plans'      => [
-                ['key' => 'pro', 'label' => 'Pro · 1 store', 'price' => 79],
-                ['key' => 'growth', 'label' => 'Growth · 3 stores', 'price' => 149],
-                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 229],
-            ],
         ],
         'profitforge' => [
             'name'       => 'Profit Forge',
@@ -203,11 +170,6 @@ class Forge_Suite_Registry {
             'wporg'      => true,
             'wporg_slug' => 'profitforge',
             'draft'      => false,
-            'plans'      => [
-                ['key' => 'pro', 'label' => 'Pro · 1 store', 'price' => 69],
-                ['key' => 'growth', 'label' => 'Growth · 3 stores', 'price' => 129],
-                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 199],
-            ],
         ],
         'inclusiveforge' => [
             'name'       => 'Inclusive Forge',
@@ -223,11 +185,6 @@ class Forge_Suite_Registry {
             'wporg'      => true,
             'wporg_slug' => 'inclusiveforge',
             'draft'      => false,
-            'plans'      => [
-                ['key' => 'companion', 'label' => 'Companion · 1 store', 'price' => 149],
-                ['key' => 'growth', 'label' => 'Growth · 3 stores', 'price' => 299],
-                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 499],
-            ],
         ],
         'renewforge' => [
             'name'       => 'Renew Forge',
@@ -243,13 +200,19 @@ class Forge_Suite_Registry {
             'wporg'      => true,
             'wporg_slug' => 'renewforge',
             'draft'      => false,
-            'plans'      => [
-                ['key' => 'store', 'label' => 'Store · 1 store', 'price' => 129],
-                ['key' => 'store-sms', 'label' => 'Store + SMS · 1 store', 'price' => 189],
-                ['key' => 'agency', 'label' => 'Agency · unlimited', 'price' => 499],
-            ],
         ],
     ];
+
+    /**
+ * @deprecated Compatibility with released dashboards only; nothing in this
+ * generation reads it. A dashboard released before 23.10.2026
+ * iterates this constant in its bundle banner, and whichever
+ * plugin loads this class first declares it for every plugin on
+ * the site, so an older plugin's dashboard can find itself asking
+ * this copy. Empty on purpose: the steps of the discount are the
+ * dashboard's own and ship with it.
+ */
+    const LADDER = [];
 
     public static function tools() {
         return array_map([__CLASS__, 'installed_file'], self::TOOLS);
@@ -315,64 +278,17 @@ class Forge_Suite_Registry {
         return $n;
     }
 
-    /** Tools with no plugin on this site — what the builder can still sell here. */
+    /**
+ * Tools with no plugin on this site — what the builder can still sell here.
+ * A copy of this class with no builder beside it (the wordpress.org package)
+ * sells nothing, so it names nobody: the bundle banner of a dashboard released
+ * before 23.10.2026 asks this list first and prints nothing on an empty one.
+ */
     public static function missing_slugs() {
+        if (!self::builder_beside()) return [];
         return array_values(array_filter(self::slugs(), function ($slug) {
             return !self::is_installed($slug);
         }));
-    }
-
-    /** Set-discount percent for N tools in one checkout (0 for a single tool). */
-    public static function ladder_percent($count) {
-        $count = (int) $count;
-        $pct = 0;
-        foreach (self::LADDER as $n => $p) {
-            if ($count >= $n) $pct = $p;
-        }
-        return $count >= 2 ? $pct : 0;
-    }
-
-    public static function ladder_max_percent() {
-        return self::LADDER ? max(self::LADDER) : 0;
-    }
-
-    /** The hub base URL; FORGE_AVAKODE_URL (wp-config) overrides for staging/dev. */
-    public static function hub_url($path = '') {
-        $base = defined('FORGE_AVAKODE_URL') && FORGE_AVAKODE_URL ? rtrim((string) FORGE_AVAKODE_URL, '/') : self::HUB_URL;
-        return $base . ($path !== '' ? '/' . ltrim($path, '/') : '');
-    }
-
-    /** Cheapest plan of a tool — the builder preselection for "add this tool". */
-    public static function starter_plan($slug) {
-        $tool = self::tool($slug);
-        if (!$tool || empty($tool['plans'])) return null;
-        $plans = $tool['plans'];
-        usort($plans, function ($a, $b) { return $a['price'] <=> $b['price']; });
-        return $plans[0]['key'];
-    }
-
-    /**
- * Checkout link on the hub. $set = [slug => plan]; an empty set opens the
- * builder wall itself. Same ?set= grammar the wall's JS produces.
- */
-    public static function builder_url(array $set = []) {
-        $pairs = [];
-        foreach ($set as $slug => $plan) {
-            if (!isset(self::TOOLS[$slug]) || $plan === null || $plan === '') continue;
-            $pairs[] = $slug . ':' . $plan;
-        }
-        if (!$pairs) return self::hub_url('/#builder');
-        return self::hub_url('/pricing/?set=' . implode(',', $pairs));
-    }
-
-    /** Builder link preselecting every tool missing on this site at its starter plan. */
-    public static function builder_url_for_missing() {
-        $set = [];
-        foreach (self::missing_slugs() as $slug) {
-            $plan = self::starter_plan($slug);
-            if ($plan) $set[$slug] = $plan;
-        }
-        return self::builder_url($set);
     }
 
     /**
@@ -437,6 +353,74 @@ class Forge_Suite_Registry {
         }
         // A registry that names nobody else is no registry: nothing to count.
         return $others > 0 ? false : null;
+    }
+
+    // ── What released dashboards still ask (BUG-SUITE-MIX-01) ─────────────────
+
+    // Dashboards released before 23.10.2026 put four questions to this class that
+    // moved to the dashboard's own class. The plugins of a site are updated one at
+    // a time and each shared class belongs to whichever plugin loaded it first, so
+    // an older dashboard can run against this copy. Each shim below answers from the
+    // dashboard's class where there is one on the site (or its file lies beside this
+    // one); without it the answer is neutral and carries no number and no address to buy at.
+
+    /**
+ * The dashboard's own class, loaded from beside this file when it is there.
+ *
+ * @return bool Whether there is a builder on this site to ask.
+ */
+    private static function builder_beside() {
+        $file = __DIR__ . '/class-forge-dashboard-prices.php';
+        if (!class_exists('Forge_Suite_Prices', false) && is_file($file)) {
+            require_once $file;
+        }
+        return class_exists('Forge_Suite_Prices', false);
+    }
+
+    /**
+ * @deprecated Compatibility with released dashboards (their cards ask it for the
+ * plan to preselect); nothing in this generation calls it.
+ * @param string $slug Tool slug.
+ * @return string|null The plan key; null without a builder.
+ */
+    public static function starter_plan($slug) {
+        return self::builder_beside() && class_exists('Forge_Suite_Prices', false) ? Forge_Suite_Prices::starter_plan($slug) : null;
+    }
+
+    /**
+ * @deprecated Compatibility with released dashboards (their cards print it as the
+ * href of the "Get it" button); nothing in this generation calls it.
+ * Without a builder it answers the page of the first tool of $set, which
+ * this class already holds: the button leads somewhere, and no address to
+ * buy at travels in this file. An empty string would print href="".
+ * @param array $set Tool slug => plan key.
+ * @return string A URL, or '' when $set names no tool of the line-up.
+ */
+    public static function builder_url(array $set = []) {
+        if (self::builder_beside() && class_exists('Forge_Suite_Prices', false)) return Forge_Suite_Prices::builder_url($set);
+        foreach ($set as $slug => $plan) {
+            if (isset(self::TOOLS[$slug]) && self::TOOLS[$slug]['site'] !== '') return self::TOOLS[$slug]['site'];
+        }
+        return '';
+    }
+
+    /**
+ * @deprecated Compatibility with released dashboards (their bundle banner); nothing
+ * in this generation calls it. Without a builder missing_slugs is empty
+ * and that banner is not printed, so '' is not shown as a link.
+ * @return string
+ */
+    public static function builder_url_for_missing() {
+        return self::builder_beside() && class_exists('Forge_Suite_Prices', false) ? Forge_Suite_Prices::builder_url_for_missing() : '';
+    }
+
+    /**
+ * @deprecated Compatibility with released dashboards (the headline of their bundle
+ * banner); nothing in this generation calls it.
+ * @return int The top percent of the discount; 0 without a builder.
+ */
+    public static function ladder_max_percent() {
+        return self::builder_beside() && class_exists('Forge_Suite_Prices', false) ? Forge_Suite_Prices::ladder_max_percent() : 0;
     }
 }
 }

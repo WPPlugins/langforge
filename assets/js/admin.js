@@ -74,17 +74,27 @@
         showCreditsExhausted: function(data) {
             // Credits are one pool of the account that does not refill by itself: a date comes only for a
             // grandfathered quota, and the way on is the page where credits are bought (data.link, https only).
+            // A free trial that cannot pay (data.trial) is not told that its account has no credits: it gets the
+            // words the client wrote for it and the server's plan page, under "Choose a plan".
             var s = langforgeAdmin.strings || {};
-            var resetDate = data.reset_date ? new Date(data.reset_date).toLocaleDateString() : '';
-            var msg = s.creditsExhausted || 'Your Avakode account has no credits left.';
-            if (resetDate) msg += ' ' + (s.resetsOn || 'Resets on') + ' ' + resetDate + '.';
+            var msg, label;
+            if (data.trial) {
+                msg = (typeof data.message === 'string' && data.message) ? data.message
+                    : (s.trialCreditsExhausted || 'Your free trial has too few credits left for this action. Connect a licence or choose a plan to keep using AI.');
+                label = s.choosePlan || 'Choose a plan';
+            } else {
+                var resetDate = data.reset_date ? new Date(data.reset_date).toLocaleDateString() : '';
+                msg = s.creditsExhausted || 'Your Avakode account has no credits left.';
+                if (resetDate) msg += ' ' + (s.resetsOn || 'Resets on') + ' ' + resetDate + '.';
+                label = s.buyCredits || 'Buy credits';
+            }
             var link = (typeof data.link === 'string' && /^https:\/\//i.test(data.link)) ? data.link : '';
             if (!link) {
                 this.toast(msg, 'error');
                 return;
             }
             var $toast = $('<div class="avl-toast avl-toast--error"></div>').text(msg + ' ');
-            $('<a target="_blank" rel="noopener noreferrer"></a>').attr('href', link).text(s.buyCredits || 'Buy credits').appendTo($toast);
+            $('<a target="_blank" rel="noopener noreferrer"></a>').attr('href', link).text(label).appendTo($toast);
             $('body').append($toast);
             // Longer than a plain toast: it carries a link to follow.
             setTimeout(function() {

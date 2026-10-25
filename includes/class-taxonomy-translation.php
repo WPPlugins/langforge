@@ -571,6 +571,19 @@ class LANGFORGE_Taxonomy_Translation {
             return $terms;
         }
 
+        // The terms a post holds (the query names the post: wp_get_object_terms, get_the_terms), read by a request
+        // that is not a page: REST, XML-RPC, WP-CLI, cron, a form that posts. Such a request has no language of its
+        // own, so "the current language" is the site's, and the Spanish category of a Spanish post was "not the
+        // current language". Core reads the categories this way to save a post again (wp_update_post with no
+        // post_category), saw none and filed the post under the default category: a REST update of only the title
+        // of a Spanish post moved it to Uncategorized (BUG-LANG-POST-01); an app, an AI agent and wp_update_post
+        // in code lost the categories the same way. A client gets the terms the post holds. Lists of terms (no
+        // object_ids) and the pages of the visitor are filtered as before, and so are the values of a global
+        // attribute, whose own branch below is made for the shopper.
+        if (!empty($args['object_ids']) && !$this->request_is_a_page_view() && !$this->names_an_attribute_taxonomy($taxonomies)) {
+            return $terms;
+        }
+
         $current_lang = LANGFORGE_Core::instance()->get_current_language();
         $default_lang = LANGFORGE_Core::instance()->get_default_language();
 
@@ -624,6 +637,28 @@ class LANGFORGE_Taxonomy_Translation {
     /** Whether a taxonomy is a global attribute of WooCommerce (pa_color, pa_size, ...). */
     private function is_attribute_taxonomy($taxonomy) {
         return is_string($taxonomy) && strpos($taxonomy, 'pa_') === 0;
+    }
+
+    /** Whether the query names a global attribute of WooCommerce (one taxonomy or a list). */
+    private function names_an_attribute_taxonomy($taxonomies) {
+        foreach ((array) $taxonomies as $taxonomy) {
+            if ($this->is_attribute_taxonomy($taxonomy)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+ * Is the request a page the visitor reads (a GET or HEAD of the front end, in the language of its URL)? Anything
+ * that can save (the admin, AJAX, cron, WP-CLI, REST, XML-RPC, a form that posts) is not: it has no language of
+ * its own. The same line variation_text_may_be_made_here draws.
+ */
+    private function request_is_a_page_view() {
+        if (defined('XMLRPC_REQUEST') && XMLRPC_REQUEST) {
+            return false;
+        }
+        return !$this->variation_text_may_be_made_here();
     }
 
     /**

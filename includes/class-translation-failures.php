@@ -133,7 +133,9 @@ class LANGFORGE_Translation_Failures {
  * The shortage comes as the error code, as the HTTP status 402 of the translation service,
  * or - on the parallel path of the Pro add-on, which hands over only the words of the answer -
  * as a message that says the credits are exhausted ("credits_exhausted", "Trial credits
- * exhausted", and since 16.10.2026 "Your Avakode account has no credits left."). A daily limit is not that: it passes on its own.
+ * exhausted", and since 16.10.2026 "Your Avakode account has no credits left."), or - since 20.10.2026 - as the
+ * words of the client for a free trial that cannot pay ("Your free trial has too few credits left ..."). A daily limit
+ * is not that: it passes on its own.
  *
  * The refusal of a translation in which the AI lost or changed a shortcode is its own code too: it is
  * recognised by the error code of the client (or by its own code), and by nothing in its words.
@@ -157,7 +159,7 @@ class LANGFORGE_Translation_Failures {
                 return self::CODE_CREDITS;
             }
             $message = method_exists($error, 'get_error_message') ? (string) $error->get_error_message() : '';
-            if (preg_match('/credits[\s_]+exhausted|no credits left/i', $message)) {
+            if (preg_match('/credits[\s_]+exhausted|no credits left|free trial has too few credits/i', $message)) {
                 return self::CODE_CREDITS;
             }
             if ((string) $error->get_error_code() === self::SHORTCODES_ERROR) {
@@ -174,9 +176,14 @@ class LANGFORGE_Translation_Failures {
  * The short human text of a code, for the person who looks at the screen.
  *
  * @param string $code CODE_CREDITS, CODE_SHORTCODES or anything else.
+ * @param bool $trial Whether the credit shortage is a free trial's (its credits did not cover the action), which
+ * has its own words: it is not "out of credits" and is not sent to buy credits.
  * @return string
  */
-    public static function reason_text($code) {
+    public static function reason_text($code, $trial = false) {
+        if ($code === self::CODE_CREDITS && $trial) {
+            return __('Not translated: the free trial has too few credits left. Connect a licence or choose a plan.', 'langforge');
+        }
         if ($code === self::CODE_CREDITS) {
             return __('Not translated: out of credits', 'langforge');
         }
@@ -204,10 +211,55 @@ class LANGFORGE_Translation_Failures {
  * differs; the others already say what to do.
  *
  * @param string $code CODE_CREDITS, CODE_SHORTCODES, CODE_PARTIAL or anything else.
+ * @param bool $trial Whether the credit shortage is a free trial's (reason_text).
  * @return string
  */
-    public static function reason_text_without_draft($code) {
-        return self::reason_text($code === self::CODE_PARTIAL ? '' : $code);
+    public static function reason_text_without_draft($code, $trial = false) {
+        return self::reason_text($code === self::CODE_PARTIAL ? '' : $code, $trial);
+    }
+
+    /**
+ * The sign of a free trial that cannot pay, and the page the server sent it to, in what the client hands over: the
+ * data of its error (`trial`, `link`; LANGFORGE_Forge_API::credits_refusal), or - where no data came with it - the
+ * client's own words for a trial. The words of the server alone ("Trial credits exhausted") are no sign, as in the
+ * client. The page is kept only when it is an https page of avakode.com or account.avakode.com (plan_link).
+ *
+ * @param \WP_Error|array|string|null $from An error, or the data of one.
+ * @return array{trial:true,link:string}|null Null when it is not a trial's.
+ */
+    private static function trial_of($from) {
+        $data = $from;
+        if (is_object($from) && method_exists($from, 'get_error_data')) {
+            $data = $from->get_error_data();
+        }
+        if (is_array($data) && !empty($data['trial'])) {
+            return ['trial' => true, 'link' => self::plan_link(isset($data['link']) ? $data['link'] : '')];
+        }
+        if (is_object($from) && method_exists($from, 'get_error_message')
+            && preg_match('/free trial has too few credits/i', (string) $from->get_error_message())) {
+            return ['trial' => true, 'link' => ''];
+        }
+        return null;
+    }
+
+    /**
+ * The page where a trial chooses a plan, as the client lets it through: an https page on avakode.com or
+ * account.avakode.com, with no credentials and no port. Anything else is no link ('').
+ *
+ * @param mixed $url What was stored or handed over.
+ * @return string
+ */
+    private static function plan_link($url) {
+        if (!is_string($url) || $url === '') {
+            return '';
+        }
+        $parts = wp_parse_url($url);
+        if (is_array($parts) && strtolower(isset($parts['scheme']) ? $parts['scheme'] : '') === 'https'
+            && in_array(strtolower(isset($parts['host']) ? $parts['host'] : ''), ['avakode.com', 'account.avakode.com'], true)
+            && !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['port'])) {
+            return $url;
+        }
+        return '';
     }
 
     /**
@@ -253,13 +305,20 @@ class LANGFORGE_Translation_Failures {
             return false;
         }
 
-        $code = self::classify($error);
-        // The entry of this language is written first: what the old meta says of it is older than this failure.
-        update_post_meta($source_id, $meta_key, [
+        $code  = self::classify($error);
+        $trial = $code === self::CODE_CREDITS ? self::trial_of($error) : null;
+        $entry = [
             'code' => $code,
-            'text' => self::reason_text($code),
+            'text' => self::reason_text($code, $trial !== null),
             'time' => time(),
-        ]);
+        ];
+        if ($trial !== null) {
+            // A free trial that cannot pay: it is told so, and sent to the page the server named, not to the credits page.
+            $entry['trial'] = true;
+            $entry['link']  = $trial['link'];
+        }
+        // The entry of this language is written first: what the old meta says of it is older than this failure.
+        update_post_meta($source_id, $meta_key, $entry);
         self::migrate_old_meta($source_id);
 
         return true;
@@ -301,17 +360,23 @@ class LANGFORGE_Translation_Failures {
  * An entry as the screens may read it, or null when it is not one.
  *
  * @param mixed $entry What a meta holds.
- * @return array{code:string,text:string,time:int}|null
+ * @return array{code:string,text:string,time:int,trial?:true,link?:string}|null
  */
     private static function well_formed($entry) {
         if (!is_array($entry)) {
             return null;
         }
-        return [
+        $clean = [
             'code' => (isset($entry['code']) && in_array($entry['code'], [self::CODE_CREDITS, self::CODE_SHORTCODES, self::CODE_PARTIAL], true)) ? $entry['code'] : self::CODE_TEMPORARY,
             'text' => isset($entry['text']) ? (string) $entry['text'] : '',
             'time' => isset($entry['time']) ? (int) $entry['time'] : 0,
         ];
+        if ($clean['code'] === self::CODE_CREDITS && !empty($entry['trial'])) {
+            // The sign of a free trial and its plan page (an entry of before 20.10.2026 has neither); the page is checked again here.
+            $clean['trial'] = true;
+            $clean['link']  = self::plan_link(isset($entry['link']) ? $entry['link'] : '');
+        }
+        return $clean;
     }
 
     /**
@@ -591,21 +656,22 @@ class LANGFORGE_Translation_Failures {
  *
  * @param string $code The code of an entry.
  * @param bool $has_draft Whether the language has a draft (a translation post) now.
+ * @param bool $trial Whether the entry is a free trial's credit shortage (its own words).
  * @return string HTML, escaped.
  */
-    public static function mark_html($code, $has_draft = false) {
-        $text = $has_draft ? self::reason_text($code) : self::reason_text_without_draft($code);
+    public static function mark_html($code, $has_draft = false, $trial = false) {
+        $text = $has_draft ? self::reason_text($code, $trial) : self::reason_text_without_draft($code, $trial);
         return self::MARK_HTML . '<span class="screen-reader-text">' . esc_html($text) . '</span>';
     }
 
     /**
  * The note at an empty language of the Translations box, next to its create button.
  *
- * @param array{code:string} $entry An entry of get.
+ * @param array{code:string,trial?:bool} $entry An entry of get.
  * @return string HTML, escaped.
  */
     public static function note_html($entry) {
-        $text = self::reason_text_without_draft(isset($entry['code']) ? $entry['code'] : '');
+        $text = self::reason_text_without_draft(isset($entry['code']) ? $entry['code'] : '', !empty($entry['trial']));
         return '<span class="lf-failure-note">' . esc_html($text) . '</span>';
     }
 
@@ -631,11 +697,20 @@ class LANGFORGE_Translation_Failures {
         $shown   = array_slice($items, 0, self::NOTICE_LIMIT);
         $more    = count($items) - count($shown);
         $drafts  = self::languages_with_a_draft($shown);
-        $credits = false;
+        // Two kinds of credit shortage, each with its own way on: an empty account buys credits, a free trial chooses a plan
+        // (on the page the server named; none named, no button).
+        $credits   = false;
+        $plan_link = '';
         foreach ($items as $item) {
-            if ($item['code'] === self::CODE_CREDITS) {
+            if ($item['code'] !== self::CODE_CREDITS) {
+                continue;
+            }
+            if (!empty($item['trial'])) {
+                if ($plan_link === '' && !empty($item['link'])) {
+                    $plan_link = $item['link'];
+                }
+            } else {
                 $credits = true;
-                break;
             }
         }
 
@@ -668,6 +743,10 @@ class LANGFORGE_Translation_Failures {
         if ($credits && current_user_can('manage_options')) {
             // Where credits are bought: the one page, not a Lang Forge screen from which the way is one step longer.
             echo '<a class="button button-primary" href="' . esc_url(self::BUY_CREDITS_URL) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Buy credits', 'langforge') . '</a> ';
+        }
+        if ($plan_link !== '' && current_user_can('manage_options')) {
+            // A trial's way on is the server's plan page (checked at record time and again when read), not the credits page.
+            echo '<a class="button button-primary" href="' . esc_url($plan_link) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Choose a plan', 'langforge') . '</a> ';
         }
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="langforge-translate-failures__dismiss">';
         echo '<input type="hidden" name="action" value="' . esc_attr(self::DISMISS_ACTION) . '" />';
@@ -732,14 +811,21 @@ class LANGFORGE_Translation_Failures {
  * Flags that the AI did not translate the page $post_id that the logged-in person made with "Create + AI
  * translate": the one-time flag that render_created_notice takes. It is for this page and this person
  * alone, lives CREATED_FLAG_TTL seconds, and says why: CODE_SHORTCODES, CODE_CREDITS, and for anything else
- * CREATED_OTHER. Flagging the page again replaces the reason.
+ * CREATED_OTHER. Flagging the page again replaces the reason. A credit shortage of a free trial says so (and where
+ * the server sent it to choose a plan), so that the notice does not tell it to buy credits.
  *
  * @param int $post_id The page.
  * @param string $reason The reason (any other string is the plain failure, CREATED_OTHER).
+ * @param array|null $data The data of the client's error for a credit shortage (`trial`, `link`); read for CODE_CREDITS only.
  */
-    public static function flag_created($post_id, $reason) {
+    public static function flag_created($post_id, $reason, $data = null) {
         $reason = in_array($reason, [self::CODE_SHORTCODES, self::CODE_CREDITS], true) ? $reason : self::CREATED_OTHER;
-        set_transient(self::created_flag_name($post_id, get_current_user_id()), $reason, self::CREATED_FLAG_TTL);
+        $trial  = $reason === self::CODE_CREDITS ? self::trial_of($data) : null;
+        set_transient(
+            self::created_flag_name($post_id, get_current_user_id()),
+            $trial === null ? $reason : ['reason' => $reason, 'trial' => true, 'link' => $trial['link']],
+            self::CREATED_FLAG_TTL
+        );
     }
 
     /**
@@ -755,16 +841,27 @@ class LANGFORGE_Translation_Failures {
  * The reason in the flag of the page for the logged-in person, and the flag is gone: it is shown once.
  *
  * @param int $post_id The page.
- * @return string CODE_SHORTCODES, CODE_CREDITS or CREATED_OTHER; '' when there is no flag, or it holds nothing known.
+ * @return array{reason:string,trial:bool,link:string} The reason is CODE_SHORTCODES, CODE_CREDITS or CREATED_OTHER, and '' when
+ * there is no flag or it holds nothing known; the page is the trial's plan page ('' when none).
  */
     private static function take_created_flag($post_id) {
-        $name   = self::created_flag_name($post_id, get_current_user_id());
-        $reason = get_transient($name);
-        if ($reason === false) {
-            return '';
+        $name  = self::created_flag_name($post_id, get_current_user_id());
+        $value = get_transient($name);
+        $none  = ['reason' => '', 'trial' => false, 'link' => ''];
+        if ($value === false) {
+            return $none;
         }
         delete_transient($name);
-        return in_array($reason, [self::CODE_SHORTCODES, self::CODE_CREDITS, self::CREATED_OTHER], true) ? $reason : '';
+        $reason = is_array($value) ? (isset($value['reason']) ? $value['reason'] : '') : $value;
+        if (!is_string($reason) || !in_array($reason, [self::CODE_SHORTCODES, self::CODE_CREDITS, self::CREATED_OTHER], true)) {
+            return $none;
+        }
+        $trial = is_array($value) && $reason === self::CODE_CREDITS && !empty($value['trial']);
+        return [
+            'reason' => $reason,
+            'trial'  => $trial,
+            'link'   => $trial ? self::plan_link(isset($value['link']) ? $value['link'] : '') : '',
+        ];
     }
 
     /**
@@ -799,19 +896,25 @@ class LANGFORGE_Translation_Failures {
         }
 
         // The flag decides, not the mark: no flag of this page for this person, no notice.
-        $reason = self::take_created_flag((int) $post->ID);
+        $flag   = self::take_created_flag((int) $post->ID);
+        $reason = $flag['reason'];
         if ($reason === '') {
             return;
         }
 
         $why = $reason === self::CREATED_OTHER
             ? __('The AI translation did not finish. Press AI Translate to try again.', 'langforge')
-            : self::reason_text($reason);
+            : self::reason_text($reason, $flag['trial']);
 
         echo '<div class="notice notice-warning is-dismissible langforge-translate-failures langforge-translate-failures--created">';
         echo '<p><strong>' . esc_html__('This page was created, but the AI did not translate it.', 'langforge') . '</strong> '
             . esc_html($why) . '</p>';
-        if ($reason === self::CODE_CREDITS && current_user_can('manage_options')) {
+        if ($reason === self::CODE_CREDITS && $flag['trial']) {
+            // A free trial is sent to the plan page the server named, under its own label; none named, only the words.
+            if ($flag['link'] !== '' && current_user_can('manage_options')) {
+                echo '<p><a class="button button-primary" href="' . esc_url($flag['link']) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Choose a plan', 'langforge') . '</a></p>';
+            }
+        } elseif ($reason === self::CODE_CREDITS && current_user_can('manage_options')) {
             // The toast of "Create + AI translate" has already left for this screen: the button goes to where credits are bought, not to a screen from which the way is one step longer.
             echo '<p><a class="button button-primary" href="' . esc_url(self::BUY_CREDITS_URL) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Buy credits', 'langforge') . '</a></p>';
         }
@@ -927,7 +1030,7 @@ class LANGFORGE_Translation_Failures {
 
     /**
  * @param array<string,array> $languages The active languages.
- * @return array<int,array{post_id:int,title:string,lang:string,language:string,code:string,reason:string}>
+ * @return array<int,array{post_id:int,title:string,lang:string,language:string,code:string,trial:bool,link:string,reason:string}>
  */
     private static function items_of_site($languages) {
         $types = 'any';
@@ -969,7 +1072,7 @@ class LANGFORGE_Translation_Failures {
     /**
  * @param int $post_id A source post.
  * @param array<string,array> $languages The active languages.
- * @return array<int,array{post_id:int,title:string,lang:string,language:string,code:string,reason:string}>
+ * @return array<int,array{post_id:int,title:string,lang:string,language:string,code:string,trial:bool,link:string,reason:string}>
  */
     private static function items_of_post($post_id, $languages) {
         $post = get_post($post_id);
@@ -994,7 +1097,9 @@ class LANGFORGE_Translation_Failures {
                 'lang'     => (string) $lang,
                 'language' => self::language_label($lang, $languages),
                 'code'     => $entry['code'],
-                'reason'   => self::reason_text($entry['code']),
+                'trial'    => !empty($entry['trial']),
+                'link'     => isset($entry['link']) ? (string) $entry['link'] : '',
+                'reason'   => self::reason_text($entry['code'], !empty($entry['trial'])),
             ];
         }
         return $items;

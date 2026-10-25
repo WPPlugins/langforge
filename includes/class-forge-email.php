@@ -23,7 +23,7 @@ class Forge_Email_Template {
             'alerts'     => ['label' => 'Forge Alerts',  'accent' => '#EF4444', 'subtle' => '#FEF2F2', 'on_accent' => '#FFFFFF'],
             'langforge'  => ['label' => 'Lang Forge',    'accent' => '#0EC49E', 'subtle' => '#F0FDF9', 'on_accent' => '#0C1A3A'],
             'rankforge'   => ['label' => 'Rank Forge',     'accent' => '#FF6B35', 'subtle' => '#FFF7ED', 'on_accent' => '#FFFFFF'],
-            'formforge'  => ['label' => 'Form Forge',    'accent' => '#3B82F6', 'subtle' => '#EFF6FF', 'on_accent' => '#FFFFFF'],
+            'formforge'  => ['label' => 'Fillin Forge',  'accent' => '#3B82F6', 'subtle' => '#EFF6FF', 'on_accent' => '#FFFFFF'],
             'fieldforge' => ['label' => 'Field Forge',   'accent' => '#F43F5E', 'subtle' => '#FFF1F2', 'on_accent' => '#FFFFFF'],
             // The four unpaused products, 2026-09-03. Without an entry here a
             // product's mail silently falls back to the Avakode palette, which

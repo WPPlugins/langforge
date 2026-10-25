@@ -976,16 +976,100 @@ class LANGFORGE_SEO {
         } elseif (is_front_page() || is_home()) {
             // Homepage - generate language URLs
             foreach ($languages as $code => $lang) {
-                $urls[$code] = LANGFORGE_Core::instance()->get_language_url($code);
+                $urls[$code] = $this->in_canonical_ending(LANGFORGE_Core::instance()->get_language_url($code));
             }
         } elseif (is_archive() || is_tax() || is_category() || is_tag()) {
-            // Archives - generate language URLs
-            foreach ($languages as $code => $lang) {
-                $urls[$code] = LANGFORGE_Core::instance()->get_language_url($code);
-            }
+            $urls = $this->get_archive_hreflang_urls($languages);
         }
 
         return $urls;
+    }
+
+    /**
+ * Hreflang addresses of an archive (BUG-LANG-SEO-02).
+ *
+ * An archive is announced in a language only where it exists as the same archive:
+ * - the archive of a term (category, tag, any taxonomy): the languages the term is translated into, each
+ * with the archive of its own translation (/category/journeys/ and /es/category/viajes-es/), none for a
+ * language it has no translation in. A term with no translation is announced in its own language only.
+ * - any other archive (date, author, post type): the language the page is in, nothing else. The main
+ * query of every archive is limited to the language of the request (filter_posts_by_language), so the
+ * archive of another language lists other posts and may be empty: it is not a translation of this one,
+ * and there is no record that says otherwise.
+ * - a page of the archive after the first: the language the page is in only; the translation of the term
+ * may have fewer pages, and an alternate that does not exist is worse than none.
+ *
+ * @param array $languages Active languages (code => data).
+ * @return array<string,string> Language code => address.
+ */
+    private function get_archive_hreflang_urls(array $languages) {
+        $core = LANGFORGE_Core::instance();
+        $urls = [];
+
+        $term = (is_category() || is_tag() || is_tax()) ? get_queried_object() : null;
+        $is_term_archive = is_object($term) && !empty($term->term_id) && !empty($term->taxonomy)
+            && class_exists('LANGFORGE_Taxonomy_Translation') && (int) get_query_var('paged') < 2;
+
+        if ($is_term_archive) {
+            $terms = LANGFORGE_Taxonomy_Translation::instance();
+            $translations = $terms->get_term_translations((int) $term->term_id, $term->taxonomy);
+            if (!$translations) {
+                // No translation record: the term is a term of one language (the default one when none was set).
+                $translations = [$terms->get_term_language((int) $term->term_id, $term->taxonomy) => (int) $term->term_id];
+            }
+            foreach ($languages as $code => $lang) {
+                if (!isset($translations[$code])) {
+                    continue;
+                }
+                $url = $core->get_term_link_in_language($translations[$code], $term->taxonomy, $code);
+                if ($url !== '') {
+                    $urls[$code] = $url;
+                }
+            }
+            return $urls;
+        }
+
+        $current = $core->get_current_language();
+        if (isset($languages[$current])) {
+            $urls[$current] = $this->in_canonical_ending($core->get_language_url($current));
+        }
+        return $urls;
+    }
+
+    /**
+ * The path of the request, as WordPress parsed it ($wp->request: no slashes at the ends, no query).
+ * Empty on the front page, and on every page of a site with plain permalinks.
+ *
+ * @return string
+ */
+    private function request_path() {
+        global $wp;
+        return isset($wp->request) ? trim((string) $wp->request, '/') : '';
+    }
+
+    /**
+ * An address built from the request path (LANGFORGE_Core::get_language_url) ended the way the canonical
+ * of the page is: by user_trailingslashit, with the slash or without it as the permalink structure
+ * of the site says. That method gives the path without the closing slash, so a hreflang of the page
+ * itself differed from the canonical of the page by a slash (a date archive, an author archive, a later page
+ * of the front page or of an archive).
+ *
+ * The slash goes on the path, ahead of ?lang= and of a fragment. The home of the site and of a language
+ * is left as it is: that address is the one with the slash, in both structures. The home of the site is
+ * a request with no path; the home of a language in the directory format is a request whose whole path is
+ * the language code ('es' for /es/).
+ *
+ * @param string $url Address from get_language_url.
+ * @return string
+ */
+    private function in_canonical_ending($url) {
+        $url  = (string) $url;
+        $path = $this->request_path();
+        if ($url === '' || $path === '' || isset(LANGFORGE_Core::instance()->get_active_languages()[$path])) {
+            return $url;
+        }
+        $at = strcspn($url, '?#');
+        return user_trailingslashit(substr($url, 0, $at)) . substr($url, $at);
     }
 
     /**
@@ -1011,11 +1095,10 @@ class LANGFORGE_SEO {
 
         if (is_front_page() || is_home()) {
             $current_lang = LANGFORGE_Core::instance()->get_current_language();
-            return LANGFORGE_Core::instance()->get_language_url($current_lang);
+            return $this->in_canonical_ending(LANGFORGE_Core::instance()->get_language_url($current_lang));
         }
 
-        global $wp;
-        $request = isset($wp->request) ? trim((string) $wp->request, '/') : '';
+        $request = $this->request_path();
         if ($request === '') {
             return '';
         }

@@ -17,6 +17,29 @@ if (!defined('WP_CLI') || !WP_CLI) {
 class LANGFORGE_CLI extends WP_CLI_Command {
 
     /**
+ * The language code as the site stores it, or an error that names the languages the site has.
+ *
+ * Same gate as the REST routes and the metabox (LANGFORGE_Post_Translation::require_language_available):
+ * the code, cleaned, must be one of the active languages. A command that skipped it left a post in a language
+ * the site does not have, or made a draft in it.
+ *
+ * @param mixed $language Language code as typed.
+ * @return string The cleaned code.
+ */
+    private static function require_site_language($language) {
+        $language = sanitize_text_field((string) $language);
+        if (!LANGFORGE_Post_Translation::instance()->is_language_available($language)) {
+            $active = array_keys((array) LANGFORGE_Core::instance()->get_active_languages());
+            WP_CLI::error(sprintf(
+                "Language '%s' is not active on this site. Active languages: %s.",
+                $language,
+                $active ? implode(', ', $active) : '(none)'
+            ));
+        }
+        return $language;
+    }
+
+    /**
  * Show translation status overview.
  *
  * ## EXAMPLES
@@ -101,6 +124,9 @@ class LANGFORGE_CLI extends WP_CLI_Command {
             WP_CLI::error("Post $post_id not found.");
         }
 
+        // The REST route and the metabox refuse a language the site does not have; the command asks the same.
+        $language = self::require_site_language($language);
+
         $existing = LANGFORGE_Post_Translation::instance()->get_translation($post_id, $language);
         if ($existing) {
             WP_CLI::warning("Translation already exists: post #$existing");
@@ -157,6 +183,8 @@ class LANGFORGE_CLI extends WP_CLI_Command {
             WP_CLI::error("Post $post_id not found.");
         }
 
+        $language = self::require_site_language($language);
+
         LANGFORGE_Post_Translation::instance()->set_post_language((int) $post_id, $language);
         WP_CLI::success("Set language '$language' for post #$post_id.");
     }
@@ -175,7 +203,18 @@ class LANGFORGE_CLI extends WP_CLI_Command {
  */
     public function link($args, $assoc_args) {
         list($id1, $id2) = $args;
-        LANGFORGE_Post_Translation::instance()->link_translations((int) $id1, (int) $id2);
+        $id1 = (int) $id1;
+        $id2 = (int) $id2;
+
+        // A row for a post that is not there is an orphan in the translations table: both posts are looked up
+        // first, as translate and set-language do, and nothing is written for a missing one.
+        foreach ([$id1, $id2] as $id) {
+            if ($id <= 0 || !get_post($id)) {
+                WP_CLI::error("Post $id not found.");
+            }
+        }
+
+        LANGFORGE_Post_Translation::instance()->link_translations($id1, $id2);
         WP_CLI::success("Linked posts #$id1 and #$id2 as translations.");
     }
 
@@ -193,7 +232,14 @@ class LANGFORGE_CLI extends WP_CLI_Command {
  */
     public function unlink($args, $assoc_args) {
         list($post_id, $language) = $args;
-        LANGFORGE_Post_Translation::instance()->unlink_translation((int) $post_id, $language);
+        $post_id = (int) $post_id;
+
+        // As link does: a post that is not there is an error, not a "Success" for nothing.
+        if ($post_id <= 0 || !get_post($post_id)) {
+            WP_CLI::error("Post $post_id not found.");
+        }
+
+        LANGFORGE_Post_Translation::instance()->unlink_translation($post_id, $language);
         WP_CLI::success("Unlinked $language translation from post #$post_id.");
     }
 
@@ -220,7 +266,7 @@ class LANGFORGE_CLI extends WP_CLI_Command {
  * ## OPTIONS
  * --lang=<language>
  * : Target language code (letters, digits, "-" and "_" only, for example
- * de or pt-BR).
+ * de or pt-BR). It has to be an active language of the site.
  *
  * [--format=<format>]
  * : Export format (xliff or csv). Default: xliff.
@@ -257,6 +303,10 @@ class LANGFORGE_CLI extends WP_CLI_Command {
                 is_string($target) ? $target : ''
             ));
         }
+
+        // A language the site does not have gets the same refusal as set-language: the code is an active language
+        // of the site (the one gate of the REST route and the metabox), and the error names the languages it has.
+        $target = self::require_site_language($target);
 
         if (!class_exists('LANGFORGE_Import_Export')) {
             WP_CLI::error('Import / Export requires the Lang Forge Pro add-on.');

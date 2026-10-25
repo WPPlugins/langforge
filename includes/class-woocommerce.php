@@ -74,6 +74,10 @@ class LANGFORGE_WooCommerce {
     }
 
     private function init_hooks() {
+        // The translated Shop page is the product archive of its language. After the Core resolver of translated pages
+        // (priority 1) and before WooCommerce reads the query (WC_Query::pre_get_posts, priority 10).
+        add_action('pre_get_posts', [$this, 'shop_page_as_product_archive'], 9);
+
         // Filter products by language on shop pages
         add_action('pre_get_posts', [$this, 'filter_products_by_language'], 20);
 
@@ -167,6 +171,63 @@ class LANGFORGE_WooCommerce {
 
         // Breadcrumb translation for shop
         add_filter('woocommerce_get_breadcrumb', [$this, 'translate_breadcrumbs']);
+    }
+
+    /**
+ * The Shop page of a language is the product archive of that language.
+ *
+ * `/shop/` is a product archive query: WooCommerce registers the archive on the address of its Shop page, and
+ * WC_Query::pre_get_posts builds the catalogue for it (ordering, per page, visibility, the layered filters).
+ * The translated Shop page has no such rule, so `/es/tienda/` reaches WordPress as the page it is (`pagename=tienda`,
+ * `/es/tienda/page/2/` as `pagename=tienda&paged=2`, and `/es/shop/` as `page_id=<translation>` once the Core
+ * resolver has swapped it): translate_page_id made is_shop true, but the main query was the page itself and the
+ * archive template found no products.
+ *
+ * The page query becomes the product archive query before WooCommerce looks at it (the same conversion WooCommerce
+ * does itself for a Shop page on the front), so everything it does for /shop/ is done here: is_post_type_archive(
+ * 'product'), is_shop, `?orderby=` and the other catalogue arguments, the pages of the archive (`paged` is kept)
+ * and, after it, the language filter of filter_products_by_language.
+ *
+ * A Shop page that is the static front page is left to WooCommerce (SHOP_IS_ON_FRONT); so is every other page.
+ *
+ * @param \WP_Query $query The query being set up.
+ */
+    public function shop_page_as_product_archive($query) {
+        if (is_admin() || !$query->is_main_query() || !$query->is_page()) {
+            return;
+        }
+
+        // The Shop page of the language being read (translate_page_id); -1 or 0 when the shop has none.
+        $shop_page_id = (int) wc_get_page_id('shop');
+        if ($shop_page_id <= 0) {
+            return;
+        }
+
+        // The page being asked for: by number (the resolver of translated pages swaps the name for it), else the page core found by name.
+        $page_id = (int) $query->get('page_id');
+        if (!$page_id) {
+            $page_id = (int) $query->queried_object_id;
+        }
+        if ($page_id !== $shop_page_id) {
+            return;
+        }
+
+        // The Shop page on the front has a branch of its own in WC_Query::pre_get_posts.
+        if (get_option('show_on_front') === 'page' && (int) get_option('page_on_front') === $shop_page_id) {
+            return;
+        }
+
+        $query->set('pagename', '');
+        $query->set('page_id', '');
+        $query->set('name', '');
+        $query->set('post_type', 'product');
+        $query->is_page = false;
+        $query->is_singular = false;
+        $query->is_archive = true;
+        $query->is_post_type_archive = true;
+        // Core found the page by name (or the Core resolver left the English one): WooCommerce puts the Shop page of the language in its place.
+        $query->queried_object = null;
+        $query->queried_object_id = null;
     }
 
     /**

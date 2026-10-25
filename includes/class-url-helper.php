@@ -62,6 +62,45 @@ class LANGFORGE_Url_Helper {
     }
 
     /**
+ * The host a language is served on in the host-based URL formats, with the port when one applies.
+ *
+ * The one rule for where a language lives, shared by everything that writes an address (the permalink
+ * filter, so get_permalink, the links, hreflang, the canonical and the sitemap; the language switcher;
+ * the URL localizer): subdomain format is es.<site host>, domain format is the domain mapped to the
+ * language. The default language is always the site host: it has no subdomain and no domain of its own.
+ * A domain is used as the owner wrote it (a port, if any, is part of it); the site's port goes only
+ * onto a host built from the site host.
+ *
+ * '' when the format does not put the language in the host (directory, parameter), or when a language of
+ * the domain format has no domain mapped: the address then stays on the host it has.
+ *
+ * Pure function of its inputs (no WP calls).
+ *
+ * @param string $url_format directory|parameter|subdomain|domain.
+ * @param string $code Target language code.
+ * @param bool $is_default Whether $code is the site default language.
+ * @param array $domain_map Language => host map (domain format).
+ * @param string $site_host Host of the site's home URL, without port.
+ * @param string $site_port ":8080" or "" (the port of the address being written).
+ * @return string Host with port, or ''.
+ */
+    public static function language_host($url_format, $code, $is_default, array $domain_map, $site_host, $site_port = '') {
+        if ($site_host === '') {
+            return '';
+        }
+        if ($url_format === 'subdomain') {
+            return ($is_default ? $site_host : $code . '.' . $site_host) . $site_port;
+        }
+        if ($url_format === 'domain') {
+            if ($is_default) {
+                return $site_host . $site_port;
+            }
+            return !empty($domain_map[$code]) ? (string) $domain_map[$code] : '';
+        }
+        return '';
+    }
+
+    /**
  * The language the ADDRESS of a request names, or '' when it names none.
  *
  * The one reading of an address that LANGFORGE_Core::detect_language (init 1) and
@@ -94,7 +133,7 @@ class LANGFORGE_Url_Helper {
         }
 
         // Host-carried language: domain-mapping format (en => en.site.com or en.other-domain.com).
-        if ($url_format === 'domain') {
+        if ($url_format === 'domain' && $host !== '') {
             foreach ($domain_map as $lang => $domain) {
                 if ($host === $domain && isset($active_languages[$lang])) {
                     return (string) $lang;
@@ -196,18 +235,104 @@ class LANGFORGE_Url_Helper {
     }
 
     /**
- * Whether the request itself names a language — a /<code>/ path prefix,
- * a ?lang= query, a language subdomain / mapped domain, or the
+ * The language a request signals, or '' when it signals none: a /<code>/ path prefix, a ?lang= query, a
+ * language subdomain / mapped domain (the address, read by language_named_by_request), else the
  * lf_language switch cookie.
  *
- * LANGFORGE_Core::detect_language resolves signal-less frontend URLs to
- * the site default, so "a current language is set" is NOT evidence that
- * the visitor asked for one. The 404→language-home fallback gates on this
- * predicate instead: without it, every dead bare URL 302-bounced to the
- * homepage (a soft-404) and the theme's 404 page never rendered.
+ * LANGFORGE_Core::detect_language resolves signal-less frontend URLs to the site default, and never
+ * reads the cookie for an address that names no language, so "a current language is set" is NOT evidence
+ * that the visitor asked for one, and current_language is not the language the cookie asked for. The
+ * 404 -> language-home fallback gates on this and takes its target from it: one reading, so the gate and
+ * the target cannot disagree (a visitor with lf_language=es on a dead address went to "/" because the
+ * gate counted the cookie and the target did not).
  *
- * Pure function of its inputs (no WP calls) so every request shape is
- * unit-testable. See tests/class-request-language-signal-test.php.
+ * Pure function of its inputs (no WP calls) so every request shape is unit-testable. See
+ * tests/class-request-language-signal-test.php.
+ *
+ * @param array $active_languages Keyed language map (code => data).
+ * @param string $url_format directory|parameter|subdomain|domain.
+ * @param array $domain_map Language => host map (domain format).
+ * @param string $host Request host, e.g. "es.example.com".
+ * @param string $site_host Host of home_url.
+ * @param string $path URL path, e.g. "/shop/es/about/".
+ * @param string $home_prefix Home subdirectory, slash-trimmed ("" for root installs).
+ * @param string $lang_param Sanitized ?lang= value ("" when absent).
+ * @param string $cookie_lang Sanitized lf_language cookie ("" when absent).
+ * @return string Code of an active language, '' for none.
+ */
+    public static function language_signalled_by_request(array $active_languages, $url_format, array $domain_map, $host, $site_host, $path, $home_prefix, $lang_param, $cookie_lang) {
+        $named = self::language_named_by_request($active_languages, $url_format, $domain_map, $host, $site_host, $path, $home_prefix, $lang_param);
+        if ($named !== '') {
+            return $named;
+        }
+        if ($cookie_lang !== '' && isset($active_languages[$cookie_lang])) {
+            return (string) $cookie_lang;
+        }
+        return '';
+    }
+
+    /**
+ * Parts (lower case) of the User-Agent of the search and preview crawlers that are never sent to a language by
+ * the language of a browser. The one list; the site owner changes it with the filter
+ * `langforge_crawler_user_agents` (see LANGFORGE_Core::request_is_crawler).
+ *
+ * @var string
+ */
+    const CRAWLER_AGENTS = [
+        'googlebot',
+        'google-inspectiontool',
+        'googleother',
+        'adsbot-google',
+        'mediapartners-google',
+        'bingbot',
+        'bingpreview',
+        'msnbot',
+        'slurp',
+        'duckduckbot',
+        'baiduspider',
+        'yandexbot',
+        'yandeximages',
+        'applebot',
+        // Sogou's robots by their names ("Sogou web spider/4.0"), not "sogou": the mobile Sogou Browser
+        // (SogouMobileBrowser) and the Sogou Search app are people.
+        'sogou web spider',
+        'sogou news spider',
+        'sogou inst spider',
+        'sogou pic spider',
+        'exabot',
+        'seznambot',
+        'facebookexternalhit',
+        'twitterbot',
+        'linkedinbot',
+    ];
+
+    /**
+ * Whether a User-Agent names one of the crawlers.
+ *
+ * @param string $user_agent The raw User-Agent header ('' when the request has none).
+ * @param string $agents Lower-case parts to look for (CRAWLER_AGENTS, after the owner's filter).
+ * @return bool
+ */
+    public static function is_crawler_user_agent($user_agent, array $agents) {
+        $user_agent = strtolower((string) $user_agent);
+        if ($user_agent === '') {
+            return false;
+        }
+        foreach ($agents as $part) {
+            $part = strtolower(trim((string) $part));
+            if ($part !== '' && strpos($user_agent, $part) !== false) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+ * Whether the request itself names a language: language_signalled_by_request has one.
+ *
+ * The 404 -> language-home fallback gates on this predicate instead of on "a current language is set":
+ * without it, every dead bare URL 302-bounced to the homepage (a soft-404) and the theme's 404 page never
+ * rendered.
  *
  * @param array $active_languages Keyed language map (code => data).
  * @param string $url_format directory|parameter|subdomain|domain.
@@ -221,44 +346,6 @@ class LANGFORGE_Url_Helper {
  * @return bool
  */
     public static function request_names_language(array $active_languages, $url_format, array $domain_map, $host, $site_host, $path, $home_prefix, $lang_param, $cookie_lang) {
-        // Host-carried language: subdomain format (es.example.com).
-        if ($url_format === 'subdomain' && $host !== '' && $host !== $site_host && strpos($host, '.') !== false) {
-            $subdomain = explode('.', $host)[0];
-            if (isset($active_languages[$subdomain])) {
-                return true;
-            }
-        }
-
-        // Host-carried language: domain-mapping format.
-        if ($url_format === 'domain' && $host !== '') {
-            foreach ($domain_map as $lang => $domain) {
-                if ($host === $domain && isset($active_languages[$lang])) {
-                    return true;
-                }
-            }
-        }
-
-        // Path-carried language: /<code>/ right after the home subdirectory.
-        // Same boundary-aware strip as localize_dir_path — a bare
-        // strpos===0 strip would manufacture a language segment out of a
-        // top-level path that merely shares the prefix string.
-        $rel = ltrim((string) $path, '/');
-        if ($home_prefix !== '' && ($rel === $home_prefix || strpos($rel, $home_prefix . '/') === 0)) {
-            $rel = ltrim(substr($rel, strlen($home_prefix)), '/');
-        }
-        $first = $rel === '' ? '' : explode('/', $rel)[0];
-        if ($first !== '' && isset($active_languages[$first])) {
-            return true;
-        }
-
-        // Query-carried (?lang=) and cookie-carried (lf_language) language.
-        if ($lang_param !== '' && isset($active_languages[$lang_param])) {
-            return true;
-        }
-        if ($cookie_lang !== '' && isset($active_languages[$cookie_lang])) {
-            return true;
-        }
-
-        return false;
+        return self::language_signalled_by_request($active_languages, $url_format, $domain_map, $host, $site_host, $path, $home_prefix, $lang_param, $cookie_lang) !== '';
     }
 }

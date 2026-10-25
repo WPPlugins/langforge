@@ -35,6 +35,45 @@ class LANGFORGE_Elementor_Integration {
     }
 
     /**
+ * $elementor_data (`_elementor_data` as stored or decoded) with a fresh ID for every element, as the JSON to store
+ * (/73: a translation must not share element IDs with its original). Only the `id` of an element (an object
+ * with `elType`) changes; an `id` inside a setting, such as the attachment of an image, stays as it is
+ * (BUG-LANG-VEDIT-03). Data that is not a tree is returned as it came.
+ *
+ * @param string|array $elementor_data
+ * @return string
+ */
+    public static function with_fresh_element_ids($elementor_data): string {
+        $tree = is_string($elementor_data) ? json_decode($elementor_data, true) : $elementor_data;
+        if (!is_array($tree)) {
+            return is_string($elementor_data) ? $elementor_data : (string) wp_json_encode($elementor_data, JSON_UNESCAPED_UNICODE);
+        }
+        $used  = [];
+        $fresh = function () use (&$used) {
+            do {
+                $id = dechex(random_int(0x1000000, 0xFFFFFFF));
+            } while (isset($used[$id]));
+            $used[$id] = true;
+            return $id;
+        };
+        $walk = function (array $elements) use (&$walk, $fresh) {
+            foreach ($elements as $i => $element) {
+                if (!is_array($element) || !isset($element['elType'])) {
+                    continue;
+                }
+                if (isset($element['id'])) {
+                    $elements[$i]['id'] = $fresh();
+                }
+                if (isset($element['elements']) && is_array($element['elements'])) {
+                    $elements[$i]['elements'] = $walk($element['elements']);
+                }
+            }
+            return $elements;
+        };
+        return (string) wp_json_encode($walk($tree), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
  * Copy Elementor page builder data to the new translation post
  */
     public function copy_elementor_data($original_post_id, $new_post_id, $target_lang) {
@@ -50,12 +89,15 @@ class LANGFORGE_Elementor_Integration {
         // editor); bulk/CLI/visual-editor do not pre-copy, so the regeneration
         // must happen here. The single-post path also regenerates first — re-doing
         // it here is harmless (the result is still unique).
-        $data = is_string($elementor_data) ? $elementor_data : wp_json_encode($elementor_data, JSON_UNESCAPED_UNICODE);
-        $data = preg_replace_callback('/"id"\s*:\s*"([a-f0-9]+)"/', function () {
-            return '"id":"' . dechex(random_int(0x1000000, 0xFFFFFFF)) . '"';
-        }, $data);
+        // Only the IDs of elements change, not an `id` inside a setting (BUG-LANG-VEDIT-03).
+        $data = self::with_fresh_element_ids($elementor_data);
         update_post_meta($new_post_id, '_elementor_data', wp_slash($data));
         delete_post_meta($new_post_id, '_elementor_element_cache');
+        // The IDs were given again: the map "original's element -> element of the copy" is the one of the tree written
+        // here, not of the copy create_translation made before this listener ran (BUG-LANG-VEDIT-01).
+        if (class_exists('LANGFORGE_Post_Translation') && method_exists('LANGFORGE_Post_Translation', 'record_elementor_id_map')) {
+            LANGFORGE_Post_Translation::record_elementor_id_map((int) $new_post_id, $elementor_data, $data);
+        }
 
         // Copy Elementor edit mode flag
         $edit_mode = get_post_meta($original_post_id, '_elementor_edit_mode', true);

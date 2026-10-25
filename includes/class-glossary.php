@@ -11,6 +11,12 @@ if (!defined('ABSPATH')) {
 
 class LANGFORGE_Glossary {
 
+    /**
+ * The start of a text cell that a spreadsheet reads as a formula: "=", "+", "-", "@", a tab or a carriage return,
+ * with or without apostrophes in front of it (see csv_cell). Same rule as the CSV of Lang Forge Pro.
+ */
+    private const CSV_FORMULA_START = '/^\'*[=+\-@\t\r]/';
+
     private static $instance = null;
     private $table_name;
 
@@ -193,8 +199,11 @@ class LANGFORGE_Glossary {
     /**
  * Check text against glossary - find terms that should be translated per glossary
  */
-    public function check_text($text, $source_lang, $target_lang) {
-        $terms = $this->get_terms($source_lang, $target_lang);
+    public function check_text($text, $source_lang, $target_lang, $terms = null) {
+        // $terms: the terms of the pair when the caller has them already (a screen that checks many texts reads them once).
+        if (!is_array($terms)) {
+            $terms = $this->get_terms($source_lang, $target_lang);
+        }
         $found = [];
 
         foreach ($terms as $term) {
@@ -271,9 +280,19 @@ class LANGFORGE_Glossary {
 
     /**
  * Validate translation against glossary
+ *
+ * Returns one warning per term of the glossary that stands in the source text and has no counterpart in the
+ * translation: the expected translation, or the term itself when it is marked "do not translate". It never blocks
+ * anything: the callers show the warnings next to a translation that is already saved (BUG-LANG-GLOSS-02).
+ *
+ * @param array|null $terms The terms of the pair, when the caller has read them already.
+ * @return string
  */
-    public function validate_translation($source_text, $translated_text, $source_lang, $target_lang) {
-        $terms = $this->check_text($source_text, $source_lang, $target_lang);
+    public function validate_translation($source_text, $translated_text, $source_lang, $target_lang, $terms = null) {
+        if ($source_lang === $target_lang || trim((string) $translated_text) === '') {
+            return [];
+        }
+        $terms = $this->check_text($source_text, $source_lang, $target_lang, $terms);
         $warnings = [];
 
         foreach ($terms as $term) {
@@ -325,9 +344,11 @@ class LANGFORGE_Glossary {
             $parts = str_getcsv($line, ',', '"', "\\");
             if (count($parts) < 2) continue;
 
-            $source = trim($parts[0]);
-            $translated = trim($parts[1]);
-            $description = isset($parts[2]) ? trim($parts[2]) : '';
+            // The export puts an apostrophe in front of a cell that a spreadsheet would read as a formula (see
+            // csv_cell); the text is the cell without it. BUG-LANG-GLOSS-01.
+            $source = trim(self::csv_cell_text($parts[0]));
+            $translated = trim(self::csv_cell_text($parts[1]));
+            $description = isset($parts[2]) ? trim(self::csv_cell_text($parts[2])) : '';
             $dnt = isset($parts[3]) ? (int) trim($parts[3]) : 0;
             // Round 2 audit fix (R2-2): preserve case_sensitive on round-trip.
             // Default 0 if column is absent (4-col legacy CSVs from before
@@ -379,13 +400,32 @@ class LANGFORGE_Glossary {
  * formula injection (a leading =, +, -, @, tab or CR would be executed as a
  * formula by Excel / Sheets) by prefixing a single quote, then double up
  * embedded quotes per RFC 4180.
+ *
+ * A value that already starts with apostrophes in front of such a character
+ * ("'=1") gets one more, so that csv_cell_text takes off exactly the one
+ * this function put and import_csv gives back the text the cell was made
+ * from (BUG-LANG-GLOSS-01).
  */
     private function csv_cell($value) {
         $value = (string) $value;
-        if ($value !== '' && in_array($value[0], array('=', '+', '-', '@', "\t", "\r"), true)) {
+        if (preg_match(self::CSV_FORMULA_START, $value)) {
             $value = "'" . $value;
         }
         return str_replace('"', '""', $value);
+    }
+
+    /**
+ * The text of a cell of a file read by import_csv: the apostrophe csv_cell
+ * put in front is taken off. A cell that does not start with an apostrophe in
+ * front of such a character (a text typed by a person: "'Tis", "=1+1") is the
+ * text.
+ *
+ * @param string $cell Cell as the file has it.
+ * @return string
+ */
+    private static function csv_cell_text($cell) {
+        $cell = (string) $cell;
+        return ($cell !== '' && $cell[0] === "'" && preg_match(self::CSV_FORMULA_START, substr($cell, 1))) ? substr($cell, 1) : $cell;
     }
 
     // --- REST Callbacks ---

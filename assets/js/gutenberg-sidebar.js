@@ -242,4 +242,61 @@
         icon: LanguageIcon,
     });
 
+    /*
+ * BUG-LANG-GLOSS-02: the glossary check of a translation, shown right after it is saved.
+ *
+ * The editor saves the post through REST and keeps the page, so the HTML of the Language box is not read again.
+ * The REST field `langforge_glossary_warnings` of the saved post is: when a save (not an autosave) comes to its
+ * end and went through, the list is read from the saved post and shown as ONE warning notice with a fixed id (the
+ * next save replaces it instead of piling up; an empty list takes it away). It only tells: the post is saved.
+ */
+    (function watchGlossaryWarnings() {
+        var NOTICE_ID = 'langforge-glossary-warnings';
+        var data = wp.data;
+        if (!data || typeof data.subscribe !== 'function' || typeof data.select !== 'function' || typeof data.dispatch !== 'function') {
+            return;
+        }
+        var heading = (window.langforgeGutenberg && window.langforgeGutenberg.glossaryHeading) || '';
+        var saveRunning = false;
+
+        function showWarnings(editor, notices) {
+            var post = typeof editor.getCurrentPost === 'function' ? editor.getCurrentPost() : null;
+            var warnings = post && Array.isArray(post.langforge_glossary_warnings) ? post.langforge_glossary_warnings : [];
+            if (!warnings.length) {
+                notices.removeNotice(NOTICE_ID);
+                return;
+            }
+            // Plain text on purpose: a term of the glossary may hold markup, and the notice is not asked to draw HTML.
+            var message = (heading ? heading + ' ' : '') + warnings.join(' ');
+            notices.createWarningNotice(message, { id: NOTICE_ID, isDismissible: true });
+        }
+
+        data.subscribe(function() {
+            var editor = data.select('core/editor');
+            if (!editor || typeof editor.isSavingPost !== 'function') {
+                return;
+            }
+            var saving = !!editor.isSavingPost();
+            if (saving) {
+                // A save has begun. An autosave is no save of the author: it does not arm the notice.
+                if (!(typeof editor.isAutosavingPost === 'function' && editor.isAutosavingPost())) {
+                    saveRunning = true;
+                }
+                return;
+            }
+            if (!saveRunning) {
+                return;
+            }
+            saveRunning = false;
+            if (typeof editor.didPostSaveRequestSucceed === 'function' && !editor.didPostSaveRequestSucceed()) {
+                return; // the save failed: what the post was saved with last time stays on the screen
+            }
+            var notices = data.dispatch('core/notices');
+            if (!notices || typeof notices.createWarningNotice !== 'function' || typeof notices.removeNotice !== 'function') {
+                return;
+            }
+            showWarnings(editor, notices);
+        });
+    })();
+
 })(window.wp);

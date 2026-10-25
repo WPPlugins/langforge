@@ -122,6 +122,10 @@ class LANGFORGE_Core {
         // the visitor's selected language. Post & page permalinks are already
         // handled by LANGFORGE_Post_Translation::filter_permalink.
         add_filter('home_url', [$this, 'filter_home_url'], 10, 4);
+        // wp_safe_redirect lets only the host of the site through. In the subdomain and domain URL formats the home of a
+        // language is on a host of its own (es.example.com, a mapped domain): the 404 fallback and every other redirect to
+        // a language address would end on wp-admin without this. Only the hosts of the active languages are added.
+        add_filter('allowed_redirect_hosts', [$this, 'filter_allowed_redirect_hosts']);
         add_filter('term_link', [$this, 'filter_term_link'], 10, 3);
         // The feed links of the page head (<link rel="alternate" type="application/rss+xml">) and of the feed icons:
         // core builds them with home_url('feed/') and friends, which the filter above leaves alone (a sub-path).
@@ -328,7 +332,10 @@ class LANGFORGE_Core {
         // "visitor asked for a language" from "visitor asked for nothing":
         // gating on it turned every plain 404 into a 302→home soft-404 that
         // buried the theme's 404 page and polluted crawl results.
-        if (empty($this->current_language) || !$this->request_carries_language()) {
+        // The language the request signals (address, else cookie) is both the gate and the target:
+        // current_language is the site default for a request that only has the cookie.
+        $target = $this->request_signalled_language();
+        if (empty($this->current_language) || $target === '') {
             return;
         }
         // honour the master `Use fallback languages` switch (same
@@ -404,20 +411,20 @@ class LANGFORGE_Core {
         $url_format = get_option('langforge_url_format', 'directory');
         $hide_default = get_option('langforge_hide_default_language', false);
 
-        if ($this->current_language === $default_lang && $hide_default) {
+        if ($target === $default_lang && $hide_default) {
             $redirect_url = $home;
         } elseif ($url_format === 'subdomain' || $url_format === 'domain') {
             // For host-based modes, redirect to root of current host
-            $redirect_url = $this->get_language_url($this->current_language);
+            $redirect_url = $this->get_language_url($target);
             // Ensure we go to the root, not the current path
             $parsed = wp_parse_url($redirect_url);
             $redirect_url = $parsed['scheme'] . '://' . $parsed['host'];
             if (isset($parsed['port'])) $redirect_url .= ':' . $parsed['port'];
             $redirect_url .= '/';
         } elseif ($url_format === 'directory') {
-            $redirect_url = home_url('/' . $this->current_language . '/');
+            $redirect_url = home_url('/' . $target . '/');
         } else {
-            $redirect_url = add_query_arg('lang', $this->current_language, $home);
+            $redirect_url = add_query_arg('lang', $target, $home);
         }
 
         wp_safe_redirect($redirect_url, 302);
@@ -425,13 +432,13 @@ class LANGFORGE_Core {
     }
 
     /**
- * Whether the current request explicitly names a language — a URL
- * prefix, a ?lang= query, a language subdomain / mapped domain, or the
- * lf_language switch cookie. Gate for the 404→language-home fallback;
- * the pure predicate lives in LANGFORGE_Url_Helper so it stays
- * unit-testable.
+ * The language the current request explicitly signals — a URL prefix, a ?lang= query, a language
+ * subdomain / mapped domain, else the lf_language switch cookie — or '' for none. Gate and target of the
+ * 404→language-home fallback; the pure reading lives in LANGFORGE_Url_Helper so it stays unit-testable.
+ *
+ * @return string Code of an active language, '' for none.
  */
-    private function request_carries_language() {
+    private function request_signalled_language() {
         $request_uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
         $host        = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
         $lang_param  = isset($_GET['lang']) ? sanitize_key(wp_unslash($_GET['lang'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only language routing from URL param, no data mutation.
@@ -444,7 +451,7 @@ class LANGFORGE_Core {
         // very language segment this gate is looking for.
         $raw_home = (string) get_option('home');
 
-        return LANGFORGE_Url_Helper::request_names_language(
+        return LANGFORGE_Url_Helper::language_signalled_by_request(
             $this->get_active_languages(),
             get_option('langforge_url_format', 'directory'),
             is_array($domain_map) ? $domain_map : [],
@@ -635,19 +642,8 @@ class LANGFORGE_Core {
                 $base = set_url_scheme('http://' . sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'] ?? '')) . sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'] ?? '')));
                 $url = add_query_arg('lf_lang', $code, remove_query_arg(['lf_lang', 'lang'], $base));
             } else {
-                // On frontend: use home_url with language
-                $url_format = get_option('langforge_url_format', 'directory');
-                $hide_default = get_option('langforge_hide_default_language', false);
-
-                if ($url_format === 'directory') {
-                    if ($hide_default && $code === $this->get_default_language()) {
-                        $url = home_url('/');
-                    } else {
-                        $url = home_url('/' . $code . '/');
-                    }
-                } else {
-                    $url = add_query_arg('lang', $code, home_url('/'));
-                }
+                // On frontend: the translation of the page that is open, else the home page of the language.
+                $url = $this->get_switcher_target_url($code);
             }
 
             $wp_admin_bar->add_node([
@@ -790,7 +786,8 @@ class LANGFORGE_Core {
                 && empty($_COOKIE['lf_language'])
                 && empty($_COOKIE['lf_autodetect_done'])
                 && (empty($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] === 'GET')
-                && empty($_SERVER['HTTP_X_REQUESTED_WITH'])) {
+                && empty($_SERVER['HTTP_X_REQUESTED_WITH'])
+                && !$this->request_is_crawler()) {
 
                 $detected = $this->detect_browser_language();
                 if ($detected && $detected !== $this->default_language) {
@@ -945,6 +942,24 @@ class LANGFORGE_Core {
     }
 
     /**
+ * Whether the request comes from a known search or preview crawler (by its User-Agent).
+ *
+ * A crawler is served the address it asked for: the first-visit redirect by the language of the browser is
+ * for people. The list is LANGFORGE_Url_Helper::CRAWLER_AGENTS; the site owner adds or removes parts of a
+ * User-Agent (lower case) with the filter `langforge_crawler_user_agents`.
+ *
+ * @return bool
+ */
+    private function request_is_crawler() {
+        $user_agent = sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'] ?? ''));
+        if ($user_agent === '') {
+            return false;
+        }
+        $agents = apply_filters('langforge_crawler_user_agents', LANGFORGE_Url_Helper::CRAWLER_AGENTS);
+        return LANGFORGE_Url_Helper::is_crawler_user_agent($user_agent, is_array($agents) ? $agents : []);
+    }
+
+    /**
  * Detect language from browser Accept-Language header
  * Parses "en-US,en;q=0.9,ru;q=0.8" and matches against active languages
  */
@@ -1005,35 +1020,58 @@ class LANGFORGE_Core {
         $name = $query->get('name');
         $pagename = $query->get('pagename');
 
-        // Language filter using EXISTS (faster than IN subquery)
-        $lang_filter = $wpdb->prepare(
-            " AND (
-                EXISTS (SELECT 1 FROM {$wpdb->postmeta} lf_pm WHERE lf_pm.post_id = {$wpdb->posts}.ID AND lf_pm.meta_key = '_langforge_language' AND lf_pm.meta_value = %s)
-                OR NOT EXISTS (SELECT 1 FROM {$wpdb->postmeta} lf_pm2 WHERE lf_pm2.post_id = {$wpdb->posts}.ID AND lf_pm2.meta_key = '_langforge_language')
-            )",
-            $target_lang
-        );
-
-        // For pages (pagename query var)
+        // For pages (pagename query var): what is in the language of the address, or in none.
         if (!empty($pagename)) {
-            $where .= $lang_filter;
+            $where .= $this->single_language_condition([$target_lang]);
             $query->set('lf_lang_filtered', true);
             return $where;
         }
 
-        // For translatable post types (respect user settings, don't force post/page)
+        // For translatable post types (respect user settings, don't force post/page). A post reached
+        // by its slug has only `name` in the query (the post type is the default one, `post`): it follows the
+        // same rule as a page, and with the languages of the fallback chain added. The chain is empty when
+        // the "Use fallback languages" switch is off or the chain of the language is empty, and then a post
+        // with no translation is not served under the address of the language, as a page is not (a 404,
+        // which the 404 fallback turns into the redirect to the language home).
         $all_types = self::get_translatable_post_types();
+        // The default type is assumed only for the main query, the one that serves the address: a query a theme
+        // or a plugin makes by name for its own purposes keeps what it asked for.
+        $type = !empty($post_type) ? $post_type : ((!empty($name) && $query->is_main_query()) ? 'post' : '');
 
-        if (!empty($post_type) && in_array($post_type, $all_types)) {
-            if (!empty($name) || !empty($query->get($post_type))) {
-                $where .= $lang_filter;
+        if ($type !== '' && in_array($type, $all_types)) {
+            if (!empty($name) || !empty($query->get($type))) {
+                $languages = array_merge([$target_lang], array_filter(self::get_language_fallbacks($target_lang), 'is_string'));
+                $where .= $this->single_language_condition(array_values(array_unique($languages)));
                 $query->set('lf_lang_filtered', true);
             }
         }
 
         return $where;
     }
-    
+
+    /**
+ * The condition of the language rule for a single post or page: it is in one of $languages, or it has no
+ * language (older content, post types the plugin does not track). One place, for posts and pages.
+ *
+ * @param string $languages Language codes the address may serve.
+ * @return string SQL starting with " AND".
+ */
+    private function single_language_condition(array $languages) {
+        global $wpdb;
+        $placeholders = implode(', ', array_fill(0, count($languages), '%s'));
+        // The only thing interpolated is a list of %s placeholders, one per language code; the codes are prepared.
+        // Language filter using EXISTS (faster than IN subquery).
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders built from the count of the language codes passed as the arguments
+        return $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders built from the count of the language codes passed as the arguments
+            " AND (
+                EXISTS (SELECT 1 FROM {$wpdb->postmeta} lf_pm WHERE lf_pm.post_id = {$wpdb->posts}.ID AND lf_pm.meta_key = '_langforge_language' AND lf_pm.meta_value IN ({$placeholders}))
+                OR NOT EXISTS (SELECT 1 FROM {$wpdb->postmeta} lf_pm2 WHERE lf_pm2.post_id = {$wpdb->posts}.ID AND lf_pm2.meta_key = '_langforge_language')
+            )",
+            $languages
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+    }
+
     public function filter_locale($locale) {
         if ($this->should_defer_frontend_to_wpml()) {
             return $locale;
@@ -2399,49 +2437,6 @@ class LANGFORGE_Core {
         $query->set('lf_filtered', true);
     }
     
-    public function filter_permalink($permalink, $post) {
-        if (is_admin()) {
-            return $permalink;
-        }
-
-        // only the directory URL format uses /LANG/ path segments.
-        // In parameter / subdomain / domain modes the rewriter doesn't route
-        // prefixed URLs, so appending /ru/ to a permalink sends the visitor
-        // to a slug that doesn't resolve — the classic "EN switcher leaves
-        // the reader on RU" symptom. Let those formats return the raw slug
-        // permalink; the switcher itself appends ?lang= / rehosts as needed.
-        $url_format = get_option('langforge_url_format', 'directory');
-        if ($url_format !== 'directory') {
-            return $permalink;
-        }
-
-        $post_id = is_object($post) ? $post->ID : $post;
-        $post_lang = get_post_meta($post_id, '_langforge_language', true);
-
-        if (!$post_lang) {
-            $post_lang = $this->default_language;
-        }
-
-        // Default-language URLs may be un-prefixed when hide_default is on.
-        $hide_default = get_option('langforge_hide_default_language', false);
-        if ($hide_default && $post_lang === $this->default_language) {
-            return $permalink;
-        }
-
-        // Add language prefix (directory mode only).
-        $home_url = home_url('/');
-        if (strpos($permalink, $home_url) === 0) {
-            $path = substr($permalink, strlen($home_url));
-            $path_parts = explode('/', trim($path, '/'));
-            if (!empty($path_parts[0]) && isset($this->get_active_languages()[$path_parts[0]])) {
-                return $permalink;
-            }
-            $permalink = $home_url . $post_lang . '/' . $path;
-        }
-
-        return $permalink;
-    }
-    
     // Getters
     public function get_current_language() {
         return $this->current_language ?: $this->default_language;
@@ -2794,6 +2789,105 @@ class LANGFORGE_Core {
         }
     }
 
+    /**
+ * The address of the archive of a term in ITS OWN language: the link WordPress gives the term, written for
+ * the language $code in the address format of the site (folder, ?lang=, language host).
+ *
+ * For hreflang (and whatever else enumerates the translations of a term for machines): get_term_link
+ * alone is answered with the language of the page being viewed (filter_term_link), so every translation
+ * would get the address of the same language. The term is looked up under the guard of the URL filter and
+ * localized to $code afterwards, the one rule of localize_url: the default language is the clean address.
+ *
+ * @param int $term_id Term ID (the translation's own ID).
+ * @param string $taxonomy Taxonomy of the term.
+ * @param string $code Language the term belongs to.
+ * @return string The address, or '' when the term has none.
+ */
+    public function get_term_link_in_language($term_id, $taxonomy, $code) {
+        $prev = $this->in_url_filter;
+        $this->in_url_filter = true;
+        try {
+            $link = get_term_link((int) $term_id, (string) $taxonomy);
+            if (is_wp_error($link) || !is_string($link) || $link === '') {
+                return '';
+            }
+            return $this->do_localize_url($link, $code);
+        } finally {
+            $this->in_url_filter = $prev;
+        }
+    }
+
+    /**
+ * The address of the translation of the page that is open, in language $code; null when the request is not a
+ * single page or the page has no published translation in that language.
+ *
+ * One source for the shortcode switcher (via compute_language_url) and the admin-bar switcher. Call it inside
+ * the url-filter guard (get_language_url and get_switcher_target_url do).
+ *
+ * @param string $code Target language code.
+ * @return string|null
+ */
+    private function translated_page_url($code) {
+        if (!is_singular()) {
+            return null;
+        }
+        $url_format = get_option('langforge_url_format', 'directory');
+        $post_id = get_queried_object_id();
+        // Published only: a switcher link to a draft is a 404 for the visitor.
+        $translation_id = LANGFORGE_Post_Translation::instance()->get_published_translation($post_id, $code);
+        if (!$translation_id || $translation_id === $post_id) {
+            return null;
+        }
+        $permalink = get_permalink($translation_id);
+        // host-based formats: the permalink on the host of the target language (the one rule,
+        // host_url_for_language; the permalink filter already put a post of that language there).
+        if ($url_format === 'subdomain' || $url_format === 'domain') {
+            return $this->host_url_for_language($permalink, $code);
+        }
+        if ($url_format === 'parameter') {
+            return $code === $this->default_language ? $permalink : add_query_arg('lang', $code, $permalink);
+        }
+        return $permalink;
+    }
+
+    /**
+ * The home page of a language in the address format of the site (folder, ?lang=, language host).
+ *
+ * @param string $code Target language code.
+ * @return string
+ */
+    private function language_home_url($code) {
+        $url_format = get_option('langforge_url_format', 'directory');
+        if ($url_format === 'subdomain' || $url_format === 'domain') {
+            return $this->host_url_for_language(home_url('/'), $code);
+        }
+        if ($url_format === 'directory') {
+            if (get_option('langforge_hide_default_language', false) && $code === $this->default_language) {
+                return home_url('/');
+            }
+            return home_url('/' . $code . '/');
+        }
+        return add_query_arg('lang', $code, home_url('/'));
+    }
+
+    /**
+ * Where an entry of the admin-bar language switcher on the storefront goes: the translation of the page that
+ * is open, else the home page of the language (BUG-LANG-SWITCH-01).
+ *
+ * @param string $code Target language code.
+ * @return string
+ */
+    public function get_switcher_target_url($code) {
+        $prev = $this->in_url_filter;
+        $this->in_url_filter = true;
+        try {
+            $translated = $this->translated_page_url($code);
+            return $translated !== null ? $translated : $this->language_home_url($code);
+        } finally {
+            $this->in_url_filter = $prev;
+        }
+    }
+
     private function compute_language_url($code) {
         global $wp;
 
@@ -2802,38 +2896,13 @@ class LANGFORGE_Core {
         // This matches WPML behaviour — the default language URL is always "clean".
         $is_default = ($code === $this->default_language);
 
-        // For host-based modes, build the target host base URL
         $home_parsed = wp_parse_url(home_url());
-        $site_host = $home_parsed['host'] ?? '';
-        $site_port = isset($home_parsed['port']) ? ':' . $home_parsed['port'] : '';
-        $scheme = is_ssl() ? 'https' : 'http';
         $home_path_prefix = trim($home_parsed['path'] ?? '', '/');
 
         // Check if we're on a translated post
-        if (is_singular()) {
-            $post_id = get_queried_object_id();
-            // Published only: a switcher link to a draft is a 404 for the visitor.
-            $translation_id = LANGFORGE_Post_Translation::instance()->get_published_translation($post_id, $code);
-            if ($translation_id && $translation_id !== $post_id) {
-                $permalink = get_permalink($translation_id);
-                // For host-based modes, rewrite the permalink host to the target language host
-                if ($url_format === 'subdomain') {
-                    $target_host = $is_default ? $site_host : $code . '.' . $site_host;
-                    $permalink = preg_replace('#://[^/]+#', '://' . $target_host . $site_port, $permalink);
-                    return $permalink;
-                } elseif ($url_format === 'domain') {
-                    $domain_map = get_option('langforge_domain_map', []);
-                    if (!$is_default && isset($domain_map[$code])) {
-                        $permalink = preg_replace('#://[^/]+#', '://' . $domain_map[$code], $permalink);
-                        return $permalink;
-                    }
-                    return $permalink;
-                }
-                if ($url_format === 'parameter') {
-                    return $is_default ? $permalink : add_query_arg('lang', $code, $permalink);
-                }
-                return $permalink;
-            }
+        $translated = $this->translated_page_url($code);
+        if ($translated !== null) {
+            return $translated;
         }
 
         // Get current clean path without ANY language segments
@@ -2858,27 +2927,9 @@ class LANGFORGE_Core {
 
         $path = implode('/', $clean_parts);
 
-        // Host-based URL modes (subdomain / domain)
-        if ($url_format === 'subdomain') {
-            $target_host = $is_default ? $site_host : $code . '.' . $site_host;
-            $base = $scheme . '://' . $target_host . $site_port;
-            if ($home_path_prefix) {
-                $base .= '/' . $home_path_prefix;
-            }
-            return $base . '/' . $path;
-        }
-
-        if ($url_format === 'domain') {
-            $domain_map = get_option('langforge_domain_map', []);
-            if (!$is_default && isset($domain_map[$code])) {
-                $base = $scheme . '://' . $domain_map[$code];
-                if ($home_path_prefix) {
-                    $base .= '/' . $home_path_prefix;
-                }
-                return $base . '/' . $path;
-            }
-            // Default language or unmapped: use home_url
-            return home_url('/' . $path);
+        // Host-based URL modes (subdomain / domain): the same path on the host of the target language.
+        if ($url_format === 'subdomain' || $url_format === 'domain') {
+            return $this->host_url_for_language(home_url('/' . $path), $code);
         }
 
         // Default language always gets a clean URL (no lang segment/param)
@@ -2926,6 +2977,102 @@ class LANGFORGE_Core {
         }
     }
 
+    /**
+ * The address on the host of a language, in the subdomain and the domain URL formats; any other format,
+ * and a language that has no host of its own (no domain mapped), leave it as it is.
+ *
+ * THE rule for where an address of a language lives, so that no place has a rule of its own: the
+ * permalink filter (and with it get_permalink, the links, hreflang, the canonical and the sitemap),
+ * the language switcher and the URL localizer all end here. The host comes from
+ * LANGFORGE_Url_Helper::language_host. Only the host is changed: scheme, path, query and fragment
+ * stay, a relative address becomes an absolute one. Not behind the reentrancy guard: it reads the raw
+ * home URL and the options, so it is safe while an address is being built.
+ *
+ * @param string $url Absolute address, or root-relative path.
+ * @param string $code Language code the address is written for.
+ * @return string
+ */
+    public function host_url_for_language($url, $code) {
+        $url_format = get_option('langforge_url_format', 'directory');
+        if (!is_string($url) || $url === '' || ($url_format !== 'subdomain' && $url_format !== 'domain')) {
+            return $url;
+        }
+        $parts = wp_parse_url($url);
+        if ($parts === false) {
+            return $url;
+        }
+        $home = wp_parse_url($this->get_raw_home_url());
+        // The port of the address itself; a relative address takes the one of the site.
+        if (!empty($parts['host'])) {
+            $port = isset($parts['port']) ? ':' . $parts['port'] : '';
+        } else {
+            $port = is_array($home) && isset($home['port']) ? ':' . $home['port'] : '';
+        }
+        $host = $this->language_host_for((string) $code, $port);
+        if ($host === '') {
+            return $url;
+        }
+        if (!empty($parts['host'])) {
+            return preg_replace('#://[^/]+#', '://' . $host, $url, 1);
+        }
+        $scheme = is_array($home) && !empty($home['scheme']) ? $home['scheme'] : (is_ssl() ? 'https' : 'http');
+        return $scheme . '://' . $host . '/' . ltrim($url, '/');
+    }
+
+    /**
+ * The host a language is served on (LANGFORGE_Url_Helper::language_host, the one rule), read from the
+ * options and the raw home URL. '' when the language has no host of its own: directory and parameter
+ * formats, or a language of the domain format with no domain mapped.
+ *
+ * @param string $code Language code.
+ * @param string $port ":8080" or "" (the port of the address being written).
+ * @return string Host with the port, or ''.
+ */
+    private function language_host_for($code, $port) {
+        $home       = wp_parse_url($this->get_raw_home_url());
+        $site_host  = is_array($home) ? (string) ($home['host'] ?? '') : '';
+        $domain_map = get_option('langforge_domain_map', []);
+        return LANGFORGE_Url_Helper::language_host(
+            get_option('langforge_url_format', 'directory'),
+            (string) $code,
+            ((string) $code === $this->default_language),
+            is_array($domain_map) ? $domain_map : [],
+            $site_host,
+            $port
+        );
+    }
+
+    /**
+ * `allowed_redirect_hosts`: the hosts of the active languages that have a host of their own, added to the
+ * host of the site that wp_safe_redirect lets through. Only those: no other host, no host of a language
+ * that is not active, none in the directory and parameter formats. The list holds bare hosts (WordPress
+ * compares the host of the address without its port), each as the address is written (a mapped domain
+ * in capitals is compared as it stands) and in lower case.
+ *
+ * @param mixed $hosts Hosts WordPress allows.
+ * @return array
+ */
+    public function filter_allowed_redirect_hosts($hosts) {
+        $hosts = is_array($hosts) ? $hosts : [];
+        $format = get_option('langforge_url_format', 'directory');
+        if ($format !== 'subdomain' && $format !== 'domain') {
+            return $hosts;
+        }
+        foreach (array_keys($this->active_languages) as $code) {
+            $with_port = $this->language_host_for((string) $code, '');
+            if ($with_port === '') {
+                continue;
+            }
+            $host = wp_parse_url('//' . $with_port, PHP_URL_HOST);
+            if (!is_string($host) || $host === '') {
+                continue;
+            }
+            $hosts[] = $host;
+            $hosts[] = strtolower($host);
+        }
+        return array_values(array_unique($hosts));
+    }
+
     private function do_localize_url($url, $code) {
         if (!is_string($url) || $url === '' || $url[0] === '#') {
             return $url;
@@ -2969,25 +3116,8 @@ class LANGFORGE_Core {
         }
 
         // --- Host-based modes: swap the host, keep path/query untouched. ---
-        if ($url_format === 'subdomain') {
-            $target_host = $is_default ? $site_host : $code . '.' . $site_host;
-            $port = isset($parts['port']) ? ':' . $parts['port'] : '';
-            if (!empty($parts['host'])) {
-                return preg_replace('#://[^/]+#', '://' . $target_host . $port, $url, 1);
-            }
-            $scheme = is_ssl() ? 'https' : 'http';
-            return $scheme . '://' . $target_host . '/' . ltrim($url, '/');
-        }
-        if ($url_format === 'domain') {
-            $domain_map = get_option('langforge_domain_map', []);
-            if ($is_default || empty($domain_map[$code])) {
-                return $url;
-            }
-            if (!empty($parts['host'])) {
-                return preg_replace('#://[^/]+#', '://' . $domain_map[$code], $url, 1);
-            }
-            $scheme = is_ssl() ? 'https' : 'http';
-            return $scheme . '://' . $domain_map[$code] . '/' . ltrim($url, '/');
+        if ($url_format === 'subdomain' || $url_format === 'domain') {
+            return $this->host_url_for_language($url, $code);
         }
 
         // --- Parameter mode: add / replace the lang query arg only. ---
