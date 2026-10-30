@@ -3,7 +3,7 @@
  * Plugin Name: Lang Forge – Multilingual, Translation & hreflang SEO
  * Plugin URI: https://langforgewp.com
  * Description: Multilingual plugin for WordPress — language routing (4 URL formats), manual translation, language switcher, string translation, hreflang SEO, Glossary, WooCommerce, unlimited languages, REST/WP-CLI, WPML compatibility, and one-click migration. AI translation available via the Lang Forge Pro add-on.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Author: Avakode
  * Author URI: https://avakode.com
  * Text Domain: langforge
@@ -18,7 +18,9 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LANGFORGE_VERSION', '1.3.0');
+require_once __DIR__ . '/includes/uninstall-preference.php';
+
+define('LANGFORGE_VERSION', '1.4.0');
 // Schema version is independent from plugin version. Bump only when one of
 // the langforge_* tables changes shape; LANGFORGE_Schema::maybe_upgrade compares
 // this against the `langforge_db_version` option on every plugins_loaded.
@@ -39,7 +41,7 @@ define('LANGFORGE_PLUGIN_BASENAME', plugin_basename(__FILE__));
 // this package can read at all: the free plugin stopped bundling a licensing
 // SDK, and a Pro feature is now switched on only by the add-on calling
 // LANGFORGE_Pro_Bridge::enable_feature off the Forge licence API. A
-// pre-1.1.0 add-on answers that question from a Freemius SDK that no longer
+// pre-1.1.0 add-on answers that question from a licensing SDK that no longer
 // ships here and that nothing on the site can reach, so its verdict can be
 // neither refreshed nor revoked.
 
@@ -162,7 +164,7 @@ function langforge_migrate_license_option() {
 function langforge_init() {
     // Schema migrations — runs only when stored `lf_db_version` differs from
     // the LANGFORGE_DB_VERSION constant. Cold installs hit this on the very first
-    // page load after activation; warm updates from Freemius / wp.org get
+    // page load after activation; warm updates from wp.org get
     // their schema bump here (the activation hook itself doesn't fire on
     // updates, so a separate path is mandatory).
     require_once LANGFORGE_PLUGIN_DIR . 'includes/class-schema.php';

@@ -309,7 +309,7 @@ class LANGFORGE_Admin {
         // + Contact Us, then the add-on's own screens, at the end
 
         // Languages keeps slug `lf-settings` because the renderer is
-        // bound there and Freemius / docs deep links know that slug.
+        // bound there and docs deep links know that slug.
         // It's just relabelled "Languages" + reordered to position 1
         // by reorder_submenu below.
         $pro_badge_html = ' <span style="background:#fff4e5;color:#b45309;border:1px solid #fcd9a8;border-radius:3px;font-size:10px;font-weight:700;padding:1px 5px;letter-spacing:.4px;text-transform:uppercase;line-height:1;">PRO</span>';
@@ -596,8 +596,9 @@ CSS);
  * License, Languages (Settings) — matches the canonical order across
  * all Forge plugins. Languages is the parent slug and effectively
  * the Settings page, so it's pinned last; other LF items keep their
- * relative order; Freemius-added Contact Us / License / Account /
- * Pricing are matched by title since their slugs vary.
+ * relative order; Contact Us / License / Account / Pricing items
+ * added by other plugins' SDKs are matched by title since their slugs
+ * vary.
  */
     public function reorder_submenu() {
         global $submenu;
@@ -1145,6 +1146,17 @@ JS);
                                 </span>
                             </label>
                         </div>
+
+                        <?php // Q125: the data of the site (translations, glossary, settings) leaves with the plugin only when this is ticked; the licence record and its token always go. ?>
+                        <div class="lf-option-row" style="margin-top:12px;">
+                            <label class="lf-toggle-label">
+                                <input type="checkbox" name="langforge_delete_data_on_uninstall" value="1" <?php checked(get_option('langforge_delete_data_on_uninstall', false)); ?>>
+                                <span class="lf-toggle-text">
+                                    <strong><?php esc_html_e('Delete Lang Forge data on uninstall', 'langforge'); ?></strong>
+                                    <span><?php esc_html_e('Off by default: deleting the plugin keeps your translations, glossary and settings in place, so an accidental removal does not take them with it. Licence keys and tokens are the exception and are always removed.', 'langforge'); ?></span>
+                                </span>
+                            </label>
+                        </div>
                     </div>
                 </div>
 
@@ -1583,6 +1595,10 @@ JS
             // Save notification setting
             $email_notifications = isset($_POST['langforge_email_notifications']);
             update_option('langforge_email_notifications', $email_notifications);
+
+            // Q125: the opt-in to wipe the site's translations and settings when the plugin is deleted.
+            // Off unless ticked; uninstall.php reads this option by name with no plugin code loaded.
+            update_option('langforge_delete_data_on_uninstall', isset($_POST['langforge_delete_data_on_uninstall']));
 
             // Save auto-detect language
             update_option('langforge_auto_detect_language', isset($_POST['langforge_auto_detect_language']));

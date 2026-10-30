@@ -2,7 +2,7 @@
 /**
  * LangForge schema versioning.
  *
- * Plugin updates from Freemius / wp.org do NOT re-fire the activation hook,
+ * Plugin updates from wp.org do NOT re-fire the activation hook,
  * so any new column / index / table added across versions has to be applied
  * in a separate code path that runs on every page load (cheaply gated by an
  * option flag). Pattern mirrors `RANKFORGE_Redirects::maybe_create_table`.

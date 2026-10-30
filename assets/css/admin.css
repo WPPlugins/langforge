@@ -1984,23 +1984,6 @@ span.lf-col-trans--exists {
     order: 3 !important;
 }
 
-/* ── Freemius pages: reset button overrides ── */
-.lf-admin .fs-actions .button,
-.lf-admin .fs-actions .button-primary,
-.lf-admin #fs_connect .button,
-.lf-admin #fs_connect .button-primary {
-  padding: 0 12px !important;
-  height: 36px !important;
-  line-height: 34px !important;
-  border-radius: 4px !important;
-  overflow: visible !important;
-  transform: none !important;
-}
-.lf-admin .fs-actions .button-primary::after,
-.lf-admin #fs_connect .button-primary::after {
-  display: none !important;
-}
-
 /* =============================================================================
  Branded admin header (shared pattern across Forge plugins)
  Background uses --accent / --accent-active vars from the per-plugin scope.
@@ -2065,8 +2048,6 @@ span.lf-col-trans--exists {
 .sf-brand-header__title { font-size: 17px; font-weight: 700; letter-spacing: 0.2px; line-height: 1.2; }
 .sf-brand-header__tagline { font-size: 14px; opacity: 0.88; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sf-brand-header__version { font-size: 14px; color: #fff; background: rgba(255,255,255,0.20); padding: 3px 10px; border-radius: 100px; font-weight: 600; letter-spacing: 0.3px; flex-shrink: 0; }
-.fs-full-size-wrapper ~ .sf-brand-header,
-.fs-full-size-wrapper .sf-brand-header { display: none; }
 
 /* =============================================================================
  follow-up: design-system checkboxes
@@ -2427,8 +2408,9 @@ button .lf-credits-badge,.button .lf-credits-badge,a.button .lf-credits-badge{ba
 /* End Forge button polish */
 
 /* ─── Forge admin-notice positioning fix ───
- * Freemius and WP-core notices ("Yee-haw! Your plan was successfully
- * upgraded.", license callouts, etc.) sometimes get caught inside
+ * Notices of WP core and of other plugins with their own licensing SDK
+ * (`.fs-notice`: "Your plan was successfully upgraded.", license
+ * callouts, etc.) sometimes get caught inside
  * flex H1 wrappers, ending up rendered to the right of the page
  * title rather than as a proper banner. Force them block-level, full
  * width, with normal margin — same behaviour as on stock WP screens.

@@ -1,54 +1,57 @@
 === Lang Forge – Multilingual, Translation & hreflang SEO ===
 Contributors: avakodeforge
 Donate link: https://avakode.com/?utm_source=wporg&utm_medium=readme&utm_campaign=langforge&utm_content=donate
-Tags: multilingual, translation, language switcher, hreflang, woocommerce
+Tags: multilingual, translation, language-switcher, hreflang, woocommerce
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Make your site multilingual — translate posts, WooCommerce products and strings, add a language switcher and correct hreflang SEO.
+Make a WordPress or WooCommerce site multilingual: unlimited languages, language switcher, hreflang tags and import from other multilingual plugins.
 
 == Description ==
 
-**Lang Forge** is a modern multilingual plugin that handles multilingual URL routing (4 URL formats), manual post and string translation, a language switcher, hreflang SEO, RTL layouts, a glossary, WooCommerce, unlimited languages, and one-click migration from WPML / Polylang / TranslatePress. It ships a REST API and WP-CLI commands and is a drop-in WPML compatibility layer. AI translation is available as the **Lang Forge Pro** add-on.
+**Lang Forge** makes a WordPress site multilingual. Add as many languages as you need, link every post, page, product or custom post type to its translations, and give each language its own address: a subdirectory such as `/fr/`, a query parameter, a subdomain, or a separate domain per language.
 
-= Switching from WPML, Polylang or TranslatePress? =
+Search engines and visitors find the right version. Lang Forge prints hreflang tags, including the x-default entry, for every translated URL and generates an hreflang sitemap. Visitors switch language with a widget, a shortcode or an item in the admin bar, shown as flags, native language names or both. Right-to-left languages (Arabic, Hebrew, Persian, Urdu, Kurdish) are supported.
 
-Lang Forge imports your existing setup instead of making you start over. The migration tool reads your current plugin's data and recreates it: translated posts and their language links, string translations, taxonomy translations, and your language URL structure.
+Texts of your active theme are picked up automatically: a string that passes through WordPress translation functions appears on the String Translation screen when it is shown on the front end, so you translate it there without editing .po files. To list the texts of other plugins, add their text domains under Settings → String Auto-Registration Domains. A glossary keeps brand and product names consistent. Terms can be marked Do Not Translate, and when you save a translation Lang Forge lists the glossary terms it does not follow.
 
-The migration is non-destructive. Your current plugin stays installed and untouched until you confirm the result, so you can compare both side by side and roll back if anything looks wrong.
+On a WooCommerce store you can translate product content, product categories and tags, and store strings such as cart and checkout labels from the same Language panel you use for posts.
 
-If you are coming from WPML, you can also keep your existing theme and plugin code. Lang Forge ships a WPML compatibility layer that implements the functions third-party code expects — `icl_object_id()`, `icl_get_languages()`, `icl_get_current_language()` and `icl_get_default_language()` — so integrations built against WPML call the same functions without edits. One difference to check: unlike WPML, a translation that is still a draft counts as “no translation” for visitors, so `icl_object_id()` gives back the original page (or nothing) until you publish the translation.
+= Moving from another multilingual plugin =
+
+The built-in migration tool reads the data of WPML, Polylang or TranslatePress and recreates translated posts and their language links, string translations, taxonomy translations and your language URL structure. The old plugin stays installed and untouched until you confirm the result. For sites built around WPML there is also a WPML compatibility layer with `icl_object_id()`, `icl_get_languages()`, `icl_get_current_language()` and `icl_get_default_language()`, so integrations written against WPML run without edits. One difference to check: a translation that is still a draft counts as "no translation" for visitors until you publish it.
 
 = Free =
 * Unlimited languages
-* Multilingual URL routing — 4 formats (directory `/fr/`, query `?lang=fr`, subdomain, domain mapping)
-* Manual post / page / CPT translation linking
-* Manual string translation (auto-registered via gettext)
-* Language switcher (widget / shortcode / admin bar)
-* hreflang tags with x-default, plus an hreflang sitemap
-* Glossary
-* WooCommerce product and store string translation
-* WPML compatibility layer (`icl_object_id()`, `icl_get_languages()`, etc.)
-* REST API + WP-CLI commands
-* One-click migration from WPML / Polylang / TranslatePress
-* RTL support (ar/he/fa/ur/ku)
+* Language URLs in four formats: directory, query parameter, subdomain, domain mapping
+* Manual translation linking for posts, pages and custom post types
+* String translation with automatic registration of strings
+* Language switcher: widget, shortcode, admin bar
+* hreflang tags with x-default and an hreflang sitemap
+* Glossary with Do Not Translate terms
+* WooCommerce product, category, tag and store string translation
+* WPML compatibility layer
+* REST API and WP-CLI commands
+* One-click migration from WPML, Polylang and TranslatePress
+* Right-to-left support
 
-= Pro =
-* AI translation with translation memory
-* Visual editor (side-by-side WYSIWYG translation)
-* Frontend translation
-* Elementor + ACF integration
-* Content diff + Translation QA
+= Pro add-on (separate plugin, not part of this download) =
+* AI translation with translation memory, paid with Forge credits
+* Visual editor and frontend translation
+* Elementor and ACF fields in the visual editor
+* Content diff and translation QA
 * Analytics dashboard
-* Import / export XLIFF + CSV
-* Bulk AI translation, translator roles, media/comment translation, live preview
-* Priority email support with an active Pro licence
+* XLIFF and CSV import and export
+* Bulk AI translation, translator roles, media and comment translation, live preview
 
-Part of the **Forge Suite**: twelve WordPress and WooCommerce plugins by Avakode, including Rank Forge, Form Forge and Field Forge.
+The free plugin runs on your own site and contacts no external service.
+
+Documentation: https://langforgewp.com/docs/
+Comparison with other multilingual plugins: https://langforgewp.com/compare/
 
 == External services ==
 
@@ -67,80 +70,32 @@ This plugin contacts no external service. Translation, the language switcher, st
 
 = How do I make my WordPress site multilingual? =
 
-Install Lang Forge, go to Lang Forge → Settings and add the languages you need. Pick how language URLs should look — subdirectories like /fr/, a query parameter, subdomains, or a separate domain per language. From there every post, page and custom post type gets a Language panel where you link or create its translations.
+Install Lang Forge, go to Lang Forge → Languages and add the languages you need. Under Lang Forge → Settings → URL Settings pick how language URLs should look: subdirectories like /fr/, a query parameter, subdomains, or a separate domain per language. Every post, page and custom post type then gets a Language panel where you link or create its translations.
 
-= How do I translate WooCommerce products and categories? =
+= Can I use Lang Forge on a WooCommerce store? =
 
-Lang Forge translates WooCommerce product content, product categories and tags, and store strings such as cart and checkout labels. Open any product in the editor and use the Language panel the same way you would for a post.
+Yes. It translates WooCommerce product content, product categories and tags, and store strings such as cart and checkout labels. Open any product in the editor and use the Language panel the same way you would for a post.
 
-= How do I add hreflang tags to WordPress? =
+= Can I migrate from WPML to Lang Forge? =
 
-Lang Forge outputs hreflang tags automatically in `wp_head` for every translated URL, including the x-default entry, and generates an hreflang sitemap. No manual markup and no separate SEO plugin configuration needed.
+Yes. The built-in migration tool imports your translated posts, the links between them, your string translations and your language URL structure, and WPML stays installed and untouched until you confirm the result. Lang Forge also provides a WPML compatibility layer (`icl_object_id()`, `icl_get_languages()` and related functions), so theme and plugin code written against WPML works without edits. One difference: a translation that is still a draft counts as "no translation" for visitors, so these functions return the original page (or nothing) until the translation is published. Check your theme after the switch.
 
-= Can I use a separate domain for each language? =
+= Does Lang Forge work with my page builder? =
 
-Yes. Domain mapping is one of the four supported URL formats, alongside subdirectories, subdomains and query parameters. You can point example.fr and example.de at the same WordPress install and Lang Forge will serve the correct language on each.
+The free plugin handles standard post content, custom post types and taxonomies, and copies the Elementor data of a page into the translation when you create one. Translating Elementor and ACF fields in a visual editor is part of the separate Lang Forge Pro add-on.
 
-= How do I migrate from Polylang without losing translations? =
+= Is there a free version, and what is in Pro? =
 
-Run the built-in migration tool. It imports your translated posts, the links between them, your string translations and your language URL structure. Polylang stays installed and untouched until you confirm the migration, so nothing is lost if you change your mind.
-
-= Can I migrate from WPML? =
-
-Yes, and your existing code can keep calling the same functions. Beyond importing your content, Lang Forge provides a WPML compatibility layer implementing `icl_object_id()`, `icl_get_languages()` and related functions, so themes and plugins written against WPML work without modification. One difference: unlike WPML, a translation that is still a draft counts as “no translation” for visitors, so these functions return the original page (or nothing) until the translation is published; editors previewing the draft still see it.
-
-= Will my URLs change if I switch from TranslatePress? =
-
-Only if you want them to. The migration tool reads your current language URL format and reproduces it, so existing links and search rankings stay intact. You can change the format later from Settings if you decide to.
-
-= Does it support right-to-left languages like Arabic and Hebrew? =
-
-Yes. Lang Forge includes RTL support for Arabic, Hebrew, Persian, Urdu and Kurdish, switching text direction and adjusting the admin and switcher layout automatically.
-
-= How do I add a language switcher to my menu? =
-
-The switcher is available three ways: as a widget, as a shortcode you can drop anywhere, and in the admin bar. It can display flags, native language names, or both.
-
-= How do I translate strings from my theme or another plugin? =
-
-Any string passed through WordPress translation functions is registered automatically via gettext and appears in the String Translation screen, where you can translate it per language. No .po file editing required.
-
-= Can I translate my site from the command line? =
-
-Yes. Lang Forge ships WP-CLI commands for listing languages, linking and unlinking translations, importing and exporting translation data, and running bulk operations — useful for staging deployments and scripted workflows.
-
-= My site has a very large String Translation table. How do I update its key? =
-
-After an update Lang Forge rebuilds the key of its strings table once, when an admin page is opened, so that names that differ only in case or accent ("Size" and "size", "Resume" and "Résumé") are separate strings. On a site whose strings table has more than 500,000 rows it does not change the table when the admin is opened, because a web request must not hold such a table for minutes, and the admin shows no notice about it. Run `wp langforge strings-key` to see the state and `wp langforge strings-key --yes` to rebuild the key, whatever the number of rows. Until then the site works as before.
-
-= Is there a way to export translations to XLIFF or CSV? =
-
-Import and export of XLIFF and CSV files is available in Lang Forge Pro, for sending content to external translators or translation agencies.
-
-= How many languages can I use on the free version? =
-
-Unlimited. There is no plan-based cap on the number of languages in the free version.
-
-= Does Lang Forge work with my theme? =
-
-Yes. Lang Forge uses standard WordPress hooks — `the_content`, `get_the_title`, hreflang via `wp_head` — so no theme-specific integration is needed.
-
-= Does it work with Elementor and ACF? =
-
-Elementor and ACF field translation is available in Lang Forge Pro. The free version handles standard post content, custom post types and taxonomies.
+This plugin is the free version. It has no limit on the number of languages and includes URL routing, the language switcher, hreflang tags, string translation, the glossary, WooCommerce translation, migration, the REST API and WP-CLI commands. AI translation, translation memory, the visual editors, XLIFF and CSV import and export, and the other Pro features are in the separate Lang Forge Pro add-on.
 
 = Does it slow down my site? =
 
 Basic translation, the language switcher, string translation and hreflang all run locally with no external requests.
 This plugin sends nothing anywhere. The separate Pro add-on, if you add it, lists its own requests in its readme.
 
-= Is AI translation included in the free version? =
+= Does it support right-to-left languages like Arabic and Hebrew? =
 
-No. The free version covers manual translation of posts, strings, taxonomies and WooCommerce content. AI translation, translation memory and bulk AI translation are part of the Lang Forge Pro add-on.
-
-= How much does AI translation cost? =
-
-AI translations consume Forge Credits (separate from the subscription). One credit ≈ one short paragraph. Credits don't expire.
+Yes. Arabic, Hebrew, Persian, Urdu and Kurdish are supported: text direction is switched and the admin and switcher layout adjust automatically.
 
 = Is my content sent to OpenAI? =
 
@@ -158,14 +113,20 @@ You need a glossary when names and terms must read the same on every translated 
 
 == Screenshots ==
 
-1. Multilingual setup — add unlimited languages, set language codes, display labels, switcher visibility and the default language.
-2. Post translation — the Language panel lists every linked translation and creates missing ones in one click.
-3. Translation management — a language column on the posts list with per-language filters, counts and translation shortcuts.
-4. Multilingual URL structure — choose subdirectory, query parameter, subdomain or domain mapping, and set the language fallback chain.
-5. Language switcher — the front-end switcher with flags and native language names.
-6. Migration — Lang Forge detects an existing WPML, Polylang or TranslatePress install and imports it without touching the original data.
+1. Setup: add languages, set language codes, display labels, switcher visibility and the default language.
+2. The Language panel in the editor lists every linked translation and creates missing ones in one click.
+3. A language column on the posts list with per-language filters, counts and translation shortcuts.
+4. URL structure: subdirectory, query parameter, subdomain or domain mapping, with the language fallback chain.
+5. The front-end language switcher with flags and native language names.
+6. Migration: Lang Forge detects an existing multilingual plugin and imports its data without touching the original.
 
 == Changelog ==
+
+= 1.4.0 =
+* If you run the add-on, use Lang Forge Pro 1.1.4 or newer, as before.
+* Uninstall keeps translations, translation memory, glossary, strings, analytics and settings unless "Delete Lang Forge data on uninstall" is selected.
+* Fixed: keep the uninstall choice compatible with older Free versions when only one package has been updated.
+* Removed unused Freemius integration code.
 
 = 1.3.0 =
 * Migration from WPML and Polylang now brings over the translations of categories, tags and other taxonomies: each translated pair becomes one linked group, as the posts do, and a second run does not double the rows. WPML's own bookkeeping taxonomy (translation priority) and taxonomies the site does not register are left out. Migration from Polylang no longer reads Polylang's "sync" list in a translation group as a post.
@@ -387,6 +348,11 @@ You need a glossary when names and terms must read the same on every translated 
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+If you use the add-on, keep Lang Forge Pro 1.1.4 or newer, as before. Uninstall keeps customer data unless the deletion checkbox is selected.
+
+
 
 
 = 1.3.0 =

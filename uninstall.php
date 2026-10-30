@@ -19,14 +19,27 @@
  * - 'forge_license_last_pro_at' (the suite's Pro stamp) always; the suite's
  * 'forge_account_binding' only when no other Forge product is left on the
  * site (Forge_Suite_Registry::neighbour_on_site, the rule every Forge
- * plugin applies). Both above the keep-data gate.
+ * plugin applies). Both above the delete-data gate.
  *
- * Skip everything EXCEPT the credential options (langforge_license_data and its
- * legacy lf_license_data twin, deleted first and unconditionally) if:
- * - LANGFORGE_KEEP_DATA_ON_UNINSTALL constant is defined (set in wp-config.php
- * by ops folks who want to preserve translation data across reinstall).
- * - lf_keep_data_on_uninstall option is truthy (set via a future toggle in
- * Settings → Advanced — UI not shipped yet but the gate is wired).
+ * The content (translations, translation memory, glossary, strings, analytics,
+ * every setting) goes ONLY when the operator asked for it: the "Delete LangForge
+ * data on uninstall" checkbox on the Settings screen, stored as the
+ * langforge_delete_data_on_uninstall option, off by default (decision Q125,
+ * 2026-10-26: the same rule Guard, Flow, Velocity and Draft Forge follow). Until
+ * then deleting the plugin wiped everything unless a developer had set a keep
+ * flag by hand, which nothing in the interface mentioned, so removing the plugin
+ * by accident took every translation with it.
+ *
+ * What goes whatever the checkbox says: the licence record (langforge_license_data
+ * and its legacy lf_license_data twin, with the licence key and the encrypted
+ * Worker token), the plugin's cron events, and the suite's shared state by the
+ * last-Forge-product rule. Secrets are not content.
+ *
+ * The old keep-data switches are still honoured, now as a veto: when
+ * LANGFORGE_KEEP_DATA_ON_UNINSTALL (or its pre-1.0.16 name LF_KEEP_DATA_ON_UNINSTALL)
+ * is defined in wp-config.php, or the langforge_keep_data_on_uninstall option is
+ * truthy, the content stays even if the checkbox is ticked. A developer who wrote
+ * that down meant it.
  *
  * @package LangForge
  */
@@ -96,7 +109,7 @@ foreach ([
 // its events, the credits and updater caches) belongs to the whole suite and goes only with the last
 // Forge product; while one is left, this product takes just its own entry in the Connect error
 // list. The exact list, and the rule, are Forge_Queue::settle_site_on_uninstall's. Above the
-// keep-data gate: that preference is about this product's content, not the suite's state. A
+// delete-data gate: that preference is about this product's content, not the suite's state. A
 // sibling's older copy of the class has no such method: then only the stamp goes, and the queue is
 // left to its own helper, as before.
 if (method_exists('Forge_Queue', 'settle_site_on_uninstall')) {
@@ -108,7 +121,14 @@ if (method_exists('Forge_Queue', 'settle_site_on_uninstall')) {
     }
 }
 
-// Honor opt-out: constant takes precedence (ops-friendly), then option.
+// Opt-IN (Q125): everything from here on is the operator's content, and it goes only when they ticked
+// "Delete LangForge data on uninstall" on the Settings screen (off by default). Read straight from the
+// option, so no plugin class has to load. A stored 0, an empty string or no row at all keeps the data.
+if (!get_option('langforge_delete_data_on_uninstall')) {
+    return;
+}
+
+// The keep switches that predate the checkbox stay as a veto, constant first (ops-friendly), then option.
 // LF_KEEP_DATA_ON_UNINSTALL is the pre-1.0.16 constant name, still honored so
 // sites that set it in wp-config.php before the prefix rename keep their data.
 if (defined('LANGFORGE_KEEP_DATA_ON_UNINSTALL') && LANGFORGE_KEEP_DATA_ON_UNINSTALL) {
