@@ -5,7 +5,7 @@ Tags: multilingual, translation, language-switcher, hreflang, woocommerce
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -121,6 +121,10 @@ You need a glossary when names and terms must read the same on every translated 
 6. Migration: Lang Forge detects an existing multilingual plugin and imports its data without touching the original.
 
 == Changelog ==
+
+= 1.4.1 =
+* If you run the add-on, use Lang Forge Pro 1.1.4 or newer, as before.
+* Background jobs: on a site where WP-Cron is switched off (DISABLE_WP_CRON), queuing a job no longer sends the request that wakes WP-Cron. The site's own cron runner starts the job, as you set it up.
 
 = 1.4.0 =
 * If you run the add-on, use Lang Forge Pro 1.1.4 or newer, as before.
@@ -348,6 +352,9 @@ You need a glossary when names and terms must read the same on every translated 
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.4.1 =
+If you use the add-on, keep Lang Forge Pro 1.1.4 or newer, as before. Sites that switch WP-Cron off no longer get the request that wakes it.
 
 = 1.4.0 =
 If you use the add-on, keep Lang Forge Pro 1.1.4 or newer, as before. Uninstall keeps customer data unless the deletion checkbox is selected.

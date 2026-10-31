@@ -3,7 +3,7 @@
  * Plugin Name: Lang Forge – Multilingual, Translation & hreflang SEO
  * Plugin URI: https://langforgewp.com
  * Description: Multilingual plugin for WordPress — language routing (4 URL formats), manual translation, language switcher, string translation, hreflang SEO, Glossary, WooCommerce, unlimited languages, REST/WP-CLI, WPML compatibility, and one-click migration. AI translation available via the Lang Forge Pro add-on.
- * Version: 1.4.0
+ * Version: 1.4.1
  * Author: Avakode
  * Author URI: https://avakode.com
  * Text Domain: langforge
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 
 require_once __DIR__ . '/includes/uninstall-preference.php';
 
-define('LANGFORGE_VERSION', '1.4.0');
+define('LANGFORGE_VERSION', '1.4.1');
 // Schema version is independent from plugin version. Bump only when one of
 // the langforge_* tables changes shape; LANGFORGE_Schema::maybe_upgrade compares
 // this against the `langforge_db_version` option on every plugins_loaded.

@@ -152,9 +152,19 @@ class Forge_Queue {
         add_action('shutdown', [__CLASS__, 'nudge_cron']);
     }
 
-    /** `shutdown` handler of nudge_cron_at_shutdown. */
+    /**
+ * `shutdown` handler of nudge_cron_at_shutdown.
+ *
+ * Does nothing when WP-Cron is switched off (a system cron runs wp-cron.php
+ * on that site): spawn_cron does not look at DISABLE_WP_CRON itself, core
+ * checks it only in _wp_cron, so the loopback request would go out anyway.
+ * Read the way core reads it: any truthy value means off.
+ */
     public static function nudge_cron(): void {
         self::$nudge_pending = false;
+        if (defined('DISABLE_WP_CRON') && DISABLE_WP_CRON) {
+            return;
+        }
         if (function_exists('spawn_cron')) {
             spawn_cron();
         }

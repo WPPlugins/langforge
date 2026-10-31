@@ -1507,7 +1507,7 @@ msgid "Plugins page"
 msgstr ""
 
 #: admin/class-admin.php:4272
-#: includes/class-forge-queue.php:315
+#: includes/class-forge-queue.php:325
 #: includes/class-migration.php:1561
 #: includes/class-post-translation.php:2328
 #: includes/class-post-translation.php:2736
