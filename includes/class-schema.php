@@ -388,6 +388,28 @@ class LANGFORGE_Schema {
     }
 
     /**
+ * Whether the server compares the names of the strings byte for byte: the column is in a *_bin collation. The Strings screen
+ * reads by the name through the index when it does, and tells the names apart by their bytes in the statements when it does not
+ * (a table above STRINGS_KEY_MAX_ROWS rows that the migration skipped, or failed on, still has the key of the collation of the
+ * site: "Size" and "size" are one key there). What the column is, not what became of the migration: a table can be restored
+ * from another site, or changed by hand.
+ *
+ * @return bool|null True: binary; false: not; null: the columns could not be read (read as "not" by whoever has to decide).
+ */
+    public static function strings_name_is_binary() {
+        global $wpdb;
+        $columns = self::strings_key_columns($wpdb->prefix . 'langforge_strings');
+        if ($columns === null) {
+            return null;
+        }
+        $collation = isset($columns['string_name']->Collation) ? strtolower((string) $columns['string_name']->Collation) : '';
+        if ($collation === '') {
+            return null;
+        }
+        return substr($collation, -4) === '_bin';
+    }
+
+    /**
  * The columns of the key as the server has them now.
  *
  * @return array<string,object>|null Field => row of SHOW FULL COLUMNS, null when the table cannot be read.

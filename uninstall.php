@@ -86,6 +86,28 @@ foreach (['langforge_license_data', 'lf_license_data'] as $langforge_credential)
     delete_site_option($langforge_credential); // multisite: drop any network-stored copy
 }
 
+// The AI retry layer's rows (Forge_AI_Retry, prefix 'lfa': one per unit of paid AI work, the locks, the kept plans, the
+// sweep mark) and what its earlier version kept in transients: technical state of this plugin's requests, not the
+// site's content, so they go with or without the opt-in (Q125 is about content), on every site. The prefix is Lang's
+// alone (the core and the add-on share it); esc_like keeps `_` a literal, so no other product's rows match.
+global $wpdb;
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- uninstall: one prepared DELETE of this plugin's own rows by whole-word prefix through esc_like
+$wpdb->query($wpdb->prepare(
+    "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
+    $wpdb->esc_like('_forge_ai_retry_lfa_') . '%',
+    '_transient_' . $wpdb->esc_like('forge_ai_retry_lfa_') . '%',
+    '_transient_timeout_' . $wpdb->esc_like('forge_ai_retry_lfa_') . '%'
+));
+
+// The tries counter of the queue's jobs (meta of a draft: `_langforge_ai_layer_tries`, and one per job after it): a count the
+// layer's retry keeps, not the site's content, so it goes with or without the opt-in, on every site. Never the layer's own
+// rows (`_forge_ai_retry_*`: the repeat key and the charge marks).
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- uninstall: one prepared DELETE of this plugin's own tries counters by whole-word prefix through esc_like
+$wpdb->query($wpdb->prepare(
+    "DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE %s",
+    $wpdb->esc_like('_langforge_ai_layer_tries') . '%'
+));
+
 
 // Cron events of this plugin, on every site of the network
 
@@ -221,7 +243,9 @@ foreach ($langforge_transient_rows as $langforge_option_name) { // phpcs:ignore 
 // Every LangForge postmeta key uses the unambiguous `_langforge_` prefix, so a
 // single wildcard sweep cleans them ALL — the static keys (_langforge_language,
 // _langforge_translation_group, _langforge_needs_update, _langforge_qa_result,
-// _langforge_media_translations, _langforge_menu_item_language, …), the dynamic
+// _langforge_media_translations, _langforge_menu_item_language, the paid parts of a
+// translation the credits stopped (_langforge_partial, _langforge_partial_pieces,
+// _langforge_partial_held: client data, so they go with the data, Q125), …), the dynamic
 // _langforge_caption_<lang> and _langforge_alt_<lang> (the alt text of a language of an attachment) sets, and the importer markers
 // (_langforge_migrated_from_translatepress[_language]).
 // Legacy `_lf_` keys are renamed to `_langforge_` by the prefix migration, so

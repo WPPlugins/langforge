@@ -455,28 +455,18 @@ class LANGFORGE_WooCommerce_Variations {
             if (get_post_type($source_id) !== 'product' || get_post_type($target_id) !== 'product') {
                 return 0;
             }
-            $pairs = $this->by_root($this->children($target_id));
             $segments = [];
             $targets = [];
-            foreach ($this->children($source_id) as $variation) {
-                $root = $this->root($variation);
-                if (!isset($pairs[$root])) {
-                    continue;
-                }
-                $text = (string) get_post_meta($variation, self::DESCRIPTION_META, true);
-                // Nothing to translate in an empty text or one without a letter in it.
-                if (trim($text) === '' || !preg_match('/\p{L}/u', $text)) {
-                    continue;
-                }
+            foreach ($this->descriptions_to_translate($source_id, $target_id) as $pair => $text) {
                 if ($only_untouched) {
-                    $have = (string) get_post_meta($pairs[$root], self::DESCRIPTION_META, true);
+                    $have = (string) get_post_meta($pair, self::DESCRIPTION_META, true);
                     if ($have !== '' && $have !== $text) {
                         continue;
                     }
                 }
-                $key = 'variation_description:' . $pairs[$root];
+                $key = 'variation_description:' . $pair;
                 $segments[] = ['key' => $key, 'text' => $text];
-                $targets[$key] = $pairs[$root];
+                $targets[$key] = $pair;
             }
             if (!$segments) {
                 return 0;
@@ -496,6 +486,67 @@ class LANGFORGE_WooCommerce_Variations {
             return $written;
         } catch (\Throwable $e) {
             return 0;
+        }
+    }
+
+    /**
+ * The descriptions translate_descriptions translates: for each variation of $source_id that has a pair in $target_id and a
+ * text with a letter in it, the pair => that text, in WooCommerce's order of the variations of the original.
+ *
+ * @return array<int,string>
+ */
+    private function descriptions_to_translate($source_id, $target_id) {
+        $pairs = $this->by_root($this->children($target_id));
+        $texts = [];
+        foreach ($this->children($source_id) as $variation) {
+            $root = $this->root($variation);
+            if (!isset($pairs[$root])) {
+                continue;
+            }
+            $text = (string) get_post_meta($variation, self::DESCRIPTION_META, true);
+            // Nothing to translate in an empty text or one without a letter in it.
+            if (trim($text) === '' || !preg_match('/\p{L}/u', $text)) {
+                continue;
+            }
+            $texts[(int) $pairs[$root]] = $text;
+        }
+        return $texts;
+    }
+
+    /**
+ * The variations of the translation $target_id whose descriptions "Finish translation" of the AI button writes over
+ * (translate_descriptions without $only_untouched; Q228 round 10, the fingerprint of a partial translation): their ids,
+ * sorted. None for what is not a pair of products.
+ *
+ * @return int
+ */
+    public function descriptions_finish_writes($source_id, $target_id) {
+        try {
+            $source_id = (int) $source_id;
+            $target_id = (int) $target_id;
+            if (get_post_type($source_id) !== 'product' || get_post_type($target_id) !== 'product') {
+                return [];
+            }
+            $ids = array_map('intval', array_keys($this->descriptions_to_translate($source_id, $target_id)));
+            sort($ids, SORT_NUMERIC);
+            return $ids;
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
+ * The variations of a product as "Finish translation" of the AI button finds them to write into (on sale or switched off, not
+ * the deleted ones): their ids. Q228 round 11: a variation of a partial translation that is not among them any more is gone
+ * (deleted, or made again under another id by the sync of the structure), and its place in the fingerprint is left out.
+ *
+ * @return int|null Null when they cannot be read.
+ */
+    public function variations_of($product_id) {
+        try {
+            return $this->children((int) $product_id);
+        } catch (\Throwable $e) {
+            return null;
         }
     }
 

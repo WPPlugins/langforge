@@ -126,10 +126,97 @@ class LANGFORGE_Admin {
         echo '</p></div>';
     }
 
+    /** @var callable|null The clock of a step of the bulk run (seconds as a float); null is microtime(true). Tests set it. */
+    public static $clock = null;
+
+    /** @var float Seconds a step of the bulk run works before it hands the rest to the next request. */
+    public static $step_budget = 15.0;
+
+    /** Seconds a bulk run is kept between its steps. */
+    const BULK_RUN_TTL = 3600;
+
+    /** Seconds after which a step that never answered (a killed request) no longer blocks the next one. */
+    const BULK_STEP_LOCK = 120;
+
+    /** Segments sent to the AI in one call: the AI works one segment at a time (up to a minute each), so a step is at most the budget and one batch. */
+    const BULK_BATCH = 5;
+
+    /** Steps in a row a run may wait (a lost answer, a request still running) before it is closed. */
+    const LAYER_STALLS_MAX = 8;
+
+    /** @var int Seconds a start waits for the server lock of the domain (two starts in the same moment). */
+    public static $start_lock_wait = 3;
+
+    /**
+ * The run of this user in this domain that was left (a closed tab, a dropped connection) and can be gone on with: its state is
+ * kept and nothing holds the domain. Taking it up costs nothing that was paid for, because it goes on from its point.
+ *
+ * @param int $user The user.
+ * @param string $domain The text domain.
+ * @return array{run:string,seq:int,mode:string,translated:int}|null
+ */
+    public static function interrupted_run($user, $domain) {
+        $token = get_transient('langforge_aibulk_last_' . (int) $user . '_' . md5((string) $domain));
+        if (!is_string($token) || !preg_match('/^[a-f0-9]{20}$/', $token)) {
+            return null;
+        }
+        $state = get_transient('langforge_aibulk_' . (int) $user . '_' . $token);
+        if (!is_array($state) || (int) ($state['user'] ?? 0) !== (int) $user || (string) ($state['domain'] ?? '') !== (string) $domain) {
+            return null;
+        }
+        if (!empty($state['busy']) && (time() - (int) $state['busy']) < self::BULK_STEP_LOCK) {
+            return null;
+        }
+        $lock = get_transient('langforge_aibulk_lock_' . md5((string) $domain));
+        if (is_array($lock) && !empty($lock['run']) && (time() - (int) ($lock['at'] ?? 0)) < self::BULK_STEP_LOCK) {
+            return null; // some run holds the domain now (this one, working, or a newer one)
+        }
+        if (self::newer_run_went_through($domain, $token)) {
+            return null; // a newer run of the domain has gone through (and its lock is gone): this one would pay for its segments again
+        }
+        return ['run' => $token, 'seq' => (int) ($state['seq'] ?? 0), 'mode' => (string) ($state['mode'] ?? 'missing'), 'translated' => (int) ($state['done'] ?? 0)];
+    }
+
+    /**
+ * The marker of the last run of a domain: its token and the time, kept as long as the state of a run. Written at the start,
+ * renewed by each step and at the end, so that a run left behind is told from the latest one even when the lock is gone.
+ *
+ * @param string $domain The text domain.
+ * @param string $token The run token.
+ */
+    private static function mark_last_run($domain, $token) {
+        set_transient('langforge_aibulk_last_run_' . md5((string) $domain), ['run' => (string) $token, 'at' => time()], self::BULK_RUN_TTL);
+    }
+
+    /**
+ * Whether the last run of the domain is another one than this: then this one is older and goes on no more.
+ *
+ * @param string $domain The text domain.
+ * @param string $token The run token.
+ * @return bool
+ */
+    private static function newer_run_went_through($domain, $token) {
+        $marker = get_transient('langforge_aibulk_last_run_' . md5((string) $domain));
+        return is_array($marker) && !empty($marker['run']) && (string) $marker['run'] !== (string) $token;
+    }
+
+    /** @return float */
+    private static function bulk_now() {
+        return (float) (self::$clock ? call_user_func(self::$clock) : microtime(true));
+    }
+
     /**
  * bulk AI-translate all strings in a domain across all active
  * target languages, save each translation directly to the strings table.
- * Returns a summary the UI can reload after.
+ *
+ * The run goes in steps, one AJAX request each: a step works to a budget of time (self::$step_budget) and answers
+ * {done:false, run, seq, lang, cursor, translated, skipped, errors, message}; the page sends run and seq back for the next
+ * step, until the answer is done:true with the closing message. The point of the run (language, cursor) is only in the state:
+ * seq counts the steps, so a step sent twice or out of order is told from the next one without comparing text (a name
+ * passed through sanitize_text_field would not be the name it was). The state between the steps (the order of the languages, the
+ * point reached, the counts, the source texts a pass writes over) is a transient of the user and the run token, kept for an
+ * hour. A step sent twice, out of order, with a token of another user, expired or broken translates nothing: a segment goes
+ * to the AI once, and the AI is what the customer pays for.
  */
     public function ajax_ai_translate_strings_bulk() {
         check_ajax_referer('langforge_admin_nonce', 'nonce');
@@ -147,6 +234,252 @@ class LANGFORGE_Admin {
             wp_send_json_error(['message' => __('AI translation not configured.', 'langforge')]);
         }
 
+        $user  = (int) get_current_user_id();
+        $token = sanitize_key(wp_unslash($_POST['run'] ?? ''));
+        $key   = '';
+        $started_now = ($token === '');
+        if ($started_now) {
+            $state = $this->bulk_start_state($user);
+            $token = bin2hex(random_bytes(10));
+        } else {
+            $state = false;
+            if (preg_match('/^[a-f0-9]{20}$/', $token)) {
+                $state = get_transient('langforge_aibulk_' . $user . '_' . $token);
+            }
+            $expired = __('This translation run has expired or is not yours. Start it again.', 'langforge');
+            if (!is_array($state) || (int) ($state['user'] ?? 0) !== $user) {
+                wp_send_json_error(['message' => $expired]);
+            }
+            if (!isset($_POST['seq']) || absint(wp_unslash($_POST['seq'])) !== (int) ($state['seq'] ?? -1)) {
+                wp_send_json_error(['message' => __('This step is not the next one of the run. Nothing was translated.', 'langforge')]);
+            }
+            if (!empty($state['busy']) && (time() - (int) $state['busy']) < self::BULK_STEP_LOCK) {
+                wp_send_json_error(['message' => __('The previous step of this run is still working.', 'langforge')]);
+            }
+        }
+        $key      = 'langforge_aibulk_' . $user . '_' . $token;
+        $domain   = (string) $state['domain'];
+        $lock_key = 'langforge_aibulk_lock_' . md5($domain);
+        $already  = __('A translation run for this text domain is already in progress.', 'langforge');
+        // Two requests in the same moment must not both find the domain free: the check and the lock are taken under a server lock.
+        global $wpdb;
+        $mysql_lock = 'langforge_aibulk_start_' . md5($domain);
+        $got = is_object($wpdb) && method_exists($wpdb, 'get_var') ? $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $mysql_lock, (int) self::$start_lock_wait)) : null; // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a server lock, no table.
+        $release = function () use ($wpdb, $mysql_lock, $got) {
+            if ($got !== null && (string) $got === '1') {
+                $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $mysql_lock)); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a server lock, no table.
+            }
+        };
+        if ($got !== null && (string) $got !== '1') {
+            wp_send_json_error(['message' => $already]); // another request holds the start of this domain
+        }
+        // One run of a text domain at a time: a second one would pay for the same segments again. A step of a run another run has
+        // taken the domain from (an old run gone on with) is refused for the same reason.
+        $lock = get_transient($lock_key);
+        if (is_array($lock) && !empty($lock['run']) && (string) $lock['run'] !== $token && (time() - (int) ($lock['at'] ?? 0)) < self::BULK_STEP_LOCK && is_array(get_transient('langforge_aibulk_' . (int) ($lock['user'] ?? 0) . '_' . $lock['run']))) {
+            $release();
+            wp_send_json_error(['message' => $already]);
+        }
+        // A run that is not the latest of its domain (a newer one has started, or gone through and let its lock go) pays nothing more.
+        if (!$started_now && self::newer_run_went_through($domain, $token)) {
+            $release();
+            wp_send_json_error(['message' => __('A newer translation run has already gone through this text domain. Nothing was translated.', 'langforge')]);
+        }
+        $state['seq'] = (int) ($state['seq'] ?? 0) + 1; // the step that is taken now; the page sends it back with the next one
+        $state['busy'] = time();
+        set_transient($key, $state, self::BULK_RUN_TTL);
+        // The lock is held for 120 s from the last batch and renewed after each one: a closed tab or a proxy 504 frees the domain in two minutes, not in an hour.
+        $hold = function () use ($lock_key, $token, $user) {
+            set_transient($lock_key, ['run' => $token, 'user' => $user, 'at' => time()], self::BULK_STEP_LOCK);
+        };
+        $hold();
+        set_transient('langforge_aibulk_last_' . $user . '_' . md5($domain), $token, self::BULK_RUN_TTL);
+        self::mark_last_run($domain, $token);
+        $release();
+        $force       = ($state['mode'] === 'all');
+        $default_lang = LANGFORGE_Core::instance()->get_default_language();
+        $translator  = LANGFORGE_String_Translation::instance();
+        $started     = self::bulk_now();
+        $budget      = (float) self::$step_budget;
+        $out_of_time = function () use ($started, $budget) {
+            return (self::bulk_now() - $started) >= $budget;
+        };
+
+        $credits_out = false;
+        $stall       = null; // a lost answer or a request still running: ['code', 'message', 'wait', 'rest' => the segments not settled]
+
+        // One batch of segments of a target language: the translations go straight to the strings table.
+        $run_batch = function (array $batch, $target_lang) use ($ai, $translator, $domain, $default_lang, $force, &$state, &$credits_out, &$stall) {
+            $result = $ai->translate_bulk($batch, $default_lang, $target_lang, $force, true);
+            if (is_wp_error($result)) {
+                if ($result->get_error_code() === 'credits_exhausted') {
+                    $credits_out = true; // a hard stop: nothing more is sent
+                    return;
+                }
+                if (in_array($result->get_error_code(), ['ai_in_progress', 'ai_connection_lost'], true)) {
+                    // Not an error of the run: what came back is written, the rest of the batch waits for the next step and goes
+                    // with the keys it had (the segment whose answer was lost is asked again with its own key: not charged twice).
+                    $edata   = $result->get_error_data();
+                    $edata   = is_array($edata) ? $edata : [];
+                    $handled = isset($edata['handled']) && is_array($edata['handled']) ? array_map('strval', $edata['handled']) : [];
+                    foreach (isset($edata['translations']) && is_array($edata['translations']) ? $edata['translations'] : [] as $name => $translated) {
+                        if (!is_string($translated) || $translated === '') { $state['skipped']++; continue; }
+                        $translator->save_translation($name, $domain, $target_lang, $translated);
+                        $state['done']++;
+                    }
+                    $rest = [];
+                    foreach ($batch as $segment) {
+                        if (!in_array((string) $segment['key'], $handled, true)) {
+                            $rest[] = $segment;
+                        }
+                    }
+                    $wait  = $result->get_error_code() === 'ai_in_progress' && isset($edata['retry_after']) ? (int) $edata['retry_after'] : 3;
+                    $stall = ['code' => (string) $result->get_error_code(), 'message' => $result->get_error_message(), 'wait' => max(1, min(120, $wait)), 'rest' => $rest];
+                    return;
+                }
+                $state['errors'][] = $target_lang . ': ' . $result->get_error_message();
+                return;
+            }
+            if (!is_array($result)) return;
+            foreach ($result as $name => $translated) {
+                if (!is_string($translated) || $translated === '') { $state['skipped']++; continue; }
+                $translator->save_translation($name, $domain, $target_lang, $translated);
+                $state['done']++;
+            }
+        };
+
+        $finished = false;
+        $langs    = $state['langs'];
+        while ($state['li'] < count($langs)) {
+            $target  = $langs[$state['li']];
+            $batch   = $state['pending']; // segments a step before read and did not send (a batch is BULK_BATCH, across the parts)
+            $pos     = null;
+            $by_batch = false;
+            try {
+                // Batches of BULK_BATCH segments, so that a step is not longer than the budget and one batch. In 'missing' mode the slots that already have a translation are
+                // skipped; in 'all' mode they are included so they get regenerated.
+                $segments = LANGFORGE_Strings_List::ai_segments($domain, $target, $state['mode'], LANGFORGE_Strings_List::RUN_CHUNK, $state['frozen'], $state['after'], $out_of_time, $pos);
+                foreach ($segments as $segment) {
+                    $batch[] = $segment;
+                    if (count($batch) === self::BULK_BATCH) {
+                        $run_batch($batch, $target);
+                        $hold();
+                        if ($credits_out) {
+                            break;
+                        }
+                        if ($stall) {
+                            $state['pending'] = $stall['rest'];
+                            $state['after']   = (string) $segment['key'];
+                            break;
+                        }
+                        $batch = [];
+                        $state['pending'] = [];
+                        $state['after']   = (string) $segment['key'];
+                        if ($out_of_time()) {
+                            $by_batch = true;
+                            break;
+                        }
+                    }
+                }
+            } catch (\RuntimeException $e) {
+                $state['errors'][] = $target . ': ' . $e->getMessage();
+                $finished = true;
+                break;
+            }
+            if ($credits_out || $by_batch || $stall) {
+                break;
+            }
+            if (is_array($pos) && !empty($pos['stopped'])) {
+                $state['after']   = $pos['after'];
+                $state['pending'] = $batch;
+                break;
+            }
+            if ($batch) {
+                $run_batch($batch, $target);
+                $hold();
+                if ($credits_out) {
+                    break;
+                }
+                if ($stall) {
+                    // The language is read to its end: the cursor is at its last segment, what is not settled waits in pending.
+                    $last             = end($batch);
+                    $state['pending'] = $stall['rest'];
+                    $state['after']   = (string) $last['key'];
+                    break;
+                }
+            }
+            $state['li']++;
+            $state['after']   = null;
+            $state['pending'] = [];
+            if ($state['li'] < count($langs) && $out_of_time()) {
+                break;
+            }
+        }
+        if ($state['li'] >= count($langs) || $credits_out) {
+            $finished = true;
+        }
+        // A step that waits (a lost answer, a request still running) is not an error and does not end the run; a run that has
+        // waited LAYER_STALLS_MAX steps in a row is closed with the layer's words, and whatever was bought is kept under its keys.
+        $stalls = $stall ? (int) ($state['stalls'] ?? 0) + 1 : 0;
+        $state['stalls'] = $stalls;
+        $stopped_waiting = false;
+        if ($stall && $stalls > self::LAYER_STALLS_MAX) {
+            $finished        = true;
+            $stopped_waiting = true;
+        }
+
+        $data = [
+            'translated' => $state['done'],
+            'skipped'    => $state['skipped'],
+            'errors'     => $state['errors'],
+        ];
+        if ($finished) {
+            delete_transient($key);
+            delete_transient($lock_key);
+            delete_transient('langforge_aibulk_last_' . $user . '_' . md5($domain));
+            self::mark_last_run($domain, $token); // the finished run stays the latest one: an older run left behind is not taken up
+            $data['done'] = true;
+            if ($stopped_waiting) {
+                $data['stopped'] = true;
+                $data['message'] = $stall['message'];
+                wp_send_json_success($data);
+            }
+            if ($credits_out) {
+                $data['credits_exhausted'] = true;
+                /* translators: %d: number of strings translated before the credits ran out; the sentence takes the form of that number. */
+                $data['message'] = sprintf(_n('Your AI credits have run out. %d string was translated before that; the run is closed and nothing more was sent. Add credits and run it again for the rest.', 'Your AI credits have run out. %d strings were translated before that; the run is closed and nothing more was sent. Add credits and run it again for the rest.', $state['done'], 'langforge'), $state['done']);
+                wp_send_json_success($data);
+            }
+            /* translators: %d: number of strings translated; the sentence takes the form of that number. */
+            $data['message'] = sprintf(_n('Translated %d string. Reloading…', 'Translated %d strings. Reloading…', $state['done'], 'langforge'), $state['done']);
+            wp_send_json_success($data);
+        }
+        $state['busy'] = 0;
+        $hold();
+        set_transient($key, $state, self::BULK_RUN_TTL);
+        $data['done']   = false;
+        $data['run']    = $token;
+        $data['seq']    = (int) $state['seq'];
+        $data['lang']   = (string) $langs[$state['li']];
+        $data['cursor'] = $state['after'] === null ? '' : (string) $state['after'];
+        /* translators: %d: number of strings translated so far; the sentence takes the form of that number. */
+        $data['message'] = sprintf(_n('Translated %d string so far…', 'Translated %d strings so far…', $state['done'], 'langforge'), $state['done']);
+        if ($stall) {
+            $data['waiting'] = true;
+            $data['wait']    = $stall['wait'];
+            $data['message'] = $stall['message'];
+        }
+        wp_send_json_success($data);
+    }
+
+    /**
+ * The state of a bulk run that begins: the checks of the domain and the languages, in the order the run goes through them.
+ *
+ * @param int $user The user who starts it.
+ * @return array
+ */
+    private function bulk_start_state($user) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only called from ajax_ai_translate_strings_bulk, which checks the nonce and the capability first
         $domain = sanitize_text_field(wp_unslash($_POST['domain'] ?? ''));
         if (empty($domain)) {
             wp_send_json_error(['message' => __('Domain is required.', 'langforge')]);
@@ -155,62 +488,38 @@ class LANGFORGE_Admin {
         // Mode: 'missing' (default) translates only empty slots; 'all' regenerates
         // every slot — overwriting existing values AND bypassing Translation Memory
         // ($force) so it truly re-runs the AI instead of re-applying a cached value.
-        $mode  = (sanitize_key(wp_unslash($_POST['mode'] ?? 'missing')) === 'all') ? 'all' : 'missing';
-        $force = ($mode === 'all');
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- same caller, nonce already checked
+        $mode = (sanitize_key(wp_unslash($_POST['mode'] ?? 'missing')) === 'all') ? 'all' : 'missing';
 
-        $default_lang    = LANGFORGE_Core::instance()->get_default_language();
-        $active_languages = LANGFORGE_Core::instance()->get_active_languages();
+        $default_lang = LANGFORGE_Core::instance()->get_default_language();
+        $langs = [];
+        foreach (LANGFORGE_Core::instance()->get_active_languages() as $target_lang => $lang_info) {
+            if ($target_lang !== $default_lang) {
+                $langs[] = (string) $target_lang;
+            }
+        }
 
-        // Fetch every unique source string in the domain. Use the same dedup
-        // logic as the UI (earliest-id row wins as the source).
-        $all = $this->get_unique_strings($domain);
-        if (empty($all)) {
+        // Every unique source string in the domain, as the list shows it (the earliest-id row wins as the source), is read in parts of
+        // names (LANGFORGE_Strings_List::ai_segments): a step holds one part at a time, not the domain.
+        if (LANGFORGE_Strings_List::count_names($domain) === 0) {
             wp_send_json_error(['message' => __('No strings found in this domain.', 'langforge')]);
         }
 
-        $translator = LANGFORGE_String_Translation::instance();
-        $total_done = 0;
-        $total_skipped = 0;
-        $errors = [];
-
-        foreach ($active_languages as $target_lang => $lang_info) {
-            if ($target_lang === $default_lang) continue;
-
-            // Collect source-text. In 'missing' mode skip slots that already have a
-            // translation; in 'all' mode include them so they get regenerated.
-            $segments = [];
-            foreach ($all as $name => $data) {
-                if ($mode !== 'all' && !empty($data['translations'][$target_lang])) continue;
-                $source_text = $data['translations'][$data['source_lang']] ?? '';
-                if ($source_text === '') continue;
-                $segments[] = ['key' => $name, 'text' => $source_text];
-            }
-            if (empty($segments)) continue;
-
-            // 20-segment batches to stay inside token limits.
-            $batches = array_chunk($segments, 20);
-            foreach ($batches as $batch) {
-                $result = $ai->translate_bulk($batch, $default_lang, $target_lang, $force);
-                if (is_wp_error($result)) {
-                    $errors[] = $target_lang . ': ' . $result->get_error_message();
-                    continue;
-                }
-                if (!is_array($result)) continue;
-                foreach ($result as $name => $translated) {
-                    if (!is_string($translated) || $translated === '') { $total_skipped++; continue; }
-                    $translator->save_translation($name, $domain, $target_lang, $translated);
-                    $total_done++;
-                }
-            }
-        }
-
-        wp_send_json_success([
-            'translated' => $total_done,
-            'skipped'    => $total_skipped,
-            'errors'     => $errors,
-            /* translators: %d: number of strings translated; the sentence takes the form of that number. */
-            'message'    => sprintf(_n('Translated %d string. Reloading…', 'Translated %d strings. Reloading…', $total_done, 'langforge'), $total_done),
-        ]);
+        return [
+            'user'    => (int) $user,
+            'domain'  => $domain,
+            'mode'    => $mode,
+            'langs'   => $langs,
+            'li'      => 0,       // the language in hand
+            'after'   => null,    // the last name of the language in hand that is done with
+            'pending' => [],      // segments read and not yet sent (less than a batch)
+            'frozen'  => [],      // source texts a pass writes over, kept for the passes after it (see ai_segments)
+            'done'    => 0,
+            'skipped' => 0,
+            'errors'  => [],
+            'busy'    => 0,
+            'seq'     => 0,       // the steps taken; the page sends it back, a step of another count translates nothing
+        ];
     }
 
     public function add_body_class($classes) {
@@ -1757,28 +2066,6 @@ JS
     }
     
     /**
- * Get unique strings grouped by name with all translations
- */
-    private function get_unique_strings($domain = null) {
-        global $wpdb;
-        $table = $wpdb->prefix . 'langforge_strings';
-
-        if ($domain) {
-            $all_strings = $wpdb->get_results($wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; admin read
-                "SELECT * FROM $table WHERE string_domain = %s ORDER BY LOWER(string_name), string_name, string_language", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix, value is %-prepared.
-                $domain
-            ));
-        } else {
-            $all_strings = $wpdb->get_results( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; admin read
-                "SELECT * FROM $table ORDER BY LOWER(string_domain), string_domain, LOWER(string_name), string_name, string_language" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix; static query.
-            );
-        }
-        
-        // One entry per name (source language = the earliest record; two domains with one name are not mixed).
-        return LANGFORGE_Strings_Screen::group_rows((array) $all_strings);
-    }
-    
-    /**
  * The theme usage example of the Strings page. It shows a theme's own text
  * domain, so it lives in a plain text file shown as text, not as PHP code
  * of this plugin.
@@ -1835,7 +2122,6 @@ JS
         $current_domain = isset($_GET['domain']) ? sanitize_text_field(wp_unslash($_GET['domain'])) : '';
         $current_lang = isset($_GET['lang']) ? sanitize_text_field(wp_unslash($_GET['lang'])) : '';
 
-        $strings = LANGFORGE_String_Translation::instance()->get_strings($current_domain ?: null, $default_lang);
         $domain_counts = $this->get_domain_counts();
         $woo_active = class_exists('WooCommerce');
         ?>
@@ -1895,21 +2181,20 @@ JS
             <h2><?php esc_html_e('Translate Strings', 'langforge'); ?></h2>
             
             <?php
-            // Get all unique strings (group by name)
-            $unique_strings = $this->get_unique_strings($current_domain);
-
             // pagination — strings can run into the thousands once
             // theme/plugin domains get auto-registered, and pasting that as one
-            // table is hostile UX. We paginate in PHP after dedup so source-id
-            // grouping still works.
+            // table is hostile UX. The server finds the names of the page and only
+            // their rows are read (LANGFORGE_Strings_List::page): the page is what
+            // the whole list cut out, with the source-id grouping kept, without the
+            // whole table in memory.
             $allowed_per_page = [25, 50, 100, 200];
             $per_page = isset($_GET['per_page']) ? (int) $_GET['per_page'] : 25;
             if (!in_array($per_page, $allowed_per_page, true)) $per_page = 25;
-            $total_strings = count($unique_strings);
-            $total_pages   = max(1, (int) ceil($total_strings / $per_page));
-            $current_page  = isset($_GET['paged']) ? max(1, (int) $_GET['paged']) : 1;
-            if ($current_page > $total_pages) $current_page = $total_pages;
-            $paged_strings = array_slice($unique_strings, ($current_page - 1) * $per_page, $per_page, true);
+            $list          = LANGFORGE_Strings_List::page($current_domain, $per_page, isset($_GET['paged']) ? max(1, (int) $_GET['paged']) : 1);
+            $total_strings = $list['total'];
+            $total_pages   = $list['pages'];
+            $current_page  = $list['page'];
+            $unique_strings = $list['entries'];
             $has_filter    = (bool) ($current_domain || $current_lang);
             $clear_url     = admin_url('admin.php?page=langforge-strings');
             ?>
@@ -1935,10 +2220,7 @@ JS
                 <?php else: ?>
                     <p><?php echo esc_html(LANGFORGE_Strings_Screen::empty_text($woo_active)); ?></p>
                 <?php endif; ?>
-            <?php else:
-                // Limit the rendered list to the current page; keep $unique_strings intact for AI bulk count if needed.
-                $unique_strings = $paged_strings;
-            ?>
+            <?php else: ?>
                 <?php // results summary + pagination top + per-page selector ?>
                 <div class="lf-strings-toolbar" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 8px;flex-wrap:wrap;">
                     <div style="font-size:14px;color:#475569;">
@@ -2132,23 +2414,18 @@ JS
                     $ai_missing_langs = [];
                     $ai_all_langs     = [];
                     if ($ai_enabled && $current_domain) {
-                        // Re-fetch the FULL domain set: $unique_strings is reduced to
-                        // the current page by the pagination slice above, but the bulk
-                        // handler runs over EVERY string in the domain.
-                        $ai_all_strings = $this->get_unique_strings($current_domain);
+                        // The bulk handler runs over EVERY string in the domain, not the page: the server counts the same
+                        // slots (LANGFORGE_Strings_List::ai_slots), a source text is needed for a slot to count.
+                        $ai_targets = [];
                         foreach ($languages as $ai_tlang => $ai_tinfo) {
                             if ($ai_tlang === $default_lang) { continue; }
-                            foreach ($ai_all_strings as $ai_sdata) {
-                                $ai_src = isset($ai_sdata['translations'][$ai_sdata['source_lang']]) ? $ai_sdata['translations'][$ai_sdata['source_lang']] : '';
-                                if ($ai_src === '') { continue; } // no source text → not translatable in either mode
-                                $ai_all_slots++;
-                                $ai_all_langs[$ai_tlang] = true;
-                                if (empty($ai_sdata['translations'][$ai_tlang])) {
-                                    $ai_pending++;
-                                    $ai_missing_langs[$ai_tlang] = true;
-                                }
-                            }
+                            $ai_targets[] = $ai_tlang;
                         }
+                        $ai_slots         = LANGFORGE_Strings_List::ai_slots($current_domain, $ai_targets);
+                        $ai_pending       = $ai_slots['pending'];
+                        $ai_all_slots     = $ai_slots['all_slots'];
+                        $ai_missing_langs = $ai_slots['missing_langs'];
+                        $ai_all_langs     = $ai_slots['all_langs'];
                     }
                     $ai_missing_cost       = $ai_pending   * $ai_unit_cost;
                     $ai_all_cost           = $ai_all_slots * $ai_unit_cost;
@@ -2210,6 +2487,15 @@ JS
                                 <?php disabled(!$ai_configured); ?>>
                             <?php echo wp_kses( $ai_btn_inner, forge_kses_credit_badge() ); ?>
                         </button>
+                        <?php
+                        $interrupted = ($current_domain && $ai_configured) ? self::interrupted_run(get_current_user_id(), $current_domain) : null;
+                        if ($interrupted): ?>
+                        <button type="button" id="lf-ai-continue" class="button"
+                                data-domain="<?php echo esc_attr($current_domain); ?>"
+                                data-run="<?php echo esc_attr($interrupted['run']); ?>"
+                                data-seq="<?php echo (int) $interrupted['seq']; ?>"
+                                data-mode="<?php echo esc_attr($interrupted['mode']); ?>"><?php esc_html_e('Continue the interrupted run', 'langforge'); ?></button>
+                        <?php endif; ?>
                         <?php if (!$current_domain): ?>
                             <span style="font-size:14px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:4px 10px;">
                                 <span class="dashicons dashicons-info" style="font-size:14px;width:12px;height:12px;vertical-align:text-bottom;"></span>
@@ -2275,37 +2561,78 @@ JS
                         var $modal = jQuery('#lf-ai-modal');
                         function closeModal(){ $modal.css('display','none').attr('aria-hidden','true'); }
 
-                        function runBulk($btn, mode){
+                        // The run goes in steps (ajax_ai_translate_strings_bulk()): each request works for a few seconds and answers where it
+                        // stopped; the next one goes on from there until the answer says done. A second press during a run starts nothing.
+                        var bulkRunning = false;
+                        function runBulk($btn, mode, resumeRun, resumeSeq){
+                            if (bulkRunning) { return; }
+                            bulkRunning = true;
                             var origInner = $btn.data('orig-inner') || $btn.html();
                             $btn.data('orig-inner', origInner);
-                            $btn.prop('disabled',true).css('opacity',0.6).html('<span class="lf-spinner" style="width:14px;height:14px;margin:0 6px 0 0;vertical-align:text-bottom;border-color:rgba(255,255,255,.45);border-top-color:#fff;"></span> <?php echo esc_js(__('Translating the whole domain… this can take a minute', 'langforge')); ?>');
+                            var spinner = '<span class="lf-spinner" style="width:14px;height:14px;margin:0 6px 0 0;vertical-align:text-bottom;border-color:rgba(255,255,255,.45);border-top-color:#fff;"></span> ';
+                            $btn.prop('disabled',true).css('opacity',0.6).html(spinner + '<?php echo esc_js(__('Translating the whole domain… this can take a minute', 'langforge')); ?>');
                             var restore = function(){
+                                bulkRunning = false;
                                 $btn.prop('disabled', <?php echo $ai_configured ? 'false' : 'true'; ?>)
                                     .css('opacity', <?php echo $ai_configured ? '1' : '0.55'; ?>).html(origInner);
                             };
-                            jQuery.post(langforgeAdmin.ajaxUrl, {
-                                action: 'langforge_ai_translate_strings_bulk',
-                                nonce: langforgeAdmin.nonce,
-                                domain: $btn.data('domain'),
-                                mode: mode
-                            }, function(r){
-                                if (r && r.success) {
-                                    var n = (r.data && r.data.translated) || 0;
-                                    var errs = (r.data && r.data.errors) || [];
-                                    // The server words the count, in the plural form of its number (ajax_ai_translate_strings_bulk()).
+                            // Strings already translated by the steps taken: after a failure the page is reloaded when there are any, so that the
+                            // price in the confirm window is the new one (it counted the strings that are done now).
+                            var translatedSoFar = 0;
+                            var fail = function(message){
+                                alert(message);
+                                restore();
+                                if (translatedSoFar > 0) { location.reload(); }
+                            };
+                            var step = function(run, seq){
+                                jQuery.post(langforgeAdmin.ajaxUrl, {
+                                    action: 'langforge_ai_translate_strings_bulk',
+                                    nonce: langforgeAdmin.nonce,
+                                    domain: $btn.data('domain'),
+                                    mode: mode,
+                                    run: run,
+                                    seq: seq
+                                }, function(r){
+                                    if (!(r && r.success)) {
+                                        fail((r && r.data && r.data.message) ? r.data.message : 'Error');
+                                        return;
+                                    }
+                                    var d = r.data || {};
+                                    var n = d.translated || 0;
+                                    translatedSoFar = n;
+                                    var errs = d.errors || [];
+                                    // The server words the count, in the plural form of its number.
                                     var msg2 = (r.data && typeof r.data.message === 'string' && r.data.message !== '') ? r.data.message : String(n);
+                                    if (!d.done) {
+                                        // A step that does not count one more than the step before would be sent again for ever: stop it.
+                                        if (!d.run || !(parseInt(d.seq, 10) > (parseInt(seq, 10) || 0))) {
+                                            fail('<?php echo esc_js(__('The translation run did not move on. Nothing more was sent.', 'langforge')); ?>');
+                                            return;
+                                        }
+                                        $btn.html(spinner + msg2);
+                                        if (d.waiting) {
+                                            // Not an error: the answer was lost, or is still being made. The same step goes again after the wait.
+                                            setTimeout(function(){ step(d.run, d.seq); }, Math.max(1, parseInt(d.wait, 10) || 3) * 1000);
+                                            return;
+                                        }
+                                        step(d.run, d.seq);
+                                        return;
+                                    }
                                     if (errs.length) msg2 += '\n\n' + errs.join('\n');
+                                    if (d.credits_exhausted || d.stopped || errs.length) { alert(msg2); location.reload(); return; }
                                     $btn.html('<span class="dashicons dashicons-yes"></span> ' + msg2);
                                     setTimeout(function(){ location.reload(); }, 600);
-                                } else {
-                                    alert((r && r.data && r.data.message) ? r.data.message : 'Error');
-                                    restore();
-                                }
-                            }).fail(function(){
-                                alert('<?php echo esc_js(__('Network error. Please try again.', 'langforge')); ?>');
-                                restore();
-                            });
+                                }).fail(function(){
+                                    fail('<?php echo esc_js(__('Network error. Please try again.', 'langforge')); ?>');
+                                });
+                            };
+                            step(resumeRun || '', resumeRun ? (parseInt(resumeSeq, 10) || 0) : 0);
                         }
+
+                        jQuery('#lf-ai-continue').on('click', function(){
+                            var $c = jQuery(this);
+                            runBulk($c, String($c.data('mode')), String($c.data('run')), $c.data('seq'));
+                        });
 
                         jQuery('#lf-ai-translate').on('click', function(){
                             var $btn = jQuery(this);

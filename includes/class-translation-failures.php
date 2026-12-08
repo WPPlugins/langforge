@@ -54,6 +54,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/class-partial-translation.php'; // the canonical form of a copy (has_the_text_of)
+
 class LANGFORGE_Translation_Failures {
 
     /**
@@ -72,6 +74,11 @@ class LANGFORGE_Translation_Failures {
     const CODE_SHORTCODES = 'shortcodes_lost';
     const CODE_TEMPORARY  = 'temporary_error';
     const CODE_PARTIAL    = 'partial_answer';
+    /**
+ * The background job that was to finish a partial translation (Q228: the credits ran out in the middle of it, the paid parts are
+ * written into the draft) failed: the draft stays as it was, and "Finish translation" in its line is the way on.
+ */
+    const CODE_PARTIAL_KEPT = 'partial_kept';
 
     /** The one page where Avakode credits are bought (the same address the credits toast of the client falls back to). */
     const BUY_CREDITS_URL = 'https://avakode.com/dashboard/credits/';
@@ -145,7 +152,7 @@ class LANGFORGE_Translation_Failures {
  */
     public static function classify($error) {
         if (is_string($error)) {
-            if ($error === self::CODE_CREDITS || $error === self::CODE_SHORTCODES || $error === self::CODE_PARTIAL) {
+            if (in_array($error, [self::CODE_CREDITS, self::CODE_SHORTCODES, self::CODE_PARTIAL, self::CODE_PARTIAL_KEPT], true)) {
                 return $error;
             }
             return self::CODE_TEMPORARY;
@@ -194,6 +201,10 @@ class LANGFORGE_Translation_Failures {
             // say "edit it".
             return __('The AI changed or dropped a shortcode while translating, so the translation was not saved. Try again, or translate this post by hand.', 'langforge');
         }
+        if ($code === self::CODE_PARTIAL_KEPT) {
+            // The draft holds the parts that were paid for; its line offers "Finish translation", which pays only for the rest.
+            return __('The translation did not finish. The parts already translated are kept in the draft: press "Finish translation" to translate the rest.', 'langforge');
+        }
         if ($code === self::CODE_PARTIAL) {
             // Same words as the error of the client: a part of the post (title, excerpt or a piece of the text)
             // did not come back translated, nothing was saved, and a second try is the way on.
@@ -215,7 +226,7 @@ class LANGFORGE_Translation_Failures {
  * @return string
  */
     public static function reason_text_without_draft($code, $trial = false) {
-        return self::reason_text($code === self::CODE_PARTIAL ? '' : $code, $trial);
+        return self::reason_text(in_array($code, [self::CODE_PARTIAL, self::CODE_PARTIAL_KEPT], true) ? '' : $code, $trial);
     }
 
     /**
@@ -367,7 +378,7 @@ class LANGFORGE_Translation_Failures {
             return null;
         }
         $clean = [
-            'code' => (isset($entry['code']) && in_array($entry['code'], [self::CODE_CREDITS, self::CODE_SHORTCODES, self::CODE_PARTIAL], true)) ? $entry['code'] : self::CODE_TEMPORARY,
+            'code' => (isset($entry['code']) && in_array($entry['code'], [self::CODE_CREDITS, self::CODE_SHORTCODES, self::CODE_PARTIAL, self::CODE_PARTIAL_KEPT], true)) ? $entry['code'] : self::CODE_TEMPORARY,
             'text' => isset($entry['text']) ? (string) $entry['text'] : '',
             'time' => isset($entry['time']) ? (int) $entry['time'] : 0,
         ];
@@ -584,13 +595,19 @@ class LANGFORGE_Translation_Failures {
     }
 
     /**
- * Whether a post has the title, text and excerpt of another (a copy).
+ * Whether a post has the title, text and excerpt of another (a copy). They are compared in their canonical form
+ * (LANGFORGE_Partial_Translation::print_of_texts, Q228 round 8): a copy an author saved without an edit went through kses (an
+ * iframe, an attribute of an event out, a bare `&` made `&amp;`), and a copy saved from the classic editor lost its <p>; each is
+ * still the copy. A word or a link changed by hand makes it not one. Without the class, the same strings.
  *
  * @param object $post A post row.
  * @param object $other Another.
  * @return bool
  */
     private static function has_the_text_of($post, $other) {
+        if (class_exists('LANGFORGE_Partial_Translation')) {
+            return LANGFORGE_Partial_Translation::print_of_texts($post) === LANGFORGE_Partial_Translation::print_of_texts($other);
+        }
         return (string) $post->post_title === (string) $other->post_title
             && (string) $post->post_content === (string) $other->post_content
             && (string) (isset($post->post_excerpt) ? $post->post_excerpt : '') === (string) (isset($other->post_excerpt) ? $other->post_excerpt : '');
@@ -723,7 +740,7 @@ class LANGFORGE_Translation_Failures {
                 $title = LANGFORGE_Post_Translation::edit_link_html($item['post_id'], $title);
             }
             $reason = $item['reason'];
-            if ($item['code'] === self::CODE_PARTIAL && !isset($drafts[$item['post_id'] . ':' . $item['lang']])) {
+            if (in_array($item['code'], [self::CODE_PARTIAL, self::CODE_PARTIAL_KEPT], true) && !isset($drafts[$item['post_id'] . ':' . $item['lang']])) {
                 // No draft to retry: "Try again" would send a person to a button that is not there.
                 $reason = self::reason_text_without_draft($item['code']);
             }
@@ -776,7 +793,7 @@ class LANGFORGE_Translation_Failures {
     private static function languages_with_a_draft($items) {
         $post_ids = [];
         foreach ($items as $item) {
-            if ($item['code'] === self::CODE_PARTIAL) {
+            if (in_array($item['code'], [self::CODE_PARTIAL, self::CODE_PARTIAL_KEPT], true)) {
                 $post_ids[(int) $item['post_id']] = (int) $item['post_id'];
             }
         }
@@ -789,7 +806,7 @@ class LANGFORGE_Translation_Failures {
 
         $drafts = [];
         foreach ($items as $item) {
-            if ($item['code'] === self::CODE_PARTIAL && isset($translator->get_translations($item['post_id'])[$item['lang']])) {
+            if (in_array($item['code'], [self::CODE_PARTIAL, self::CODE_PARTIAL_KEPT], true) && isset($translator->get_translations($item['post_id'])[$item['lang']])) {
                 $drafts[$item['post_id'] . ':' . $item['lang']] = true;
             }
         }

@@ -15,8 +15,8 @@ if (!defined('ABSPATH')) exit;
 
 class LANGFORGE_Part_Cache {
 
-    /** How long (seconds) a part that came back is kept. */
-    const TTL    = 3600;
+    /** How long (seconds) a part that came back is kept: a day, as long as the idempotency key of the layer. */
+    const TTL    = 86400;
     /** Like every other transient of the plugin (`langforge_…`): uninstall.php sweeps that family, and never the bare `lf_`. */
     const PREFIX = 'langforge_aipart_';
 

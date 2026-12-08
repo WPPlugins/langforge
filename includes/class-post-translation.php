@@ -12,6 +12,8 @@ if (!defined('ABSPATH')) {
 // The failure log of the background machine translation: used by the box, the column and the link below.
 require_once __DIR__ . '/class-translation-failures.php';
 require_once __DIR__ . '/class-part-cache.php';
+// A translation the credits stopped in the middle of: the paid parts are kept, the translation stays a draft.
+require_once __DIR__ . '/class-partial-translation.php';
 require_once __DIR__ . '/class-ai-budget-gate.php';
 // The copy of an Elementor tree gets its element IDs there (LANGFORGE_Elementor_Integration::with_fresh_element_ids).
 require_once __DIR__ . '/class-elementor-integration.php';
@@ -136,6 +138,7 @@ class LANGFORGE_Post_Translation {
         // A background machine translation that failed: the notice on the Lang screens and on the
         // source post, and its "Dismiss" button.
         LANGFORGE_Translation_Failures::init();
+        LANGFORGE_Partial_Translation::init();
     }
     
     /**
@@ -144,6 +147,18 @@ class LANGFORGE_Post_Translation {
     public function delete_translation_record($post_id) {
         global $wpdb;
         $table = $wpdb->prefix . 'langforge_translations';
+
+        // An original that is deleted takes "Finish translation" away from its translations: their marks of a partial translation go
+        // (the paid parts stay kept). Read before its rows go.
+        $orphans = [];
+        $members = $this->get_translations($post_id);
+        if (is_array($members)) {
+            foreach ($members as $member) {
+                if ((int) $member !== (int) $post_id && $this->get_source_post_id((int) $member) === (int) $post_id) {
+                    $orphans[] = (int) $member;
+                }
+            }
+        }
 
         // A post is the pair (type, ID): a term with the same number keeps its translations (BUG-LANG-SEO-03).
         $wpdb->query($wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; the condition is a literal from post_row_sql; direct query intended.
@@ -155,6 +170,10 @@ class LANGFORGE_Post_Translation {
         // deleted post — flush them so stale IDs don't leak into the next
         // get_translations call.
         $this->invalidate_all_cache();
+
+        foreach ($orphans as $orphan) {
+            LANGFORGE_Partial_Translation::unmark($orphan);
+        }
     }
 
     /**
@@ -777,6 +796,15 @@ class LANGFORGE_Post_Translation {
                 ?>
                 <?php endif; ?>
 
+                <?php
+                if (!$is_original) {
+                    // Q228: this translation is only partly translated (the credits ended): say so on its own screen and offer to finish it.
+                    $partial_source = (int) $this->get_source_post_id($post->ID);
+                    if ($partial_source > 0 && $partial_source !== (int) $post->ID) {
+                        echo self::partial_note_html($partial_source, $post->ID, (string) $this->get_post_language($partial_source), (string) $current_lang); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every part is escaped in partial_note_html
+                    }
+                }
+                ?>
                 <ul class="lf-translation-list">
                     <?php foreach ($languages as $code => $lang): ?>
                         <?php if ($code === $current_lang) continue; ?>
@@ -795,6 +823,7 @@ class LANGFORGE_Post_Translation {
                                     ?>
                                     <button type="button" class="lf-unlink-btn" data-post-id="<?php echo esc_attr($post->ID); ?>" data-lang="<?php echo esc_attr($code); ?>" title="<?php esc_attr_e('Unlink', 'langforge'); ?>">×</button>
                                 </span>
+                                <?php if ($is_original) { echo self::partial_note_html($post->ID, $translations[$code], $current_lang, $code); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every part is escaped in partial_note_html ?>
                             <?php else: ?>
                                 <?php if (isset($failures[$code])): ?>
                                     <?php // The background translation of this language failed: say so next to its create button (it makes the draft; the AI button of the draft translates it). ?>
@@ -1086,6 +1115,92 @@ CSS
             . '</button>';
     }
 
+    /**
+ * The strip of a partial translation (Q228): how far it got, what the rest needs, where credits are bought, and the
+ * "Finish translation" button, which is the AI button of the draft (same class and data attributes as the retry button: the
+ * same handler, the same permissions). Nothing for a translation that is not partial.
+ *
+ * @param int $source_id The source post.
+ * @param int $target_id The translation.
+ * @param string $source_lang Language of the source.
+ * @param string $target_lang Language of the translation.
+ * @param bool $compact True in the posts list: a mark with the words in its title and an icon button.
+ * @return string Every part escaped; '' where there is nothing to say.
+ */
+    private static function partial_note_html($source_id, $target_id, $source_lang, $target_lang, $compact = false) {
+        $entry = LANGFORGE_Partial_Translation::get($target_id);
+        if ($entry === null) {
+            return '';
+        }
+        $message = LANGFORGE_Partial_Translation::message($entry);
+        // "Mark as complete" (Q228 round 5): the person finished it by hand; the mark goes without a request and without a charge.
+        $complete = (!$compact && current_user_can('edit_post', $target_id))
+            ? ' <button type="button" class="button button-small lf-partial-complete" data-target="' . esc_attr($target_id) . '">' . esc_html(LANGFORGE_Partial_Translation::complete_label()) . '</button>'
+            : '';
+        if (!$compact && LANGFORGE_Partial_Translation::edited($target_id)) {
+            // Edited by hand since the paid parts were written: "Finish translation" would write nothing, so it is not offered.
+            return '<span class="lf-partial-note">' . esc_html($message . ' ' . LANGFORGE_Partial_Translation::edited_message()) . $complete . '</span>';
+        }
+        if (!LANGFORGE_Partial_Translation::finish_available($target_id)) {
+            // No AI, no add-on for what the bulk path left, or no original: no button to offer, nothing to buy; the translation may
+            // be published, and the person is told to look at the text first (M4).
+            $note = $message . ' ' . LANGFORGE_Partial_Translation::unavailable_message();
+            return $compact ? '' : '<span class="lf-partial-note">' . esc_html($note) . $complete . '</span>';
+        }
+        $button  = '';
+        if (current_user_can('edit_post', $source_id) && current_user_can('edit_post', $target_id)) {
+            $label  = __('Finish translation', 'langforge');
+            $button = '<button type="button" class="' . ($compact ? 'lf-ai-translate-btn lf-retry-ai-translate lf-col-retry' : 'button button-small lf-ai-translate-btn lf-retry-ai-translate') . '"'
+                . ' data-source="' . esc_attr($source_id) . '" data-target="' . esc_attr($target_id) . '"'
+                . ' data-source-lang="' . esc_attr($source_lang) . '" data-target-lang="' . esc_attr($target_lang) . '"'
+                . ' title="' . esc_attr($message) . '">'
+                . ($compact
+                    ? '<span class="dashicons dashicons-update" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html($label) . '</span>'
+                    : esc_html($label))
+                . '</button>';
+        }
+        if ($compact) {
+            return $button;
+        }
+        $buy = '<a href="' . esc_url(LANGFORGE_Translation_Failures::BUY_CREDITS_URL) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Buy credits', 'langforge') . '</a>';
+        return '<span class="lf-partial-note">' . esc_html($message) . ' ' . $buy . ' ' . $button . $complete . '</span>';
+    }
+
+    /** @var bool Whether the meta of the translations of the rows of the list has been read (prime_column_meta). */
+    private $column_meta_primed = false;
+
+    /**
+ * The column reads the mark of a partial translation (post meta) of every translation of every row: the translations of the
+ * rows of the page are read in one query, and their meta in one more (update_meta_cache), the first time the column is drawn.
+ *
+ * @param int $post_id The row being drawn (the rows of the main query are read with it).
+ */
+    private function prime_column_meta($post_id) {
+        if ($this->column_meta_primed) {
+            return;
+        }
+        $this->column_meta_primed = true;
+        $rows = [(int) $post_id];
+        if (isset($GLOBALS['wp_query']) && is_object($GLOBALS['wp_query']) && !empty($GLOBALS['wp_query']->posts) && is_array($GLOBALS['wp_query']->posts)) {
+            foreach ($GLOBALS['wp_query']->posts as $row) {
+                $rows[] = (int) (is_object($row) ? ($row->ID ?? 0) : $row);
+            }
+        }
+        $rows = array_values(array_unique(array_filter($rows)));
+        $this->preload_translations($rows);
+        $ids = [];
+        foreach ($rows as $row) {
+            foreach ((array) $this->get_translations($row) as $member) {
+                if ((int) $member !== $row) {
+                    $ids[(int) $member] = (int) $member;
+                }
+            }
+        }
+        if ($ids && function_exists('update_meta_cache')) {
+            update_meta_cache('post', array_values($ids));
+        }
+    }
+
     public function render_language_column($column, $post_id) {
         if ($column !== 'lf_language') {
             return;
@@ -1097,6 +1212,7 @@ CSS
         }
 
         $languages = LANGFORGE_Core::instance()->get_active_languages();
+        $this->prime_column_meta($post_id);
         $translations = $this->get_translations($post_id);
         // Languages whose background machine translation failed (entries of this source post).
         $failures = LANGFORGE_Translation_Failures::get($post_id);
@@ -1124,6 +1240,12 @@ CSS
                     'class' => 'lf-col-trans lf-col-trans--exists' . ($failure ? ' lf-col-trans--failed' : ''),
                     'title' => $title,
                 ]));
+                $partial_entry = LANGFORGE_Partial_Translation::get($translations[$code]);
+                if ($partial_entry !== null && !$failure) {
+                    // Q228: the credits ended in the middle of it: what was paid for is in the draft; finish it from here.
+                    echo '<span class="lf-col-trans lf-col-trans--failed" title="' . esc_attr(LANGFORGE_Partial_Translation::message($partial_entry)) . '">' . esc_html(sprintf('%d/%d', $partial_entry['done'], $partial_entry['total'])) . '</span>';
+                    echo self::partial_note_html($post_id, $translations[$code], $lang, $code, true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every part is escaped in partial_note_html
+                }
                 if ($failure) {
                     // The draft is there and the machine translation of it failed: translate it again from here.
                     echo self::retry_ai_button_html($post_id, $translations[$code], $lang, $code, $failure, true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every part is escaped in retry_ai_button_html
@@ -1945,6 +2067,10 @@ CSS
         if (!$group) {
             return;
         }
+        // The translation that leaves the group has no original any more: "Finish translation" cannot be used on it, so a mark of
+        // a partial translation on it goes (its paid parts stay kept).
+        $leaving = $this->get_translations($post_id);
+        $leaving = is_array($leaving) && isset($leaving[$language]) ? (int) $leaving[$language] : 0;
 
         // Remove the translation from the group
         $wpdb->delete($table, [ // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
@@ -1954,8 +2080,76 @@ CSS
 
         // same group-wide invalidation as link_translations.
         $this->invalidate_all_cache();
+
+        if ($leaving > 0) {
+            LANGFORGE_Partial_Translation::unmark($leaving);
+        }
     }
     
+    /**
+ * The text fields (postmeta) of the original that the AI translation of one post translates and writes into its translation:
+ * key => the text of the original. Also what the fingerprint of a partial translation of that path covers (Q228 round 9,
+ * fields_finish_writes): a field "Finish translation" would write over, changed by hand, is an edit.
+ *
+ * @param int $source_id The original.
+ * @return array<string,string>
+ */
+    public static function meta_to_translate($source_id) {
+        $source_meta = get_post_meta($source_id);
+        $skip_meta = ['_edit_lock', '_edit_last', '_wp_page_template', '_langforge_language', '_langforge_source_snapshot',
+                       '_langforge_needs_update', '_pingme', '_encloseme', '_rankforge_focus_keyword',
+                       '_rankforge_meta_title', '_rankforge_meta_description', '_rankforge_schema_type',
+                       '_wpml_word_count', '_wpml_media_featured', '_wpml_media_duplicate',
+                       '_thumbnail_id', '_wp_attached_file', '_wp_attachment_metadata',
+                       '_wp_old_date', '_wp_old_slug'];
+        // What belongs to the source page alone (the canonical typed in for it, its redirect) is no text to
+        // translate either: a relative target such as /page/ passes looks_non_translatable, and the AI would
+        // turn it into words of the other language and write them into the translation.
+        $skip_meta = array_merge($skip_meta, self::source_only_meta_keys(array_keys($source_meta)));
+
+        $meta_to_translate = [];
+        foreach ($source_meta as $key => $values) {
+            if (in_array($key, $skip_meta, true)) continue;
+            $val = $values[0] ?? '';
+            // ACF field-reference anchors: _fieldname → 'field_abc123'. Skip.
+            if (strpos($key, '_') === 0 && is_string($val) && strpos($val, 'field_') === 0) continue;
+            // Quick rejects: numeric IDs, serialized arrays, empty.
+            if (!is_string($val)) continue;
+            if (is_numeric($val)) continue;
+            if (is_serialized($val)) continue;
+            if ($val === '' || mb_strlen($val) < 4) continue;
+            // Must contain at least one letter (HEX codes, pure digits,
+            // punctuation-only all fail this).
+            if (!preg_match('/\p{L}/u', $val)) continue;
+
+            // Extra non-translatable patterns that used to slip through
+            // and crash translate_bulk. Reported 2026-04-17.
+            if (self::looks_non_translatable($val)) continue;
+
+            $meta_to_translate[$key] = $val;
+        }
+        return $meta_to_translate;
+    }
+
+    /**
+ * The keys of the fields of a translation the AI translation of this original writes (sorted): its text fields
+ * (meta_to_translate) and the SEO title and description of Rank Forge, when the original has them.
+ *
+ * @param int $source_id The original.
+ * @return string
+ */
+    public static function fields_finish_writes($source_id) {
+        $keys = array_map('strval', array_keys(self::meta_to_translate($source_id)));
+        foreach (['_rankforge_meta_title', '_rankforge_meta_description'] as $seo) {
+            if (get_post_meta($source_id, $seo, true)) {
+                $keys[] = $seo;
+            }
+        }
+        $keys = array_values(array_unique($keys));
+        sort($keys, SORT_STRING);
+        return $keys;
+    }
+
     /**
  * Post meta keys a translation does not take over from its source page, because
  * their value is about the source page's URL and says something else about a
@@ -2681,6 +2875,10 @@ CSS
         if (wp_is_post_revision($post_id) || wp_is_post_autosave($post_id)) {
             return;
         }
+        // A partial translation whose publication the guard turned back (LANGFORGE_Partial_Translation::on_status_change).
+        if (LANGFORGE_Partial_Translation::was_turned_back($post_id)) {
+            return;
+        }
 
         // No language meta → not a LangForge-managed post.
         $lang = (string) get_post_meta($post_id, '_langforge_language', true);
@@ -2828,53 +3026,11 @@ CSS
     private function translate_fieldforge_values($table, $source_id, $target_id, $ai, $source_lang, $target_lang) {
         global $wpdb;
 
-        $load = function ($pid) use ($wpdb, $table) {
-            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Related Forge table from $wpdb->prefix, value is %-prepared.
-            $rows = $wpdb->get_results($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- related Forge table from $wpdb->prefix; direct query intended.
-                "SELECT id, field_name, field_value, field_type, parent_id, row_index
-                 FROM $table WHERE post_id = %d",
-                $pid
-            ));
-            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            $by_id = [];
-            foreach ($rows as $r) $by_id[(int) $r->id] = $r;
-
-            // Compute logical path for each row.
-            $path_to_row = [];
-            foreach ($rows as $r) {
-                $parts = [];
-                $cur = $r;
-                // Safety cap to avoid infinite loops on corrupt data.
-                for ($depth = 0; $cur && $depth < 32; $depth++) {
-                    array_unshift($parts, $cur->field_name . '[' . (int) $cur->row_index . ']');
-                    $pid = (int) $cur->parent_id;
-                    $cur = ($pid && isset($by_id[$pid])) ? $by_id[$pid] : null;
-                }
-                $path = implode('.', $parts);
-                $path_to_row[$path] = $r;
-            }
-            return $path_to_row;
-        };
-
-        $src_by_path = $load($source_id);
-        $tgt_by_path = $load($target_id);
+        $src_by_path = self::fieldforge_rows_by_path($table, $source_id);
+        $tgt_by_path = self::fieldforge_rows_by_path($table, $target_id);
         if (!$src_by_path) return 0;
 
-        // Build translation queue from source rows — whitelist text types,
-        // apply same quality filter as postmeta loop so non-translatable
-        // junk doesn't bloat the API call.
-        $translatable_types = ['text', 'textarea', 'wysiwyg'];
-        $queue = [];
-        foreach ($src_by_path as $path => $row) {
-            if (!in_array($row->field_type, $translatable_types, true)) continue;
-            $v = (string) $row->field_value;
-            if ($v === '' || mb_strlen($v) < 4) continue;
-            if (is_numeric($v)) continue;
-            if (is_serialized($v)) continue;
-            if (!preg_match('/\p{L}/u', $v)) continue;
-            if (self::looks_non_translatable($v)) continue;
-            $queue[$path] = $v;
-        }
+        $queue = self::fieldforge_queue($src_by_path);
         if (empty($queue)) return 0;
 
         $segments = [];
@@ -2899,6 +3055,136 @@ CSS
             if ($ok !== false) $count++;
         }
         return $count;
+    }
+
+    /**
+ * The rows of Field Forge of a post by their logical path (see translate_fieldforge_values): `name[row]`, and for a row
+ * inside another, the path of that one, a dot and its own.
+ *
+ * @return array<string,object> Path => row (id, field_name, field_value, field_type, parent_id, row_index).
+ */
+    private static function fieldforge_rows_by_path($table, $post_id) {
+        global $wpdb;
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Related Forge table from $wpdb->prefix, value is %-prepared.
+        $rows = $wpdb->get_results($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- related Forge table from $wpdb->prefix; direct query intended.
+            "SELECT id, field_name, field_value, field_type, parent_id, row_index
+             FROM $table WHERE post_id = %d",
+            $post_id
+        ));
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $by_id = [];
+        foreach ((array) $rows as $r) $by_id[(int) $r->id] = $r;
+
+        // Compute logical path for each row.
+        $path_to_row = [];
+        foreach ((array) $rows as $r) {
+            $parts = [];
+            $cur = $r;
+            // Safety cap to avoid infinite loops on corrupt data.
+            for ($depth = 0; $cur && $depth < 32; $depth++) {
+                array_unshift($parts, $cur->field_name . '[' . (int) $cur->row_index . ']');
+                $pid = (int) $cur->parent_id;
+                $cur = ($pid && isset($by_id[$pid])) ? $by_id[$pid] : null;
+            }
+            $path = implode('.', $parts);
+            $path_to_row[$path] = $r;
+        }
+        return $path_to_row;
+    }
+
+    /**
+ * The rows of Field Forge of the original the AI translation translates: path => text. Text types only (whitelist), with the
+ * same quality filter as the postmeta loop, so non-translatable junk doesn't bloat the API call.
+ *
+ * @param array<string,object> $src_by_path fieldforge_rows_by_path of the original.
+ * @return array<string,string>
+ */
+    private static function fieldforge_queue(array $src_by_path) {
+        $translatable_types = ['text', 'textarea', 'wysiwyg'];
+        $queue = [];
+        foreach ($src_by_path as $path => $row) {
+            if (!in_array($row->field_type, $translatable_types, true)) continue;
+            $v = (string) $row->field_value;
+            if ($v === '' || mb_strlen($v) < 4) continue;
+            if (is_numeric($v)) continue;
+            if (is_serialized($v)) continue;
+            if (!preg_match('/\p{L}/u', $v)) continue;
+            if (self::looks_non_translatable($v)) continue;
+            $queue[$path] = $v;
+        }
+        return $queue;
+    }
+
+    /** The table of Field Forge's values, or '' when the site has none. */
+    private static function fieldforge_table() {
+        global $wpdb;
+        if (!isset($wpdb) || !is_object($wpdb)) {
+            return '';
+        }
+        $table = $wpdb->prefix . 'fieldforge_values';
+        return $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) === $table ? $table : ''; // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- related Forge table existence check
+    }
+
+    /**
+ * The places of Field Forge "Finish translation" of the AI button writes into the translation of this original (Q228 round
+ * 10): the paths of the rows it translates (fieldforge_queue, what translate_fieldforge_values asks for), sorted. A path
+ * the translation has no row at is written nothing; one it has is written over.
+ *
+ * @return string
+ */
+    public static function fieldforge_paths_finish_writes($source_id) {
+        $table = self::fieldforge_table();
+        if ($table === '') {
+            return [];
+        }
+        $paths = array_map('strval', array_keys(self::fieldforge_queue(self::fieldforge_rows_by_path($table, (int) $source_id))));
+        sort($paths, SORT_STRING);
+        return $paths;
+    }
+
+    /**
+ * The values of Field Forge of a post at these paths, as its table holds them now (Q228 round 10, the fingerprint of a partial
+ * translation): path => [value, type]; a path with no row is left out. Null when the site has no table of Field Forge.
+ *
+ * @param string $paths
+ * @return array<string,array{0:string,1:string}>|null
+ */
+    public static function fieldforge_values_at($post_id, array $paths) {
+        $table = self::fieldforge_table();
+        if ($table === '') {
+            return null;
+        }
+        $rows   = self::fieldforge_rows_by_path($table, (int) $post_id);
+        $values = [];
+        foreach ($paths as $path) {
+            if (isset($rows[$path])) {
+                $values[$path] = [(string) $rows[$path]->field_value, (string) $rows[$path]->field_type];
+            }
+        }
+        return $values;
+    }
+
+    /**
+ * What "Finish translation" of the AI button writes into this translation besides its texts and fields (Q228 round 10): the
+ * values of Field Forge (`ff` => paths, fieldforge_paths_finish_writes) and the descriptions of the variations of a
+ * WooCommerce product (`variations` => ids of the variations of the translation,
+ * LANGFORGE_WooCommerce_Variations::descriptions_finish_writes). A kind with none is left out.
+ *
+ * @return array{ff?:string,variations?:int}
+ */
+    public static function places_finish_writes($source_id, $target_id) {
+        $places = [];
+        $ff = self::fieldforge_paths_finish_writes($source_id);
+        if ($ff) {
+            $places['ff'] = $ff;
+        }
+        if (class_exists('LANGFORGE_WooCommerce_Variations') && method_exists('LANGFORGE_WooCommerce_Variations', 'descriptions_finish_writes')) {
+            $variations = LANGFORGE_WooCommerce_Variations::instance()->descriptions_finish_writes($source_id, $target_id);
+            if ($variations) {
+                $places['variations'] = $variations;
+            }
+        }
+        return $places;
     }
 
     /**
@@ -2982,7 +3268,7 @@ CSS
             'reset_date' => $err_data['reset_date'] ?? '',
             // Where credits are bought (LANGFORGE_Forge_API: the server's avakode.com page, else the credits page).
             'link'       => $err_data['link'] ?? '',
-        ]);
+        ] + (isset($err_data['partial']) && is_array($err_data['partial']) ? ['partial' => $err_data['partial']] : []));
     }
 
     /**
@@ -3043,6 +3329,13 @@ CSS
         return false;
     }
 
+    /** Whether an error is the service's word that it took nothing for the request: a 5xx with `charged: 0` (LANGFORGE_Forge_API::post keeps the figure). */
+    private static function charged_nothing($error) {
+        $data = is_wp_error($error) ? $error->get_error_data() : null;
+        return is_array($data) && isset($data['status']) && (int) $data['status'] >= 500
+            && isset($data['charged']) && is_numeric($data['charged']) && (float) $data['charged'] === 0.0;
+    }
+
     /** The seconds a request of the AI may take before PHP gives up on the script (the client waits 90 seconds for the service). */
     const AI_REQUEST_TIME_LIMIT = 120;
 
@@ -3075,6 +3368,11 @@ CSS
     /** What the person is told when no text came back: the reason of the service if there is one. */
     private static function ai_failure_message($ai_error) {
         $detail = is_wp_error($ai_error) ? (string) $ai_error->get_error_message() : '';
+        // The idempotency layer's own sentences (a lost answer, a request still running) are said as they are: they are about the
+        // repeat being free, not about a failure of the translation, and they have no «AI translation failed:» in front of them.
+        if ($detail !== '' && in_array((string) $ai_error->get_error_code(), ['ai_connection_lost', 'ai_in_progress', 'ai_key_reused'], true)) {
+            return $detail;
+        }
         if ($detail !== '' && stripos($detail, 'daily_limit') !== false) {
             return __('AI daily translation limit reached. Please try again later or upgrade your plan.', 'langforge');
         }
@@ -3220,7 +3518,7 @@ CSS
  * Translates a post with the AI of Lang Forge into a translation of it: the title, the content and the excerpt
  * one request each, the meta of the post in one batch, the fields of Field Forge, the descriptions of the
  * variations of a WooCommerce product, the SEO meta; with the glossary and the model of the site, the shortcodes
- * kept out of the AI's hands, and what came back kept for an hour (LANGFORGE_Part_Cache) so that a second try pays
+ * kept out of the AI's hands, and what came back kept for a day (LANGFORGE_Part_Cache) so that a second try pays
  * only for what failed. This is what the AI button of the Translations box does (ajax_ai_translate_post), and
  * nothing else translates a post differently.
  *
@@ -3305,6 +3603,9 @@ CSS
             }
         }
         $target = $target_id > 0 ? get_post($target_id) : null;
+        // When the translation was last saved, before the AI is asked: a save while it works (a person, a publication) means the
+        // paid parts of a stop for credits are not written over it (partial_after_credit_stop).
+        $target_saved = $target ? (string) ($target->post_modified_gmt ?? '') : '';
         if (!$source || ($target_id > 0 && !$target)) {
             if ($draft_only && $source) {
                 return self::run_refusal('langforge_ai_target_missing', sprintf('Lang Forge links post %d to a translation (post %d) that no longer exists.', $source_id, $target_id));
@@ -3321,6 +3622,31 @@ CSS
             if ($refusal !== null) {
                 return $refusal;
             }
+        }
+
+        // "Finish translation" of a translation that keeps paid parts (Q228 round 5), known before the AI is asked, so that a refusal
+        // costs nothing: one in the trash is not written into, and a partial one a person has edited since its parts were written is
+        // not written over (a mixed body would put what they translated by hand back into the language of the original).
+        if ($target_id > 0 && LANGFORGE_Partial_Translation::has_paid_parts($target_id)) {
+            if (LANGFORGE_Partial_Translation::is_trashed($target_id)) {
+                return self::run_refusal('langforge_ai_target_trashed', LANGFORGE_Partial_Translation::trashed_message());
+            }
+            if (LANGFORGE_Partial_Translation::edited($target_id)) {
+                return self::run_refusal('langforge_partial_edited', LANGFORGE_Partial_Translation::edited_message());
+            }
+        }
+
+        // A translation the bulk path of the Pro add-on left partial (Q228) is finished by that path: its paid parts are kept
+        // under the keys of that path (the title and the excerpt in one request, the body in pieces of its own), which this
+        // path does not ask by, and asked here they would all be paid for again. Only the missing parts are paid for, whatever
+        // became of the run it was part of (finished, dismissed, another one started).
+        if ($target_id > 0 && LANGFORGE_Partial_Translation::via($target_id) === LANGFORGE_Partial_Translation::VIA_BULK
+            && class_exists('LANGFORGE_Bulk_Actions') && LANGFORGE_Partial_Translation::bulk_finish_available()) {
+            return LANGFORGE_Bulk_Actions::finish_partial($source_id, $target_id, $source_lang, $target_lang, [
+                'draft_only'          => $draft_only,
+                'verify_before_write' => isset($opts['verify_before_write']) && is_callable($opts['verify_before_write']) ? $opts['verify_before_write'] : null,
+                'max_credits'         => array_key_exists('max_credits', $opts) && $opts['max_credits'] !== null ? (int) $opts['max_credits'] : null,
+            ]);
         }
 
         // The body is cut before the first request: a body with no place to cut cannot go out whole (the service would cut the
@@ -3364,7 +3690,7 @@ CSS
         // that is not, or a green "Translated 1 fields successfully" about a page whose form or gallery is broken,
         // would be worse than telling the person and leaving the translation as it was.
 
-        // The service charges for every text that works, so a text that came back is kept for an hour
+        // The service charges for every text that works, so a text that came back is kept for a day
         // (LANGFORGE_Part_Cache: under the kind of text, the languages, the model and the glossary it was translated
         // with), and a second try - the Retry button, the AI button again - asks only for what failed. The keys of this
         // request are dropped when the page is written: a person who translates it again wants a new one.
@@ -3400,6 +3726,11 @@ CSS
 
         // A request the budget refused is a stop, not a failure: the part stays as it is (null here), the parts after it
         // are asked in their turn (the gate refuses them too, and a part kept from an earlier try is still free).
+        // A translation the credits stopped in the middle of (Q228): the parts that were paid for are put back into the cache of
+        // parts, so that this run asks for the missing ones only, also when the cache has expired in the meantime.
+        if ($target_id > 0) {
+            LANGFORGE_Partial_Translation::seed($target_id);
+        }
         // Translate title
         $begin(LANGFORGE_AI_Budget_Gate::PART_TITLE);
         $title_result = $translate_part('title', $source->post_title, 'page/post title');
@@ -3407,18 +3738,24 @@ CSS
         if ($title_held) {
             $title_result = null;
         }
+        // The credits ended: what was paid for is kept (see the end of the texts below); a lost shortcode refuses the run as before.
+        $credit_stop = null;
         if (($refused = self::part_error($title_result, $created_id, $credits_now())) !== null) {
-            return $refused;
+            if ($refused->get_error_code() !== 'credits_exhausted') {
+                return $refused;
+            }
+            $credit_stop  = $refused;
+            $title_result = null;
         }
 
         // A part that went out and did not come back whole (an error, nothing, blanks) ends the request: the page
         // cannot be written half translated, and the texts after it are not paid for.
-        $broken = !$title_held && self::ai_part_failed($source->post_title, $title_result) ? $title_result : null;
+        $broken = !$title_held && $credit_stop === null && self::ai_part_failed($source->post_title, $title_result) ? $title_result : null;
 
         // Translate content. A long body goes out in parts (the service answers with 4096 tokens at most and does not say
         // when it stopped there, so a long text in one request would come back cut and look like a success), every part
         // one request through the same gate; the body is one field of the translation: it is written when all its parts
-        // are here, and never half. The parts that did come back are in the cache of the parts for an hour.
+        // are here, and never half. The parts that did come back are in the cache of the parts for a day.
         $content_result = null;
         // How many parts of the body came back, and of how many (the body of one part is the request it always was).
         $content_came  = 0;
@@ -3426,7 +3763,9 @@ CSS
         // The cache keys of the parts of the body, and of those whose own block comments came back changed.
         $content_keys = [];
         $lost_keys    = [];
-        if ($broken === null && !empty($source->post_content)) {
+        $content_pieces = [];
+        $content_parts  = [];
+        if ($broken === null && $credit_stop === null && !empty($source->post_content)) {
             $begin(LANGFORGE_AI_Budget_Gate::PART_CONTENT);
             $content_parts = $body['parts'];
             $content_total = count($content_parts);
@@ -3438,11 +3777,17 @@ CSS
                     $content_result = null;
                 }
                 if (($refused = self::part_error($content_result, $created_id, $credits_now())) !== null) {
-                    return $refused;
+                    if ($refused->get_error_code() !== 'credits_exhausted') {
+                        return $refused;
+                    }
+                    $credit_stop    = $refused;
+                    $content_result = null;
                 }
-                $broken = !$content_held && self::ai_part_failed($source->post_content, $content_result) ? $content_result : null;
+                $broken = $credit_stop === null && !$content_held && self::ai_part_failed($source->post_content, $content_result) ? $content_result : null;
             } else {
                 $pieces = [];
+                // The parts of the body that are not in the translation when the credits end (what "the rest" is priced by).
+                $content_rest_parts = $content_parts;
                 foreach ($content_parts as $i => $content_part) {
                     $piece = $translate_part('chunk', $content_part, sprintf('HTML content part %d of %d. Preserve all HTML tags.', $i + 1, $content_total));
                     $content_keys[] = $last_key;
@@ -3450,7 +3795,12 @@ CSS
                         break;
                     }
                     if (($refused = self::part_error($piece, $created_id, $credits_now())) !== null) {
-                        return $refused;
+                        if ($refused->get_error_code() !== 'credits_exhausted') {
+                            return $refused;
+                        }
+                        // The credits ended inside the body: the parts that came back are kept, the rest is not asked.
+                        $credit_stop = $refused;
+                        break;
                     }
                     if (self::ai_part_failed($content_part, $piece)) {
                         // The parts after it are not paid for.
@@ -3465,23 +3815,48 @@ CSS
                 $content_came = count($pieces);
                 if ($content_came === $content_total) {
                     $content_result = self::join_content_parts($pieces, $body['glue']);
+                } elseif ($credit_stop !== null && $content_came > 0) {
+                    // The paid parts in their places, the original's own parts in the others: the body stays whole, partly in each
+                    // language. A paid part whose block comments came back changed cannot be written and would only be refused again
+                    // (a whole answer drops it, below): it is dropped from the cache too and not kept (kept, "Finish translation" would
+                    // put it back and be refused every time), its original stays in its place, and it counts with the rest (m5).
+                    $mixed = $content_parts;
+                    $good  = 0;
+                    foreach ($pieces as $i => $piece) {
+                        if (in_array($content_keys[$i], $lost_keys, true)) {
+                            continue;
+                        }
+                        $mixed[$i] = $piece;
+                        unset($content_rest_parts[$i]);
+                        $good++;
+                    }
+                    LANGFORGE_Part_Cache::forget(array_filter($lost_keys));
+                    $content_came   = $good;
+                    $content_result = $good > 0 ? self::join_content_parts(array_values($mixed), $body['glue']) : null;
                 }
+                $content_pieces = $pieces;
             }
             // A body that came back with another number of block comments than it went out with is not written: the editor
             // cannot open such a page. What came back stays in the cache of the parts, so that a second try pays only for the
             // texts that are missing, and the texts after the body are not asked.
+            if ($credit_stop !== null && is_string($content_result) && self::block_comments_differ($source->post_content, $content_result)) {
+                // The credits ended and what was paid for does not make a body the editor can open: the body is not written, the parts
+                // stay in the cache of parts (and are kept with the translation), the finishing pays for the rest only.
+                $content_result = null;
+                $content_came   = 0;
+            }
             if (is_string($content_result) && trim($content_result) !== '' && self::block_comments_differ($source->post_content, $content_result)) {
-                // The parts whose comments changed are asked again by a second try (an answer kept would fail the same way for an
-                // hour); the others are kept. When no single part changed (a comment moved to the next one), none is trusted.
+                // The parts whose comments changed are asked again by a second try (an answer kept would fail the same way for a
+                // day); the others are kept. When no single part changed (a comment moved to the next one), none is trusted.
                 LANGFORGE_Part_Cache::forget(array_filter($lost_keys ? $lost_keys : $content_keys));
-                $message = __('The translation of this post was not saved: the number of block comments of the editor in it does not match the original. What came back is kept for an hour, so a second try pays only for what still has to be translated. Try again, or translate this post by hand.', 'langforge');
+                $message = __('The translation of this post was not saved: the number of block comments of the editor in it does not match the original. What came back is kept for a day, so a second try pays only for what still has to be translated. Try again, or translate this post by hand.', 'langforge');
                 return self::run_refusal('langforge_ai_blocks_lost', $message, ['message' => $message, 'error' => 'blocks_lost'], null, $credits_now());
             }
         }
 
         // Translate excerpt
         $excerpt_result = null;
-        if ($broken === null && !empty($source->post_excerpt)) {
+        if ($broken === null && $credit_stop === null && !empty($source->post_excerpt)) {
             $begin(LANGFORGE_AI_Budget_Gate::PART_EXCERPT);
             $excerpt_result = $translate_part('excerpt', $source->post_excerpt, 'post excerpt/summary');
             $excerpt_held   = LANGFORGE_AI_Budget_Gate::is_denial($excerpt_result);
@@ -3489,9 +3864,22 @@ CSS
                 $excerpt_result = null;
             }
             if (($refused = self::part_error($excerpt_result, $created_id, $credits_now())) !== null) {
-                return $refused;
+                if ($refused->get_error_code() !== 'credits_exhausted') {
+                    return $refused;
+                }
+                $credit_stop    = $refused;
+                $excerpt_result = null;
             }
-            $broken = !$excerpt_held && self::ai_part_failed($source->post_excerpt, $excerpt_result) ? $excerpt_result : null;
+            $broken = $credit_stop === null && !$excerpt_held && self::ai_part_failed($source->post_excerpt, $excerpt_result) ? $excerpt_result : null;
+        }
+
+        // The credits ended (Q228): what was paid for is not thrown away.
+        $partial = null;
+        if ($credit_stop !== null) {
+            $partial = $this->partial_after_credit_stop($credit_stop, $source, $target, $target_id, $title_result, $content_result, $excerpt_result, $content_parts, $content_came, $content_total, $cache_keys, $target_saved, isset($content_rest_parts) && $content_result !== null ? array_values($content_rest_parts) : null);
+            if (is_wp_error($partial)) {
+                return self::with_credits($partial, $credits_now());
+            }
         }
 
         if ($broken !== null) {
@@ -3504,12 +3892,42 @@ CSS
                     $came_back = true;
                 }
             }
+            // The service refused the answer of the part before it charged (a 5xx that says `charged: 0`: an empty, cut or unusable
+            // answer, Q228): the key of the part is closed (Forge_AI_Retry), so the person is told that nothing was charged for it and
+            // to try again, and - when other parts came back, paid for and kept in the cache of parts - that a second try pays for the
+            // rest only. Nothing is written, as for any part that did not come back.
+            if (self::charged_nothing($broken)) {
+                $message = trim((string) $broken->get_error_message());
+                if ($message === '' || $message === 'API error') {
+                    $message = __('The AI answer could not be used, so nothing was charged for it. Try again.', 'langforge');
+                }
+                if (!$came_back) {
+                    return self::run_refusal('langforge_ai_failed', $message, null, null, $credits_now());
+                }
+                $message .= ' ' . __('The parts that came back are kept for a day, so a second try pays only for the rest.', 'langforge');
+                return self::run_refusal(LANGFORGE_Translation_Failures::CODE_PARTIAL, $message, [
+                    'message' => $message,
+                    'error'   => LANGFORGE_Translation_Failures::CODE_PARTIAL,
+                ], null, $credits_now());
+            }
             if ($came_back) {
                 $message = LANGFORGE_Translation_Failures::reason_text(LANGFORGE_Translation_Failures::CODE_PARTIAL);
                 return self::run_refusal(LANGFORGE_Translation_Failures::CODE_PARTIAL, $message, [
                     'message' => $message,
                     'error'   => LANGFORGE_Translation_Failures::CODE_PARTIAL,
                 ], null, $credits_now());
+            }
+            // The idempotency layer's codes (a lost answer, a request still running, a key used for other figures) keep their
+            // code, so that a caller (the MCP tool) can tell them from a failure of the translation; the words are the layer's.
+            $broken_code = is_wp_error($broken) ? (string) $broken->get_error_code() : '';
+            if (in_array($broken_code, ['ai_connection_lost', 'ai_in_progress', 'ai_key_reused'], true)) {
+                $message = self::ai_failure_message($broken);
+                $ajax    = ['message' => $message, 'error' => $broken_code];
+                $edata   = $broken->get_error_data();
+                if ($broken_code === 'ai_in_progress' && is_array($edata) && isset($edata['retry_after'])) {
+                    $ajax['retry_after'] = max(1, (int) $edata['retry_after']);
+                }
+                return self::run_refusal($broken_code, $message, $ajax, null, $credits_now());
             }
             return self::run_refusal('langforge_ai_failed', self::ai_failure_message($broken), null, null, $credits_now());
         }
@@ -3527,7 +3945,7 @@ CSS
                 // A body that stopped between its parts (a post with nothing but a body) has been paid for in part: the parts
                 // that came back are kept, nothing is written, and the one who asks again pays for the rest only.
                 $message = $content_came > 0
-                    ? sprintf('The budget of this translation (max_credits %d) ended inside the body: %d of its %d parts came back and are kept for an hour, so that a second try pays only for the rest. Nothing was written.', (int) $opts['max_credits'], $content_came, $content_total)
+                    ? sprintf('The budget of this translation (max_credits %d) ended inside the body: %d of its %d parts came back and are kept for a day, so that a second try pays only for the rest. Nothing was written.', (int) $opts['max_credits'], $content_came, $content_total)
                     : sprintf('The first request of this translation does not fit in max_credits (%d): the AI was not asked and nothing was written.', (int) $opts['max_credits']);
                 return self::run_refusal(LANGFORGE_AI_Budget_Gate::DENIED, $message, null, null, $credits_now());
             }
@@ -3582,6 +4000,13 @@ CSS
             $translated_count++;
         }
 
+        // The credits ended: the parts that came back are in the draft, which is marked and stays a draft. Nothing else is asked
+        // (the service would refuse it), the snapshot of the source is not taken, and the parts stay for "Finish translation".
+        if ($partial !== null) {
+            LANGFORGE_Partial_Translation::mark($target_id, $partial['done'], $partial['total'], $partial['need'], $partial['pieces'], LANGFORGE_Partial_Translation::VIA_SINGLE, self::fields_finish_writes($source_id), self::places_finish_writes($source_id, $target_id));
+            return $this->partial_credit_error($credit_stop, $partial, $target_id, $credits_now());
+        }
+
         // The three texts are in the page: what was kept for a second try is spent. (A run that stopped at its budget keeps
         // them: the try with a higher budget pays only for what is left.)
         if ($gate === null || !$gate->stopped()) {
@@ -3589,39 +4014,7 @@ CSS
         }
 
         // Translate ALL text postmeta in ONE batch API call
-        $source_meta = get_post_meta($source_id);
-        $skip_meta = ['_edit_lock', '_edit_last', '_wp_page_template', '_langforge_language', '_langforge_source_snapshot',
-                       '_langforge_needs_update', '_pingme', '_encloseme', '_rankforge_focus_keyword',
-                       '_rankforge_meta_title', '_rankforge_meta_description', '_rankforge_schema_type',
-                       '_wpml_word_count', '_wpml_media_featured', '_wpml_media_duplicate',
-                       '_thumbnail_id', '_wp_attached_file', '_wp_attachment_metadata',
-                       '_wp_old_date', '_wp_old_slug'];
-        // What belongs to the source page alone (the canonical typed in for it, its redirect) is no text to
-        // translate either: a relative target such as /page/ passes looks_non_translatable, and the AI would
-        // turn it into words of the other language and write them into the translation.
-        $skip_meta = array_merge($skip_meta, self::source_only_meta_keys(array_keys($source_meta)));
-
-        $meta_to_translate = [];
-        foreach ($source_meta as $key => $values) {
-            if (in_array($key, $skip_meta, true)) continue;
-            $val = $values[0] ?? '';
-            // ACF field-reference anchors: _fieldname → 'field_abc123'. Skip.
-            if (strpos($key, '_') === 0 && is_string($val) && strpos($val, 'field_') === 0) continue;
-            // Quick rejects: numeric IDs, serialized arrays, empty.
-            if (!is_string($val)) continue;
-            if (is_numeric($val)) continue;
-            if (is_serialized($val)) continue;
-            if ($val === '' || mb_strlen($val) < 4) continue;
-            // Must contain at least one letter (HEX codes, pure digits,
-            // punctuation-only all fail this).
-            if (!preg_match('/\p{L}/u', $val)) continue;
-
-            // Extra non-translatable patterns that used to slip through
-            // and crash translate_bulk. Reported 2026-04-17.
-            if (self::looks_non_translatable($val)) continue;
-
-            $meta_to_translate[$key] = $val;
-        }
+        $meta_to_translate = self::meta_to_translate($source_id);
 
         if (!empty($meta_to_translate)) {
             // Use bulk translate — single API call for all fields
@@ -3709,6 +4102,8 @@ CSS
                 ]));
             }
             delete_post_meta($target_id, '_langforge_needs_update');
+            // Every part is translated now: a mark of a partial translation (Q228) goes.
+            LANGFORGE_Partial_Translation::clear($target_id);
             // This language is translated now: a failed background translation of it is no longer news.
             LANGFORGE_Translation_Failures::clear($source_id, $target_lang);
         }
@@ -3736,6 +4131,116 @@ CSS
             $done['credits'] = $credits;
         }
         return $done;
+    }
+
+    /**
+ * The credits ended in the middle of a run: how far it got, and what is to be written. Returns the error of the run as it
+ * was when nothing was paid for, an error when the paid parts are only kept (the translation is live, or it was saved while
+ * the AI worked: it is read again here), or the facts of the partial translation that the run goes on to write into a draft.
+ * N ('done') counts the parts that are written; a part that was paid for and cannot be written (a body whose block comments
+ * came back changed) is kept with the translation, and "Finish translation" takes it for nothing.
+ *
+ * @param string $target_saved post_modified_gmt of the translation before the AI was asked.
+ * @param string|null $content_rest The parts of a body in parts that are not in the written body (null: the parts after the ones that came).
+ * @return array|WP_Error ['done','total','need','pieces'], or the error to end the run with.
+ */
+    private function partial_after_credit_stop($credit_stop, $source, $target, $target_id, $title_result, $content_result, $excerpt_result, array $content_parts, $content_came, $content_total, array $cache_keys, $target_saved = '', $content_rest = null) {
+        $has = function ($text) {
+            return is_string($text) && trim($text) !== '';
+        };
+        $title_owed   = trim((string) $source->post_title) !== '';
+        $excerpt_owed = trim((string) $source->post_excerpt) !== '';
+        $body_owed    = trim((string) $source->post_content) !== '';
+        $title_done   = $title_owed && $has($title_result);
+        $excerpt_done = $excerpt_owed && $has($excerpt_result);
+        $body_whole   = $body_owed && $content_total < 2 && $has($content_result);
+        $body_came    = $content_total < 2 ? ($body_whole ? 1 : 0) : (int) $content_came;
+        $body_parts   = $body_owed ? max(1, (int) $content_total) : 0;
+
+        $pieces = [];
+        foreach ($cache_keys as $key) {
+            $kept = LANGFORGE_Part_Cache::get($key);
+            if ($kept !== null) {
+                $pieces[$key] = $kept;
+            }
+        }
+
+        $done  = ($title_done ? 1 : 0) + ($excerpt_done ? 1 : 0) + $body_came;
+        $total = ($title_owed ? 1 : 0) + ($excerpt_owed ? 1 : 0) + $body_parts;
+        if ($done === 0 && !$pieces) {
+            return $credit_stop; // nothing was paid for: nothing to write
+        }
+
+        $rest_body = '';
+        if ($body_owed && $body_came < $body_parts) {
+            if ($content_total < 2) {
+                $rest_body = (string) $source->post_content;
+            } elseif (is_array($content_rest)) {
+                $rest_body = implode("\n", $content_rest); // the parts that are not in the written body (m5)
+            } else {
+                $rest_body = implode("\n", array_slice($content_parts, $body_came));
+            }
+        }
+        $need = LANGFORGE_Partial_Translation::credits_for_rest(
+            $title_owed && !$title_done ? (string) $source->post_title : '',
+            $rest_body,
+            $excerpt_owed && !$excerpt_done ? (string) $source->post_excerpt : ''
+        );
+
+        $partial = ['done' => $done, 'total' => $total, 'need' => $need, 'pieces' => $pieces];
+        if ($target_id <= 0 || !$target) {
+            return $partial;
+        }
+
+        // A translation that is live is not written with half a translation; the paid parts are kept for the finishing.
+        if (LANGFORGE_Partial_Translation::is_live_status($target->post_status)) {
+            LANGFORGE_Partial_Translation::hold($target_id, $done, $total, $pieces);
+            $partial['live'] = true;
+            return $this->partial_credit_error($credit_stop, $partial, $target_id, null);
+        }
+        // The world may have changed while the AI worked: the translation is read again. Published or saved since the start
+        // (by a person, by another run), it is not written over; the paid parts are kept, and the person is told that nothing changed.
+        clean_post_cache($target_id);
+        $now = get_post($target_id);
+        if (!$now || LANGFORGE_Partial_Translation::is_live_status($now->post_status) || (string) ($now->post_modified_gmt ?? '') !== (string) $target_saved
+            || LANGFORGE_Partial_Translation::edited($target_id)) {
+            if ($now) {
+                LANGFORGE_Partial_Translation::hold($target_id, $done, $total, $pieces);
+            }
+            $partial['changed'] = true;
+            return $this->partial_credit_error($credit_stop, $partial, $target_id, null);
+        }
+        return $partial;
+    }
+
+    /** The credits_exhausted error of a run that kept what was paid for: the data of the server stay, 'partial' says what was kept. */
+    private function partial_credit_error($credit_stop, array $partial, $target_id, $credits) {
+        $entry = ['done' => $partial['done'], 'total' => $partial['total'], 'need' => $partial['need']];
+        if (!empty($partial['changed'])) {
+            $message = LANGFORGE_Partial_Translation::changed_message($partial['done'], $partial['total']);
+        } elseif (!empty($partial['live'])) {
+            $message = LANGFORGE_Partial_Translation::held_message($partial['done'], $partial['total']);
+        } else {
+            $message = LANGFORGE_Partial_Translation::message($entry);
+        }
+        $data = $credit_stop->get_error_data();
+        $data = is_array($data) ? $data : [];
+        $data['partial'] = [
+            'target_id' => (int) $target_id,
+            'done'      => $partial['done'],
+            'total'     => $partial['total'],
+            'need'      => $partial['need'],
+            'held'      => !empty($partial['live']) || !empty($partial['changed']),
+            'reason'    => !empty($partial['changed']) ? 'edited' : (!empty($partial['live']) ? 'published' : ''),
+            'message'   => $message,
+            'edit_url'  => self::edit_url($target_id, 'raw'),
+        ];
+        if ($credits !== null) {
+            $data['credits'] = $credits;
+        }
+        // A free trial is told in the words of the client what is wrong (the button shows them as they are), and then how far it got.
+        $words = !empty($data['trial']) ? trim($credit_stop->get_error_message() . ' ' . $message) : $message;
+        return new WP_Error('credits_exhausted', $words, $data);
     }
 
     /**

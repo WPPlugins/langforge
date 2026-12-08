@@ -21,6 +21,8 @@
             $(document).on('click', '.lf-link-translation', this.showLinkDialog);
             $(document).on('click', '.lf-unlink-btn', this.unlinkTranslation);
             $(document).on('click', '.lf-ai-translate-btn', this.aiTranslatePost);
+            // Q228: "Mark as complete" of a partial translation finished by hand: the mark goes (no request to the AI, no charge).
+            $(document).on('click', '.lf-partial-complete', this.markPartialComplete);
             $(document).on('click', '.lf-create-ai-translate', this.createAndAiTranslate);
 
             // Quick create from language column
@@ -300,7 +302,17 @@
                         LF_Admin.toast(r.data.message || (langforgeAdmin.strings && langforgeAdmin.strings.translationComplete) || 'Translation complete! Reloading...');
                         setTimeout(function(){ location.reload(); }, 1000);
                     } else if (r.data && r.data.error === 'credits_exhausted') {
+                        // The credits ended in the middle: what was paid for is saved in the draft, which says so after the reload.
+                        if (r.data.partial && r.data.partial.message) {
+                            LF_Admin.toast(r.data.partial.message, 'error');
+                        }
                         LF_Admin.showCreditsExhausted(r.data);
+                        // The paid parts were written (Q228): the screen is loaded again, as after a whole translation. On the edit
+                        // screen of the translation the form still holds the old text, and its "Save" would write over them; the box
+                        // then says how far it got and offers "Buy credits". Held (nothing was written): the screen stays.
+                        if (r.data.partial && !r.data.partial.held) {
+                            setTimeout(function(){ location.reload(); }, 2500);
+                        }
                     } else {
                         LF_Admin.toast(r.data.message || (langforgeAdmin.strings && langforgeAdmin.strings.translationFailed) || 'Translation failed.', 'error');
                     }
@@ -588,6 +600,38 @@
         /**
  * Apply QA fix for a specific issue
  */
+        markPartialComplete: function(e) {
+            e.preventDefault();
+            var $btn = $(this);
+            if ($btn.prop('disabled')) {
+                return; // the request of the first click is still on its way, or the mark is already off
+            }
+            $btn.prop('disabled', true);
+            $btn.nextAll('.lf-partial-complete-error').remove();
+            // The reason the server gave (a refusal of ajax_complete), or a general one (an expired nonce answers "-1"). Text, not markup.
+            var failed = function(message) {
+                var s = (langforgeAdmin && langforgeAdmin.strings) || {};
+                $btn.after($('<span class="lf-partial-complete-error" role="alert" style="color:#b32d2e;margin-left:6px;"></span>').text(message || s.requestFailed || s.error || ''));
+                $btn.prop('disabled', false);
+            };
+            $.post(langforgeAdmin.ajaxUrl, {
+                action: 'langforge_partial_complete',
+                nonce: langforgeAdmin.nonce,
+                post_id: $btn.data('target')
+            }, function(r) {
+                if (r && r.success) {
+                    // The mark is off: so goes the strip of the box (or the row of a stopped run) that showed it. The screen is not
+                    // loaded again, the form of an edit screen keeps what was typed; the button stays disabled.
+                    $btn.closest('.lf-partial-note, .lf-bulk-partial-list li').remove();
+                    return;
+                }
+                failed(r && r.data && typeof r.data.message === 'string' ? r.data.message : '');
+            }).fail(function(xhr) {
+                var j = xhr && xhr.responseJSON;
+                failed(j && j.data && typeof j.data.message === 'string' ? j.data.message : '');
+            });
+        },
+
         qaFix: function(e) {
             e.preventDefault();
             var $btn = $(this);
