@@ -83,23 +83,64 @@ class LANGFORGE_Sitemap {
 
         $page = (int) get_query_var('lf_sitemap_page');
         if ($page > 0) {
-            $this->render_sitemap_page($page);
+            $pages = self::total_pages($this->count_source_posts(LANGFORGE_Core::instance()->get_default_language()), self::PAGE_SIZE);
+            if (!self::page_exists($page, $pages)) {
+                // A page the index does not list: no empty map with a 200 for a guest to ask for any number.
+                status_header(404);
+                nocache_headers();
+                exit;
+            }
+            echo $this->cached_page_xml($page); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the XML rendered by render_sitemap_page, every value escaped there.
         } else {
             $this->render_sitemap_index();
         }
         exit;
     }
 
+    /** Whether a page number is one of the pages of the index. */
+    public static function page_exists(int $page, int $pages): bool {
+        return $page >= 1 && $page <= $pages;
+    }
+
+    /** How long the rendered map and the count are kept (seconds): the page is a query over posts and meta for any guest. */
+    const CACHE_SECONDS = 900;
+
+    /** The XML of one page, from the transient while it is fresh. */
+    private function cached_page_xml($page) {
+        $key = 'langforge_hreflang_sitemap_' . md5(LANGFORGE_Core::instance()->get_default_language() . '|' . (int) $page);
+        $xml = get_transient($key);
+        if (is_string($xml) && $xml !== '') {
+            return $xml;
+        }
+        ob_start(); // wporg-advisory-ok: the page XML is returned as a string; ob_get_clean in the finally block closes the buffer on every path, exceptions included
+        try {
+            $this->render_sitemap_page($page);
+        } finally {
+            $xml = (string) ob_get_clean();
+        }
+        set_transient($key, $xml, self::CACHE_SECONDS);
+        return $xml;
+    }
+
+    // Posts with a password stay out of the map (the queries below say `p.post_password = ''`): their address is public, their text is not.
+
     /** Count of default-language source posts (the sitemap's base set). */
     private function count_source_posts($default_lang) {
         global $wpdb;
-        return (int) $wpdb->get_var($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table from $wpdb->prefix; one-time/admin read
+        $cache_key = 'langforge_hreflang_sitemap_count_' . md5((string) $default_lang);
+        $cached    = get_transient($cache_key);
+        if ($cached !== false && is_numeric($cached)) {
+            return (int) $cached;
+        }
+        $count = (int) $wpdb->get_var($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table from $wpdb->prefix; one-time/admin read
             "SELECT COUNT(DISTINCT p.ID) FROM {$wpdb->posts} p
             INNER JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id
-            WHERE p.post_status = 'publish' AND p.post_type NOT IN ('attachment','revision','nav_menu_item')
+            WHERE p.post_status = 'publish' AND p.post_password = '' AND p.post_type NOT IN ('attachment','revision','nav_menu_item')
             AND pm.meta_key = '_langforge_language' AND pm.meta_value = %s",
             $default_lang
         ));
+        set_transient($cache_key, $count, self::CACHE_SECONDS);
+        return $count;
     }
 
     /** Sitemap INDEX listing the paginated hreflang sub-sitemaps. */
@@ -128,7 +169,7 @@ class LANGFORGE_Sitemap {
         $posts = $wpdb->get_results($wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table from $wpdb->prefix; one-time/admin read
             "SELECT DISTINCT p.ID FROM {$wpdb->posts} p
             INNER JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id
-            WHERE p.post_status = 'publish' AND p.post_type NOT IN ('attachment','revision','nav_menu_item')
+            WHERE p.post_status = 'publish' AND p.post_password = '' AND p.post_type NOT IN ('attachment','revision','nav_menu_item')
             AND pm.meta_key = '_langforge_language' AND pm.meta_value = %s
             ORDER BY p.post_date DESC
             LIMIT %d OFFSET %d",

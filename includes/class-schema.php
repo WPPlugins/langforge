@@ -49,6 +49,15 @@ class LANGFORGE_Schema {
     /** How long a lock nobody let go of holds the table (a request that died). */
     const STRINGS_KEY_LOCK_TTL = 900;
 
+    /** What became of the unique key (group, language) of the links table: ['status' => done|failed|no_table, 'at', 'error']. */
+    const GROUP_LANGUAGE_STATE = 'langforge_group_language_key_state';
+    /** Held (a timestamp) while a request sorts out the duplicates and adds the key. */
+    const GROUP_LANGUAGE_LOCK = 'langforge_group_language_key_lock';
+    /** The links the migration removed as duplicates (the newest 200): id, element, type, group, language. */
+    const GROUP_LANGUAGE_LOG = 'langforge_group_language_dedupe_log';
+    /** The least time between two attempts after a refusal. */
+    const GROUP_LANGUAGE_RETRY_AFTER = 21600;
+
     /**
  * Hook for `plugins_loaded`. Cheap on the hot path: one option read,
  * one strcmp, return.
@@ -67,6 +76,7 @@ class LANGFORGE_Schema {
         // that finds the new version may be a visitor's, who must never wait for an ALTER. Nothing is added to the front.
         if (is_admin()) {
             add_action('admin_init', [__CLASS__, 'maybe_migrate_strings_key']);
+            add_action('admin_init', [__CLASS__, 'maybe_migrate_group_language_key']);
         }
     }
 
@@ -475,6 +485,168 @@ class LANGFORGE_Schema {
             'error'  => function_exists('mb_substr') ? mb_substr((string) $message, 0, 200) : substr((string) $message, 0, 200),
         ], true);
         return 'failed';
+    }
+
+    /**
+ * `admin_init`: put the unique key (translation_group, language_code) on the links table, once. A page of the admin
+ * for a person who manages the site, never a visitor, an AJAX call or cron. After 'done' it is one option read.
+ */
+    public static function maybe_migrate_group_language_key() {
+        if (!is_admin() || wp_doing_ajax() || wp_doing_cron() || !current_user_can('manage_options')) {
+            return;
+        }
+        $state = get_option(self::GROUP_LANGUAGE_STATE, []);
+        if (is_array($state) && isset($state['status'])) {
+            if ($state['status'] === 'done') {
+                return;
+            }
+            if (time() < (int) ($state['at'] ?? 0) + self::GROUP_LANGUAGE_RETRY_AFTER) {
+                return;
+            }
+        }
+        self::migrate_group_language_key();
+    }
+
+    /**
+ * One translation per language in a group: first the links that break that are sorted out (the oldest link of a
+ * group and language that still points to a live record stays, the others are removed and written to the log GROUP_LANGUAGE_LOG), then the unique key
+ * is added. One request at a time (lock). A refusal leaves the table as it was; the site works as before.
+ *
+ * @return string 'done', 'locked' (another request is at it), 'failed' or 'no_table'.
+ */
+    public static function migrate_group_language_key() {
+        global $wpdb;
+        $table = $wpdb->prefix . 'langforge_translations';
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- one change of the plugin's own table; the name is $wpdb->prefix plus a literal.
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+            update_option(self::GROUP_LANGUAGE_STATE, ['status' => 'no_table', 'at' => time()], true);
+            return 'no_table';
+        }
+        $indexes = (array) $wpdb->get_results("SHOW INDEX FROM `{$table}` WHERE Key_name = 'group_language'");
+        if ($indexes) {
+            update_option(self::GROUP_LANGUAGE_STATE, ['status' => 'done', 'at' => time()], true);
+            return 'done';
+        }
+        if (!self::take_group_language_lock()) {
+            return 'locked';
+        }
+        try {
+            // Every row of a (group, language) pair that has more than one, oldest first.
+            $rows = (array) $wpdb->get_results(
+                "SELECT t.id, t.element_id, t.element_type, t.translation_group, t.language_code FROM `{$table}` t
+                  JOIN (SELECT translation_group, language_code FROM `{$table}` GROUP BY translation_group, language_code HAVING COUNT(*) > 1) d
+                    ON d.translation_group = t.translation_group AND d.language_code = t.language_code
+                  ORDER BY t.id ASC"
+            );
+            // Which of these rows still point to something: a record gone from the posts (or terms) table of this blog has
+            // no say, and neither has one in the trash while a live one is there. (A table of a network site has its own
+            // prefix: $wpdb->posts and $wpdb->term_taxonomy are those of the current blog.)
+            $state_of = self::group_language_row_states($rows);
+            $by_pair  = [];
+            foreach ($rows as $row) {
+                $by_pair[$row->translation_group . '|' . $row->language_code][] = $row;
+            }
+            $log = (array) get_option(self::GROUP_LANGUAGE_LOG, []);
+            foreach ($by_pair as $pair_rows) {
+                $keep = null;
+                foreach (['alive', 'trash'] as $wanted) {
+                    foreach ($pair_rows as $row) { // oldest first
+                        if ($state_of[(int) $row->id] === $wanted) {
+                            $keep = (int) $row->id;
+                            break 2;
+                        }
+                    }
+                }
+                foreach ($pair_rows as $row) {
+                    if ((int) $row->id === $keep) {
+                        continue;
+                    }
+                    if ($wpdb->delete($table, ['id' => (int) $row->id])) {
+                        $log[] = [
+                            'id' => (int) $row->id, 'element_id' => (int) $row->element_id, 'element_type' => (string) $row->element_type,
+                            'group' => (int) $row->translation_group, 'language' => (string) $row->language_code, 'at' => time(),
+                            'why' => $state_of[(int) $row->id] === 'gone' ? 'record gone' : ($state_of[(int) $row->id] === 'trash' ? 'record in the trash' : 'older duplicate'),
+                        ];
+                    }
+                }
+            }
+            // The whole log, never cut: it is the way back for a person who looks for a link that is gone. Not autoloaded.
+            update_option(self::GROUP_LANGUAGE_LOG, $log, false);
+
+            $suppressed = $wpdb->suppress_errors(true);
+            $result = $wpdb->query("ALTER TABLE `{$table}` ADD UNIQUE KEY group_language (translation_group, language_code)");
+            $error  = (string) $wpdb->last_error;
+            $wpdb->suppress_errors($suppressed);
+            if ($result === false) {
+                update_option(self::GROUP_LANGUAGE_STATE, ['status' => 'failed', 'at' => time(), 'error' => $error !== '' ? $error : 'The server refused the change.'], true);
+                return 'failed';
+            }
+        } finally {
+            delete_option(self::GROUP_LANGUAGE_LOCK);
+        }
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+
+        update_option(self::GROUP_LANGUAGE_STATE, ['status' => 'done', 'at' => time()], true);
+        return 'done';
+    }
+
+    /**
+ * 'alive', 'trash' or 'gone' for each row (by id): a post that exists and is not in the trash, a post in the trash, or
+ * no record at all (for a term: no row of its taxonomy in term_taxonomy).
+ *
+ * @param array $rows Rows of the links table (id, element_id, element_type).
+ * @return array<int,string>
+ */
+    private static function group_language_row_states(array $rows) {
+        global $wpdb;
+        $post_ids = [];
+        $term_ids = [];
+        foreach ($rows as $row) {
+            if (strpos((string) $row->element_type, 'tax_') === 0) {
+                $term_ids[(int) $row->element_id] = true;
+            } else {
+                $post_ids[(int) $row->element_id] = true;
+            }
+        }
+        $posts = [];
+        $terms = [];
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- integers only; the table names are those of the blog.
+        foreach (array_chunk(array_keys($post_ids), 500) as $chunk) {
+            foreach ((array) $wpdb->get_results("SELECT ID, post_status FROM `{$wpdb->posts}` WHERE ID IN (" . implode(',', array_map('intval', $chunk)) . ')') as $r) {
+                $posts[(int) $r->ID] = (string) $r->post_status;
+            }
+        }
+        foreach (array_chunk(array_keys($term_ids), 500) as $chunk) {
+            foreach ((array) $wpdb->get_results("SELECT term_id, taxonomy FROM `{$wpdb->term_taxonomy}` WHERE term_id IN (" . implode(',', array_map('intval', $chunk)) . ')') as $r) {
+                $terms[(int) $r->term_id][(string) $r->taxonomy] = true;
+            }
+        }
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+        $state = [];
+        foreach ($rows as $row) {
+            $id = (int) $row->element_id;
+            if (strpos((string) $row->element_type, 'tax_') === 0) {
+                $state[(int) $row->id] = isset($terms[$id][substr((string) $row->element_type, 4)]) ? 'alive' : 'gone';
+            } elseif (!isset($posts[$id])) {
+                $state[(int) $row->id] = 'gone';
+            } else {
+                $state[(int) $row->id] = $posts[$id] === 'trash' ? 'trash' : 'alive';
+            }
+        }
+        return $state;
+    }
+
+    private static function take_group_language_lock() {
+        if (add_option(self::GROUP_LANGUAGE_LOCK, time(), '', 'no')) {
+            return true;
+        }
+        $since = (int) get_option(self::GROUP_LANGUAGE_LOCK, 0);
+        if ($since > 0 && time() - $since < self::STRINGS_KEY_LOCK_TTL) {
+            return false;
+        }
+        update_option(self::GROUP_LANGUAGE_LOCK, time(), false);
+        return true;
     }
 
     /** One request at a time rebuilds the table; a lock nobody let go of (the request died) is taken over after a while. */

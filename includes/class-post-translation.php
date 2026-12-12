@@ -92,6 +92,7 @@ class LANGFORGE_Post_Translation {
         // Add language meta box to posts
         add_action('add_meta_boxes', [$this, 'add_meta_boxes']);
         add_action('save_post', [$this, 'save_post_language'], 10, 2);
+        add_action('post_updated', [$this, 'sync_password_to_translations'], 10, 3);
         // BUG-LANG-GLOSS-02: the classic editor shows the glossary check at the top right after a save.
         add_action('admin_notices', [$this, 'maybe_show_glossary_notice']);
 
@@ -1098,7 +1099,7 @@ CSS
  * @return string The button, every part of it escaped; '' where there is none.
  */
     private static function retry_ai_button_html($source_id, $target_id, $source_lang, $target_lang, array $failure, $compact = false) {
-        if (!self::ai_translation_on() || !current_user_can('edit_post', $source_id) || !current_user_can('edit_post', $target_id)) {
+        if (!self::ai_translation_on() || !current_user_can('edit_post', $source_id) || !current_user_can('edit_post', $target_id) || !self::may_spend_ai_credits()) {
             return '';
         }
         $label = __('Retry AI translation', 'langforge');
@@ -1168,6 +1169,32 @@ CSS
 
     /** @var bool Whether the meta of the translations of the rows of the list has been read (prime_column_meta). */
     private $column_meta_primed = false;
+
+    /**
+ * The password of the original goes to its translations when it changes: a translation of a page behind a password must
+ * not be open to everyone at /de/... Only the original is followed (a password typed on a translation stays there).
+ *
+ * @param int $post_id The post that was updated.
+ * @param WP_Post $post_after After the update.
+ * @param WP_Post $post_before Before the update.
+ */
+    public function sync_password_to_translations($post_id, $post_after, $post_before) {
+        $after  = isset($post_after->post_password) ? (string) $post_after->post_password : '';
+        $before = isset($post_before->post_password) ? (string) $post_before->post_password : '';
+        if ($after === $before || $this->get_post_language($post_id) !== LANGFORGE_Core::instance()->get_default_language()) {
+            return;
+        }
+        foreach ((array) $this->get_translations($post_id) as $translation_id) {
+            $translation_id = (int) $translation_id;
+            if ($translation_id === (int) $post_id) {
+                continue;
+            }
+            $now = get_post($translation_id);
+            if ($now && (string) $now->post_password !== $after) {
+                wp_update_post(['ID' => $translation_id, 'post_password' => wp_slash($after)]);
+            }
+        }
+    }
 
     /**
  * The column reads the mark of a partial translation (post meta) of every translation of every row: the translations of the
@@ -1991,9 +2018,12 @@ CSS
         $this->bulk_preloaded = false;
     }
     
+    /** @return true|WP_Error True when the links are written, an error when the database refused a write. */
     public function link_translations($post_id_1, $post_id_2) {
         global $wpdb;
         $table = $wpdb->prefix . 'langforge_translations';
+
+        $failed = false; // a write the database refused (false; 0 rows changed is not a failure)
 
         $group1 = $this->get_translation_group($post_id_1);
         $group2 = $this->get_translation_group($post_id_2);
@@ -2004,29 +2034,29 @@ CSS
             // The cache drop and the failure log below still run, as after any link.
         } elseif ($group1 && $group2 && $group1 !== $group2) {
             // Merge groups - update all items in group2 to group1
-            $wpdb->update( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
+            $failed = (false === $wpdb->update( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
                 $table,
                 ['translation_group' => $group1],
                 ['translation_group' => $group2]
-            );
+            )) || $failed;
         } elseif ($group1 && !$group2) {
             // Add post_id_2 to group1
             $lang2 = $this->get_post_language($post_id_2);
-            $wpdb->insert($table, [ // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
+            $failed = (false === $wpdb->insert($table, [ // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
                 'element_id' => $post_id_2,
                 'element_type' => get_post_type($post_id_2),
                 'translation_group' => $group1,
                 'language_code' => $lang2,
-            ]);
+            ])) || $failed;
         } elseif (!$group1 && $group2) {
             // Add post_id_1 to group2
             $lang1 = $this->get_post_language($post_id_1);
-            $wpdb->insert($table, [ // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
+            $failed = (false === $wpdb->insert($table, [ // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
                 'element_id' => $post_id_1,
                 'element_type' => get_post_type($post_id_1),
                 'translation_group' => $group2,
                 'language_code' => $lang1,
-            ]);
+            ])) || $failed;
         } else {
             // Create new group for both
             $max_group = $wpdb->get_var("SELECT MAX(translation_group) FROM $table"); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
@@ -2035,19 +2065,19 @@ CSS
             $lang1 = $this->get_post_language($post_id_1);
             $lang2 = $this->get_post_language($post_id_2);
 
-            $wpdb->insert($table, [ // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
+            $failed = (false === $wpdb->insert($table, [ // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
                 'element_id' => $post_id_1,
                 'element_type' => get_post_type($post_id_1),
                 'translation_group' => $new_group,
                 'language_code' => $lang1,
-            ]);
+            ])) || $failed;
 
-            $wpdb->insert($table, [ // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
+            $failed = (false === $wpdb->insert($table, [ // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table from $wpdb->prefix; direct query intended.
                 'element_id' => $post_id_2,
                 'element_type' => get_post_type($post_id_2),
                 'translation_group' => $new_group,
                 'language_code' => $lang2,
-            ]);
+            ])) || $failed;
         }
 
         // link/merge changes the group shape for every sibling in
@@ -2056,7 +2086,11 @@ CSS
         $this->invalidate_all_cache();
 
         // A translation of that language exists now: the failed background translation is no longer news.
-        LANGFORGE_Translation_Failures::on_linked($post_id_1, $post_id_2);
+        if (!$failed) {
+            LANGFORGE_Translation_Failures::on_linked($post_id_1, $post_id_2);
+            return true;
+        }
+        return new WP_Error('langforge_link_failed', __('The translation could not be linked: the database refused the change.', 'langforge'));
     }
     
     public function unlink_translation($post_id, $language) {
@@ -2110,6 +2144,8 @@ CSS
         $meta_to_translate = [];
         foreach ($source_meta as $key => $values) {
             if (in_array($key, $skip_meta, true)) continue;
+            // SEC-L6: only meta meant for translation goes to the cloud AI, not the hidden fields of other plugins nor secrets.
+            if (!self::meta_may_go_to_ai((string) $key, $source_id)) continue;
             $val = $values[0] ?? '';
             // ACF field-reference anchors: _fieldname → 'field_abc123'. Skip.
             if (strpos($key, '_') === 0 && is_string($val) && strpos($val, 'field_') === 0) continue;
@@ -2129,6 +2165,49 @@ CSS
             $meta_to_translate[$key] = $val;
         }
         return $meta_to_translate;
+    }
+
+    /**
+ * Meta that is kept in the settings or by a plugin for translation: the text fields of the SEO plugins, the keys
+ * a plugin registered with register_post_meta, and the list of the site (option `langforge_ai_meta_keys`: an
+ * array or keys split by commas or lines). The filter `langforge_ai_meta_keys` can add more.
+ *
+ * @param string $key The meta key.
+ * @param int $source_id The original.
+ * @return bool
+ */
+    public static function meta_may_go_to_ai($key, $source_id = 0) {
+        // A name that says it is a secret never goes, whatever a list says.
+        // The key is split into words first (apiKey -> api_key; a dash, a dot, a space -> _). The long stems are secrets wherever
+        // they stand (clientsecret, token2, passw0rd), except secretary; the short ones (auth, salt, nonce, pwd, pass, signature)
+        // only as a word of their own, a digit ending it too, so author_bio, passage and event_passes still go.
+        $words = preg_replace('/[^a-z0-9]+/', '_', strtolower(preg_replace('/([a-z0-9])([A-Z])/', '$1_$2', (string) $key)));
+        if (preg_match('/secret(?!ar)|token|passw|passphrase|credential|api_?key|private_?key|signing_?key|bearer|authoriz|oauth/', $words)
+            || preg_match('/(^|_)(auth|salt|nonce|pwd|pass|signature)s?(_|\d|$)/', $words)) {
+            return false;
+        }
+        // Visible fields (ACF, custom fields of the site) go as they always did.
+        if (strpos($key, '_') !== 0) {
+            return true;
+        }
+        // Hidden (_name) fields: only those named for translation.
+        static $seo = ['_yoast_wpseo_title', '_yoast_wpseo_metadesc', '_yoast_wpseo_opengraph-title', '_yoast_wpseo_opengraph-description',
+            '_yoast_wpseo_twitter-title', '_yoast_wpseo_twitter-description', 'rank_math_title', 'rank_math_description',
+            '_seopress_titles_title', '_seopress_titles_desc', '_aioseo_title', '_aioseo_description'];
+        if (in_array($key, $seo, true)) {
+            return true;
+        }
+        $listed = get_option('langforge_ai_meta_keys', []);
+        if (is_string($listed)) {
+            $listed = preg_split('/[\s,]+/', $listed, -1, PREG_SPLIT_NO_EMPTY);
+        }
+        $listed = array_map('strval', (array) apply_filters('langforge_ai_meta_keys', (array) $listed, $source_id));
+        if (in_array($key, $listed, true)) {
+            return true;
+        }
+        $post_type  = $source_id && function_exists('get_post_type') ? get_post_type($source_id) : 'post';
+        $registered = function_exists('get_registered_meta_keys') ? get_registered_meta_keys('post', $post_type ?: 'post') : [];
+        return isset($registered[$key]);
     }
 
     /**
@@ -2404,6 +2483,8 @@ CSS
             'post_status' => 'draft',
             'post_type' => $original_post->post_type,
             'post_author' => $author_id,
+            // A page behind a password stays behind it in every language when the translation is published.
+            'post_password' => isset($original_post->post_password) ? (string) $original_post->post_password : '',
         ];
         
         // For both formats, use same slug - WP will auto-suffix if conflict exists
@@ -2966,11 +3047,22 @@ CSS
             wp_send_json_error(['message' => __('A post in the Trash cannot be linked as a translation.', 'langforge')]);
         }
 
+        // The language of this post already has a translation: it is replaced only by a person who may edit that one
+        // (the same check as the REST route).
+        $existing    = $this->get_translations($post_id);
+        $existing_id = is_array($existing) && isset($existing[$target_lang]) ? (int) $existing[$target_lang] : 0;
+        if ($existing_id && $existing_id !== $target_post_id && !current_user_can('edit_post', $existing_id)) {
+            wp_send_json_error(['message' => __('Forbidden', 'langforge')], 403);
+        }
+
         // Set language for target post
         $this->set_post_language($target_post_id, $target_lang);
         
         // Link translations
-        $this->link_translations($post_id, $target_post_id);
+        $linked = $this->link_translations($post_id, $target_post_id);
+        if (is_wp_error($linked)) {
+            wp_send_json_error(['message' => $linked->get_error_message()]);
+        }
         
         wp_send_json_success([
             'message' => __('Translation linked successfully', 'langforge'),
@@ -2987,7 +3079,14 @@ CSS
         }
 
         $language = sanitize_text_field(wp_unslash($_POST['language'] ?? ''));
-        
+
+        // The translation that leaves the group is another post: the person may edit it too.
+        $members = $this->get_translations($post_id);
+        $leaving = is_array($members) && isset($members[$language]) ? (int) $members[$language] : 0;
+        if ($leaving && $leaving !== $post_id && !current_user_can('edit_post', $leaving)) {
+            wp_send_json_error(['message' => __('Forbidden', 'langforge')], 403);
+        }
+
         $this->unlink_translation($post_id, $language);
         
         wp_send_json_success([
@@ -3047,7 +3146,7 @@ CSS
             $target_row_id = (int) $tgt_by_path[$path]->id;
             $ok = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Related Forge table; custom plugin table, direct write intended.
                 $table,
-                ['field_value' => $translated],
+                ['field_value' => self::clean_ai_text($translated, isset($queue[$path]) ? $queue[$path] : '')],
                 ['id' => $target_row_id],
                 ['%s'],
                 ['%d']
@@ -3477,6 +3576,43 @@ CSS
     }
 
     /**
+ * Whether the current user may spend the credits of the site on an AI translation. Credits are the owner's money: the
+ * right to edit one's own draft is not enough. By default the roles that edit the posts of others (editor and up); the
+ * owner of the site moves the line with the `langforge_ai_credits_capability` filter (e.g. to 'edit_posts', or to a
+ * capability of his own).
+ *
+ * @return bool
+ */
+    public static function may_spend_ai_credits() {
+        $capability = apply_filters('langforge_ai_credits_capability', 'edit_others_posts');
+        return is_string($capability) && $capability !== '' && current_user_can($capability);
+    }
+
+    /**
+ * What an AI answer may put into a page: no new script, frame or event handler. WordPress filters a save only for a user
+ * without unfiltered_html; an administrator is not filtered, so an answer that carries markup the model added (or was told
+ * to add by the text it translated) would land in the page as it is. An answer that holds no more of that kind of markup
+ * than the text it translates (the video of the post stays a video) is kept as it is; one that holds more is cleaned of it
+ * (LANGFORGE_Html_Guard).
+ *
+ * @param mixed $answer The answer of the AI for one text.
+ * @param string|null $source The text it translates.
+ * @return mixed The answer, cleaned where it brought new markup of that kind; what is not a string comes back as it came.
+ */
+    public static function clean_ai_text($answer, $source = null) {
+        if (!is_string($answer)) {
+            return $answer;
+        }
+        // Standard WordPress: whoever writes without unfiltered_html (an author, an editor on a multisite, cron with no user)
+        // gets the filtered text, always. A person WordPress does not filter gets what the source already holds, no more
+        // (LANGFORGE_Html_Guard: sets of tags, attribute+value pairs and blocks, not a count of patterns).
+        if (!class_exists('LANGFORGE_Html_Guard', false)) {
+            require_once __DIR__ . '/class-html-guard.php';
+        }
+        return LANGFORGE_Html_Guard::clean_untrusted($answer, $source, current_user_can('unfiltered_html'));
+    }
+
+    /**
  * The AI Translate button. The nonce, the rights and the reading of the request are its own; the translation is
  * run_ai_translation, the one core every caller translates a post by.
  */
@@ -3487,7 +3623,8 @@ CSS
         $target_id   = intval($_POST['target_id'] ?? 0);
         if (!$source_id || !$target_id
             || !current_user_can('edit_post', $source_id)
-            || !current_user_can('edit_post', $target_id)) {
+            || !current_user_can('edit_post', $target_id)
+            || !self::may_spend_ai_credits()) {
             wp_send_json_error(['message' => __('Forbidden', 'langforge')], 403);
         }
 
@@ -3986,17 +4123,17 @@ CSS
         if (is_string($title_result) && trim($title_result) !== '') {
             // wp_update_post takes slashed data (it unslashes what it is given): a text is slashed first, or each backslash
             // of the translation (a path, a pattern, LaTeX) is eaten.
-            wp_update_post(['ID' => $target_id, 'post_title' => wp_slash($title_result)]);
+            wp_update_post(['ID' => $target_id, 'post_title' => wp_slash(self::clean_ai_text($title_result, $source->post_title))]);
             $translated_count++;
         }
 
         if (is_string($content_result) && trim($content_result) !== '') {
-            wp_update_post(['ID' => $target_id, 'post_content' => wp_slash($content_result)]);
+            wp_update_post(['ID' => $target_id, 'post_content' => wp_slash(self::clean_ai_text($content_result, $source->post_content))]);
             $translated_count++;
         }
 
         if (is_string($excerpt_result) && trim($excerpt_result) !== '') {
-            wp_update_post(['ID' => $target_id, 'post_excerpt' => wp_slash($excerpt_result)]);
+            wp_update_post(['ID' => $target_id, 'post_excerpt' => wp_slash(self::clean_ai_text($excerpt_result, $source->post_excerpt))]);
             $translated_count++;
         }
 
@@ -4029,7 +4166,7 @@ CSS
                 foreach ($bulk_result as $key => $translated_val) {
                     if (!empty($translated_val)) {
                         // update_post_meta unslashes the value it is given: slashed here, the backslashes survive.
-                        update_post_meta($target_id, $key, wp_slash($translated_val));
+                        update_post_meta($target_id, $key, wp_slash(self::clean_ai_text($translated_val, isset($meta_to_translate[$key]) ? $meta_to_translate[$key] : '')));
                         $translated_count++;
                     }
                 }

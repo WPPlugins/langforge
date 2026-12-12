@@ -48,7 +48,10 @@ class Forge_Queue {
     // int columns took their display width). maybe_create_table returns on a
     // version match, so an install stamped 1.0.0 by the release that shipped
     // the broken DDL would never have run the fixed one.
-    const DB_VERSION = '1.0.1';
+    // 1.0.2 — the version is recorded only once the table exists (wp.org
+    // review of 25 November 2026): a site stamped by an earlier release
+    // without that check has its table looked at once more.
+    const DB_VERSION = '1.0.2';
     // Everything below spells the table out as {$wpdb->prefix}forge_queue —
     // queries, insert/update and the schema statements alike — so that
     // what is handed to $wpdb is a literal a reader can check on sight. The
@@ -346,7 +349,9 @@ class Forge_Queue {
         $pending = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin table; direct query intended.
             "SELECT COUNT(*) FROM {$wpdb->prefix}forge_queue WHERE status = 'pending'"
         );
-        if ($pending > 0) {
+        // At most once a minute per site, however many admin tabs poll: a status request stands in for a missed cron run, no more.
+        if ($pending > 0 && !get_transient('forge_queue_inline_run')) {
+            set_transient('forge_queue_inline_run', 1, 60);
             $this->process();
         }
 
@@ -697,7 +702,17 @@ class Forge_Queue {
 
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         dbDelta($sql);
-        update_option('forge_queue_db_version', self::DB_VERSION);
+
+        // dbDelta reports no failure, so the table is looked for before the
+        // version is recorded: a version stamped over a missing table would
+        // stop every later load from creating it (wp.org review of
+        // 25 November 2026). While it is missing, the next load tries again.
+        // Compared without case: with lower_case_table_names MySQL lists the
+        // table in lower case whatever the case of the prefix.
+        $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($wpdb->prefix . 'forge_queue'))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- schema check of the queue's own table, once per version.
+        if (is_string($found) && strtolower($found) === strtolower("{$wpdb->prefix}forge_queue")) {
+            update_option('forge_queue_db_version', self::DB_VERSION);
+        }
     }
 
     // ─── Cron Scheduling ────────────────────────────────────

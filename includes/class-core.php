@@ -358,7 +358,7 @@ class LANGFORGE_Core {
         // RankForge's 404 log accumulated 18 false hits. Filter out the
         // canonical system paths so SEO/feed crawlers see the real
         // resource (or a 404 from WP, which is correct for missing).
-        $request_uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+        $request_uri = self::request_uri();
         if ($request_uri) {
             // Strip query string for path matching.
             $path = strtok($request_uri, '?');
@@ -439,7 +439,7 @@ class LANGFORGE_Core {
  * @return string Code of an active language, '' for none.
  */
     private function request_signalled_language() {
-        $request_uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+        $request_uri = self::request_uri();
         $host        = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
         $lang_param  = isset($_GET['lang']) ? sanitize_key(wp_unslash($_GET['lang'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only language routing from URL param, no data mutation.
         $cookie_lang = isset($_COOKIE['lf_language']) ? sanitize_key(wp_unslash($_COOKIE['lf_language'])) : '';
@@ -639,7 +639,7 @@ class LANGFORGE_Core {
             // Build switch URL
             if (is_admin()) {
                 // Use lf_lang in admin to avoid WPML conflict with ?lang=
-                $base = set_url_scheme('http://' . sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'] ?? '')) . sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'] ?? '')));
+                $base = set_url_scheme('http://' . sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'] ?? '')) . self::request_uri());
                 $url = add_query_arg('lf_lang', $code, remove_query_arg(['lf_lang', 'lang'], $base));
             } else {
                 // On frontend: the translation of the page that is open, else the home page of the language.
@@ -694,7 +694,7 @@ class LANGFORGE_Core {
         // PHP 8.1+ emits a deprecation on trim(null) — 12k+ events on prod
         // traced to this path (LF telemetry 2026-04-24). Cast to string so
         // the default "" flows through harmlessly.
-        $request_uri = sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'] ?? ''));
+        $request_uri = self::request_uri();
         $home_url = home_url();
 
         // ?lang= — frontend only
@@ -771,7 +771,7 @@ class LANGFORGE_Core {
             // All-in-One-Migration imports invalidated auth cookies: wp-login.php
             // visits were 302-ing to /ru/ instead of rendering the form.
             $pagenow = $GLOBALS['pagenow'] ?? '';
-            $req_uri = sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'] ?? ''));
+            $req_uri = self::request_uri();
             $is_system_request = $pagenow === 'wp-login.php'
                 || $pagenow === 'wp-cron.php'
                 || (defined('DOING_AJAX') && DOING_AJAX)
@@ -790,7 +790,14 @@ class LANGFORGE_Core {
                 && !$this->request_is_crawler()) {
 
                 $detected = $this->detect_browser_language();
-                if ($detected && $detected !== $this->default_language) {
+                // Only the home address is sent to the home of a language: a deep link keeps its address (a link typed in or
+                // shared is not the visitor's home page). The answer depends on the header, so a cache is told.
+                $on_home = trim((string) wp_parse_url($req_uri, PHP_URL_PATH), '/') === trim((string) wp_parse_url(home_url(), PHP_URL_PATH), '/');
+                if ($detected && $detected !== $this->default_language && $on_home) {
+                    if (!headers_sent()) {
+                        header('Vary: Accept-Language, Cookie', false);
+                        header('Cache-Control: private, no-store');
+                    }
                     // Mark this browser as "auto-detect already ran" so a second
                     // visit to / (after the user manually navigates back) does
                     // NOT keep redirecting.
@@ -921,7 +928,7 @@ class LANGFORGE_Core {
         $active_languages = $this->get_active_languages();
         $lang_param     = isset($_GET['lang']) ? sanitize_key(wp_unslash($_GET['lang'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only language routing from URL param, no data mutation.
         $has_url_signal = ($lang_param !== '' && isset($active_languages[$lang_param]));
-        $request_uri    = sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'] ?? ''));
+        $request_uri    = self::request_uri();
         $path           = trim((string) wp_parse_url($request_uri, PHP_URL_PATH), '/');
         $home_path      = trim((string) wp_parse_url(home_url(), PHP_URL_PATH), '/');
         if ($home_path && strpos($path, $home_path) === 0) {
@@ -930,15 +937,105 @@ class LANGFORGE_Core {
         $path_parts   = explode('/', $path);
         $has_url_signal = $has_url_signal || (!empty($path_parts[0]) && isset($active_languages[$path_parts[0]]));
 
-        if (!$has_url_signal && $this->current_language === $this->default_language) {
-            // Clear the cookie: expire it in the past.
-            setcookie('lf_language', '', time() - YEAR_IN_SECONDS, COOKIEPATH, COOKIE_DOMAIN);
-            return;
+        $incoming = isset($_COOKIE['lf_language']) ? sanitize_key(wp_unslash($_COOKIE['lf_language'])) : '';
+        $action   = self::language_cookie_action($incoming, $has_url_signal, (string) $this->current_language, (string) $this->default_language);
+        if ($action === 'clear') {
+            // Expire it in the past.
+            $this->send_language_cookie('', time() - YEAR_IN_SECONDS);
+        } elseif ($action === 'set') {
+            $this->send_language_cookie($this->current_language, time() + YEAR_IN_SECONDS);
         }
+    }
 
-        if ($this->current_language) {
-            setcookie('lf_language', $this->current_language, time() + YEAR_IN_SECONDS, COOKIEPATH, COOKIE_DOMAIN);
+    /**
+ * The cleaned request URI of the current request (path and query), or '' when there is none.
+ * The one place that reads the raw server value; every caller goes through it.
+ */
+    public static function request_uri() {
+        if (!isset($_SERVER['REQUEST_URI'])) {
+            return '';
         }
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by clean_request_uri.
+        return self::clean_request_uri(wp_unslash($_SERVER['REQUEST_URI']));
+    }
+
+    /**
+ * A request address for routing: path and query only, UTF-8 and %xx sequences kept as they came. sanitize_text_field
+ * strips `%d0`-style octets and so broke every Cyrillic or encoded address; here only control characters are removed
+ * and angle brackets are encoded.
+ *
+ * @param mixed $raw Usually $_SERVER['REQUEST_URI'] (may still carry slashes added by WordPress).
+ * @return string
+ */
+    public static function clean_request_uri($raw) {
+        if (!is_string($raw) || $raw === '') {
+            return '';
+        }
+        $raw   = wp_unslash($raw);
+        $raw   = preg_replace('/[\x00-\x1F\x7F]/', '', $raw);
+        // A request line is a path: `//de/page` is not "host de". And parse_url is not trusted with raw bytes of 0x80 and up
+        // (its answer for them has changed between PHP versions): each such byte becomes %XX plus a mark, the address is read
+        // as plain ASCII, and the marked bytes are put back in what came out. The mark is random for each call, and only
+        // bytes of 0x80 and up are ever restored, so an address that carries something like it cannot make a `/` or a control byte.
+        $raw   = preg_replace('#^[/\\\\]+#', '/', $raw);
+        $mark  = '__lf' . bin2hex(random_bytes(8));
+        $raw   = str_replace($mark, '', $raw);
+        $raw   = preg_replace_callback('/[\x80-\xFF]/', static function ($m) use ($mark) {
+            return rawurlencode($m[0]) . $mark;
+        }, $raw);
+        $parts = wp_parse_url($raw);
+        if (!is_array($parts)) {
+            return '';
+        }
+        foreach (['path', 'query'] as $name) {
+            if (isset($parts[$name])) {
+                $parts[$name] = preg_replace_callback('/%([89A-F][0-9A-F])' . preg_quote($mark, '/') . '/', static function ($m) {
+                    return hex2bin($m[1]);
+                }, (string) $parts[$name]);
+            }
+        }
+        $out = isset($parts['path']) ? (string) $parts['path'] : '';
+        if (isset($parts['query']) && $parts['query'] !== '') {
+            $out .= '?' . $parts['query'];
+        }
+        // Again after the restoring: no control byte, never a leading `//` or `/\` (a path for the browser to take as another
+        // host), and a leading backslash is no path of this site.
+        $out = preg_replace('/[\x00-\x1F\x7F]/', '', $out);
+        $out = preg_replace('#^[/\\\\]+#', '/', $out);
+        return str_replace(['<', '>'], ['%3C', '%3E'], $out);
+    }
+
+    /**
+ * What to do with the language cookie on this response: 'clear', 'set' or 'none'. A cookie is sent only when it changes:
+ * a visitor with none gets no `Set-Cookie` on a page of the default language (a cache in front of the site would
+ * otherwise refuse to keep every such page), and one whose cookie already holds the language gets no second one.
+ *
+ * @param string $incoming The cookie the request came with ('' for none).
+ * @param bool $has_url_signal The address names a language.
+ * @param string $current The language of this request.
+ * @param string $default The default language of the site.
+ * @return string
+ */
+    public static function language_cookie_action($incoming, $has_url_signal, $current, $default) {
+        if (!$has_url_signal && $current === $default) {
+            return $incoming !== '' ? 'clear' : 'none';
+        }
+        if ($current === '' || $incoming === $current) {
+            return 'none';
+        }
+        return 'set';
+    }
+
+    /** One place that sends the cookie: Secure on https, not readable by scripts, not sent along with a request from another site. */
+    private function send_language_cookie($value, $expires) {
+        setcookie('lf_language', $value, [
+            'expires'  => $expires,
+            'path'     => COOKIEPATH,
+            'domain'   => COOKIE_DOMAIN,
+            'secure'   => is_ssl(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
     }
 
     /**
@@ -2184,7 +2281,7 @@ class LANGFORGE_Core {
 
             if ($url_format === 'directory') {
                 // Check if request is a language root (e.g. /en/, /uz/)
-                $path = trim((string) wp_parse_url(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'] ?? '')), PHP_URL_PATH), '/');
+                $path = trim((string) wp_parse_url(self::request_uri(), PHP_URL_PATH), '/');
                 $home_path = trim((string) wp_parse_url(home_url(), PHP_URL_PATH), '/');
                 if ($home_path) {
                     $path = preg_replace('#^' . preg_quote($home_path, '#') . '/?#', '', $path);
@@ -2906,7 +3003,7 @@ class LANGFORGE_Core {
         }
 
         // Get current clean path without ANY language segments
-        $request_uri = sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'] ?? ''));
+        $request_uri = self::request_uri();
         $raw_path = wp_parse_url($request_uri, PHP_URL_PATH);
         $raw_path = trim($raw_path, '/');
 

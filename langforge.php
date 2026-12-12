@@ -3,7 +3,7 @@
  * Plugin Name: Lang Forge – Multilingual, Translation & hreflang SEO
  * Plugin URI: https://langforgewp.com
  * Description: Multilingual plugin for WordPress — language routing (4 URL formats), manual translation, language switcher, string translation, hreflang SEO, Glossary, WooCommerce, unlimited languages, REST/WP-CLI, WPML compatibility, and one-click migration. AI translation available via the Lang Forge Pro add-on.
- * Version: 1.5.0
+ * Version: 1.6.0
  * Author: Avakode
  * Author URI: https://avakode.com
  * Text Domain: langforge
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 
 require_once __DIR__ . '/includes/uninstall-preference.php';
 
-define('LANGFORGE_VERSION', '1.5.0');
+define('LANGFORGE_VERSION', '1.6.0');
 // Schema version is independent from plugin version. Bump only when one of
 // the langforge_* tables changes shape; LANGFORGE_Schema::maybe_upgrade compares
 // this against the `langforge_db_version` option on every plugins_loaded.
@@ -114,35 +114,33 @@ spl_autoload_register(function ($class) {
 require_once LANGFORGE_PLUGIN_DIR . 'includes/class-pro-bridge.php';
 LANGFORGE_Pro_Bridge::instance();
 
-// Load Forge Queue (shared across Forge Suite — first plugin to load wins)
-if (!class_exists('Forge_Queue')) {
-    require_once __DIR__ . '/includes/class-forge-queue.php';
-}
-
-// Shared transactional email renderer (first Forge plugin to load wins).
-if (!class_exists('Forge_Email_Template')) {
-    require_once __DIR__ . '/includes/class-forge-email.php';
-}
+// The shared Forge classes (Forge_Queue, Forge_Email_Template, Forge_Net, Forge_Telemetry, the dashboard...): only
+// their loader is included here. It offers this copy, and each class is read on first use, from plugins_loaded on,
+// from the newest copy any Forge plugin on the site offered (never here, while plugins load: the copy read first would
+// serve every plugin, however old). See includes/class-forge-shared-loader.php.
+require_once LANGFORGE_PLUGIN_DIR . 'includes/class-forge-shared-loader.php';
 
 // Shared AI retry layer: one idempotency key per unit of paid AI work. Only its loader is included here: it offers
 // this copy, and the newest copy any Forge plugin offered is read on first use (never here, while plugins load).
 require_once LANGFORGE_PLUGIN_DIR . 'includes/class-forge-ai-retry-register.php';
 
-// Shared SSRF-safe wp_remote_* wrapper (first Forge plugin to load wins).
-if (!class_exists('Forge_Net')) {
-    require_once __DIR__ . '/includes/class-forge-net.php';
-}
-
-// Shared opt-in telemetry (first Forge plugin to load wins). Off by default —
-// nothing is sent without explicit consent. See class-forge-telemetry.php.
-if (!class_exists('Forge_Telemetry') && file_exists(LANGFORGE_PLUGIN_DIR . 'includes/class-forge-telemetry.php')) {
-    require_once LANGFORGE_PLUGIN_DIR . 'includes/class-forge-telemetry.php';
-}
-if (class_exists('Forge_Telemetry')) {
-    Forge_Telemetry::watch_plugin_errors(LANGFORGE_PLUGIN_DIR);
-    register_activation_hook(__FILE__,   ['Forge_Telemetry', 'on_activate']);
-    register_deactivation_hook(__FILE__, ['Forge_Telemetry', 'on_deactivate']);
-}
+// Shared opt-in telemetry. Off by default: nothing is sent without explicit consent (see class-forge-telemetry.php).
+// It watches this plugin's errors from plugins_loaded on, once the newest copy can be read.
+add_action('plugins_loaded', function () {
+    if (class_exists('Forge_Telemetry')) {
+        Forge_Telemetry::watch_plugin_errors(LANGFORGE_PLUGIN_DIR);
+    }
+}, 0);
+register_activation_hook(__FILE__, function () {
+    if (class_exists('Forge_Telemetry')) {
+        Forge_Telemetry::on_activate();
+    }
+});
+register_deactivation_hook(__FILE__, function () {
+    if (class_exists('Forge_Telemetry')) {
+        Forge_Telemetry::on_deactivate();
+    }
+});
 
 /**
  * Retired one-time license-option consolidation (kept as a guarded no-op).

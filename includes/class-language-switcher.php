@@ -375,7 +375,7 @@ class LANGFORGE_Language_Switcher {
                     $href = admin_url('post.php?post=' . intval($admin_translations[$code]) . '&action=edit&lang=' . $code);
                 } else {
                     // Non-post admin pages (options, settings, etc.): preserve current URL and add lf_lang
-                    $base = set_url_scheme('http://' . sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'] ?? '')) . sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'] ?? '')));
+                    $base = set_url_scheme('http://' . sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'] ?? '')) . LANGFORGE_Core::request_uri());
                     $href = add_query_arg('lf_lang', $code, remove_query_arg(['lf_lang', 'lang'], $base));
                 }
             }

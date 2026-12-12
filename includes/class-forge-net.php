@@ -34,7 +34,9 @@
  *
  * Where the address cannot be pinned (the HTTP transport is not cURL, or a
  * proxy would do the lookup) a request to a NAME is refused with a WP_Error
- * rather than sent blind. An IP written in the URL needs no lookup and no pin.
+ * rather than sent blind. The same holds when cURL does not take the pin on
+ * its handle: the transfer is stopped before it connects and the answer is
+ * the same WP_Error. An IP written in the URL needs no lookup and no pin.
  * is_safe_url answers the question about the address only and leaves the
  * lookup window open: a caller that goes on to send the request itself
  * should send it with safe_remote_* instead.
@@ -193,27 +195,39 @@ class Forge_Net {
         }
 
         $pin = null;
+        $refused = null;
         if ($target['pin']) {
             $entry = static::resolve_entry($target['host'], $target['port'], $target['addresses']);
             $host  = $target['host'];
             $port  = $target['port'];
-            $pin = static function ($handle, $request_args = null, $request_url = null) use ($host, $port, $entry) {
+            $refused = new \ArrayObject(['pin' => false]);
+            $pin = static function ($handle, $request_args = null, $request_url = null) use ($host, $port, $entry, $refused) {
                 // Another request made meanwhile keeps its own lookup. Compared by host and port, not by
                 // the whole string: WordPress may hand the hook the URL in a normalised form.
                 $to = is_string($request_url) ? wp_parse_url($request_url) : null;
                 if (!is_array($to) || strtolower(trim((string) ($to['host'] ?? ''), '[]')) !== $host) return;
                 $to_port = (int) ($to['port'] ?? (strtolower((string) ($to['scheme'] ?? '')) === 'https' ? 443 : 80));
                 if ($to_port !== $port) return;
-                static::apply_pin($handle, [$entry]);
+                if (static::apply_pin($handle, [$entry]) === false) {
+                    // cURL did not take the checked address, so it would look the name up again on its own: the
+                    // request is stopped before it connects, and send_once answers with an error.
+                    $refused['pin'] = true;
+                    static::stop_transfer($handle);
+                }
             };
             add_action('http_api_curl', $pin, 10, 3);
         }
 
         try {
-            return $sender($url, $args);
+            $response = $sender($url, $args);
         } finally {
             if ($pin !== null) remove_action('http_api_curl', $pin, 10);
         }
+        if ($refused !== null && $refused['pin']) {
+            // The same refusal as a site that cannot pin at all: to the caller and the person reading it, it is one case.
+            return new WP_Error('forge_net_unpinnable', __('This request was not sent because this site cannot check the web address safely. That needs the PHP cURL extension and no proxy server.', 'langforge'));
+        }
+        return $response;
     }
 
     /** How many hops the caller allows: `forge_net_follow_redirects` true = MAX_REDIRECTS, a number = that many (at most MAX_REDIRECTS), anything else = none. */
@@ -265,13 +279,29 @@ class Forge_Net {
         return $scheme . '://' . $host . ':' . $port;
     }
 
-    /** The headers without the ones that carry a credential, for a request to another host. */
+    /**
+ * The headers without the ones that carry a credential, for a request to another host: Authorization,
+ * Proxy-Authorization, Cookie and every X-Forge-* header (the credits token, the site's keys).
+ */
     protected static function without_credentials($headers) {
         if (!is_array($headers)) return [];
         foreach (array_keys($headers) as $name) {
-            if (in_array(strtolower((string) $name), ['authorization', 'proxy-authorization', 'cookie'], true)) unset($headers[$name]);
+            $lower = strtolower(trim((string) $name));
+            if (in_array($lower, ['authorization', 'proxy-authorization', 'cookie'], true) || strpos($lower, 'x-forge-') === 0) unset($headers[$name]);
         }
         return $headers;
+    }
+
+    public static function api_remote_post($url, $args = []) {
+        $args = is_array($args) ? $args : [];
+        $args['redirection'] = 0;
+        return wp_remote_post($url, $args);
+    }
+
+    public static function api_remote_get($url, $args = []) {
+        $args = is_array($args) ? $args : [];
+        $args['redirection'] = 0;
+        return wp_remote_get($url, $args);
     }
 
     /**
@@ -363,8 +393,36 @@ class Forge_Net {
         return $host . ':' . (int) $port . ':' . implode(',', $list);
     }
 
+    /**
+ * Pins the cURL handle to the checked address.
+ *
+ * @return bool false when cURL did not take it: then the request must not go out (see send_once).
+ */
     protected static function apply_pin($handle, array $entries) {
-        curl_setopt($handle, CURLOPT_RESOLVE, $entries); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- pins the connection to the address already checked (DNS-rebinding guard); the WP HTTP API has no option for it, so this runs on the http_api_curl handle
+        try {
+            return curl_setopt($handle, CURLOPT_RESOLVE, $entries) === true; // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- pins the connection to the address already checked (DNS-rebinding guard); the WP HTTP API has no option for it, so this runs on the http_api_curl handle
+        } catch (\Throwable $e) {
+            return false; // not a cURL handle, or an option this cURL refuses: nothing is pinned
+        }
+    }
+
+    /**
+ * Makes cURL refuse the transfer before it connects: no protocol is allowed, and the address is one in a
+ * scheme cURL does not speak. Either one stops it; both are set, each on its own, in case one is not taken.
+ */
+    protected static function stop_transfer($handle) {
+        if (defined('CURLOPT_PROTOCOLS')) {
+            try {
+                curl_setopt($handle, CURLOPT_PROTOCOLS, 0); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- stops a request whose address could not be pinned (DNS-rebinding guard), on the http_api_curl handle
+            } catch (\Throwable $e) {
+                // The address below stops it as well.
+            }
+        }
+        try {
+            curl_setopt($handle, CURLOPT_URL, 'forge-unpinned://request.invalid/'); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- stops a request whose address could not be pinned (DNS-rebinding guard), on the http_api_curl handle
+        } catch (\Throwable $e) {
+            // Nothing more can be set on this handle; send_once still answers with an error.
+        }
     }
 
     /**

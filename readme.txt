@@ -3,9 +3,9 @@ Contributors: avakodeforge
 Donate link: https://avakode.com/?utm_source=wporg&utm_medium=readme&utm_campaign=langforge&utm_content=donate
 Tags: multilingual, translation, language-switcher, hreflang, woocommerce
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -122,6 +122,21 @@ You need a glossary when names and terms must read the same on every translated 
 
 == Changelog ==
 
+= 1.6.0 =
+* If you run the add-on, use Lang Forge Pro 1.1.4 or newer, as before.
+* Shared Forge code: when several Forge plugins are active, the newest copy of the shared code is the one that runs.
+* Secrets are stored encrypted. If the server has no cipher, you see an honest message instead of "success".
+* Payment and license transfer links point only to Forge's own addresses.
+* CSV exports no longer contain formulas.
+* Editing someone else's translation is checked against the user's rights in the frontend and visual editors.
+* AI credits are charged only to users who can edit other people's posts, including requests through MCP.
+* The AI answer and imported files are cleaned before they are saved.
+* Only visible fields and the hidden fields you tick are sent to the AI cloud. The new list is in the AI settings.
+* The export file can only be downloaded by an administrator, and is deleted after the download.
+* Addresses with Cyrillic and other non-Latin characters work.
+* Deleting the translations of a removed language moves them to the trash.
+* A language can be linked only once in a translation group. Duplicates are cleaned up when you update.
+
 = 1.5.0 =
 * If you run the add-on, use Lang Forge Pro 1.1.4 or newer, as before.
 
@@ -173,6 +188,9 @@ You need a glossary when names and terms must read the same on every translated 
 Older versions are listed in changelog.txt in the plugin folder.
 
 == Upgrade Notice ==
+
+= 1.6.0 =
+If you use the add-on, keep Lang Forge Pro 1.1.4 or newer, as before. Update all Forge plugins on this site. Hidden technical fields that are not in the list no longer go to AI translation; add the ones you need in the AI settings.
 
 = 1.5.0 =
 If you use the add-on, keep Lang Forge Pro 1.1.4 or newer, as before. A translation stopped by running out of credits keeps its paid parts and can be finished without paying again.

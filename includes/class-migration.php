@@ -956,7 +956,7 @@ class LANGFORGE_Migration {
 
                 if ($target_id) {
                     $post_data['ID'] = $target_id;
-                    $result = wp_update_post($post_data, true);
+                    $result = wp_update_post(wp_slash($post_data), true); // slashed: WordPress unslashes what it is given, and a backslash of the text must survive
                 } else {
                     $post_data = array_merge([
                         'post_type'      => $source->post_type,
@@ -968,7 +968,7 @@ class LANGFORGE_Migration {
                         'ping_status'    => $source->ping_status,
                         'post_name'      => sanitize_title($source->post_name . '-' . $target_code),
                     ], $post_data);
-                    $result = wp_insert_post($post_data, true);
+                    $result = wp_insert_post(wp_slash($post_data), true);
                     if (!is_wp_error($result)) {
                         $target_id = (int) $result;
                         $this->copy_translatepress_post_meta((int) $source_id, $target_id);

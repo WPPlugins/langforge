@@ -187,6 +187,10 @@ class LANGFORGE_Rest_Api {
 
         foreach ($translations as $lang => $trans_id) {
             $trans_post = get_post($trans_id);
+            // The title, status and address of a translation that is not published are for the people who may edit it.
+            if ($trans_post && $trans_post->post_status !== 'publish' && !current_user_can('edit_post', (int) $trans_id)) {
+                continue;
+            }
             if ($trans_post) {
                 $result['translations'][$lang] = [
                     'id' => $trans_id,
@@ -224,8 +228,24 @@ class LANGFORGE_Rest_Api {
             return new WP_Error('forbidden', __('You are not allowed to edit one of these posts.', 'langforge'), ['status' => 403]);
         }
 
+        // Only a post of the same type, and not one in the trash, is a translation of this post.
+        $source_post = get_post($post_id);
+        $target_post = get_post($target_post_id);
+        if ($source_post->post_type !== $target_post->post_type || $source_post->post_status === 'trash' || $target_post->post_status === 'trash') {
+            return new WP_Error('invalid_translation', __('You are not allowed to edit one of these posts.', 'langforge'), ['status' => 400]);
+        }
+        // The language of this post already has a translation: it is replaced only by a person who may edit that one.
+        $existing = LANGFORGE_Post_Translation::instance()->get_translations($post_id);
+        $existing_id = is_array($existing) && isset($existing[$language]) ? (int) $existing[$language] : 0;
+        if ($existing_id && $existing_id !== $target_post_id && !current_user_can('edit_post', $existing_id)) {
+            return new WP_Error('forbidden', __('You are not allowed to edit one of these posts.', 'langforge'), ['status' => 403]);
+        }
+
         LANGFORGE_Post_Translation::instance()->set_post_language($target_post_id, $language);
-        LANGFORGE_Post_Translation::instance()->link_translations($post_id, $target_post_id);
+        $linked = LANGFORGE_Post_Translation::instance()->link_translations($post_id, $target_post_id);
+        if (is_wp_error($linked)) {
+            return new WP_Error('link_failed', $linked->get_error_message(), ['status' => 500]);
+        }
 
         return rest_ensure_response([
             'success' => true,

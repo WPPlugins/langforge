@@ -324,7 +324,7 @@ class LANGFORGE_Admin {
                     $handled = isset($edata['handled']) && is_array($edata['handled']) ? array_map('strval', $edata['handled']) : [];
                     foreach (isset($edata['translations']) && is_array($edata['translations']) ? $edata['translations'] : [] as $name => $translated) {
                         if (!is_string($translated) || $translated === '') { $state['skipped']++; continue; }
-                        $translator->save_translation($name, $domain, $target_lang, $translated);
+                        $translator->save_translation($name, $domain, $target_lang, wp_kses_post($translated)); // the answer of the AI is text for a page: no scripts or handlers
                         $state['done']++;
                     }
                     $rest = [];
@@ -343,7 +343,7 @@ class LANGFORGE_Admin {
             if (!is_array($result)) return;
             foreach ($result as $name => $translated) {
                 if (!is_string($translated) || $translated === '') { $state['skipped']++; continue; }
-                $translator->save_translation($name, $domain, $target_lang, $translated);
+                $translator->save_translation($name, $domain, $target_lang, wp_kses_post($translated)); // the answer of the AI is text for a page: no scripts or handlers
                 $state['done']++;
             }
         };
@@ -703,12 +703,24 @@ class LANGFORGE_Admin {
         // Translation Status is the canonical landing for Reports.
         $this->render_status_page();
     }
+    /**
+ * Whether the page was asked to flush the rewrite rules, by a person who may and with the nonce of the button (a link
+ * from another site must not reset the rules of this one).
+ */
+    public static function flush_rules_requested() {
+        if (!isset($_GET['action']) || $_GET['action'] !== 'flush_rules') { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked below.
+            return false;
+        }
+        $nonce = isset($_GET['_wpnonce']) ? sanitize_text_field(wp_unslash($_GET['_wpnonce'])) : '';
+        return current_user_can('manage_options') && (bool) wp_verify_nonce($nonce, 'langforge_flush_rules');
+    }
+
     public function render_hub_tools() {
         $this->render_tools_utilities_page();
     }
 
     public function render_tools_utilities_page() {
-        if (isset($_GET['action']) && $_GET['action'] === 'flush_rules') {
+        if (self::flush_rules_requested()) {
             flush_rewrite_rules();
             echo '<div class="notice notice-success"><p>' . esc_html__('Rewrite rules flushed.', 'langforge') . '</p></div>';
         }
@@ -754,7 +766,7 @@ CSS);
                 </div>
                 <div class="lf-card-body">
                     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
-                        <a href="<?php echo esc_url(admin_url('admin.php?page=langforge-tools-hub&action=flush_rules')); ?>" class="lf-tool-btn">
+                        <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin.php?page=langforge-tools-hub&action=flush_rules'), 'langforge_flush_rules')); ?>" class="lf-tool-btn">
                             <span class="dashicons dashicons-update"></span>
                             <?php esc_html_e('Flush Rewrite Rules', 'langforge'); ?>
                         </a>
@@ -1170,6 +1182,51 @@ CSS);
         return $links;
     }
     
+    /**
+ * Saves the list of hidden custom fields that may go to the AI (option langforge_ai_meta_keys, read by
+ * LANGFORGE_Post_Translation::meta_may_go_to_ai): one key per line, each through sanitize_key, empty and repeated
+ * lines dropped. The settings page has checked the nonce of its form before it gets here; the right is checked again
+ * here. A form that does not carry the field leaves the list as it is.
+ */
+    public static function save_ai_meta_keys() {
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in render_settings_page before save_settings runs.
+        if (!current_user_can('manage_options') || !isset($_POST['langforge_ai_meta_keys']) || !is_string($_POST['langforge_ai_meta_keys'])) {
+            return;
+        }
+        $keys = [];
+        foreach (preg_split('/\R/', sanitize_textarea_field(wp_unslash($_POST['langforge_ai_meta_keys']))) as $line) {
+            $key = sanitize_key(trim($line));
+            if ($key !== '') {
+                $keys[$key] = $key;
+            }
+        }
+        update_option('langforge_ai_meta_keys', array_values($keys));
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
+    }
+
+    /** The field of that list: a text area, one key per line (the option may hold an array or keys split by commas). */
+    public static function render_ai_meta_keys_field() {
+        $stored = get_option('langforge_ai_meta_keys', []);
+        if (is_string($stored)) {
+            $stored = preg_split('/[,\n]+/', $stored);
+        }
+        $lines = [];
+        foreach ((array) $stored as $key) {
+            if (is_string($key) && trim($key) !== '') {
+                $lines[] = trim($key);
+            }
+        }
+        ?>
+        <p style="margin:18px 0 6px;font-size:14px;font-weight:600;color:#0f172a;">
+            <label for="langforge_ai_meta_keys"><?php esc_html_e('Hidden custom fields to translate with AI', 'langforge'); ?></label>
+        </p>
+        <textarea id="langforge_ai_meta_keys" name="langforge_ai_meta_keys" rows="4" class="large-text code" spellcheck="false"><?php echo esc_textarea(implode("\n", $lines)); ?></textarea>
+        <p class="lf-hint" style="margin:6px 0 0;font-size:14px;color:#94a3b8;">
+            <?php esc_html_e('One field key per line. Custom fields whose name starts with an underscore stay out of AI translation unless they are listed here. Fields that look like passwords, tokens or keys are never sent.', 'langforge'); ?>
+        </p>
+        <?php
+    }
+
     /**
  * Render main settings page
  */
@@ -1813,7 +1870,7 @@ JS
         <?php
         
         // Handle flush rules
-        if (isset($_GET['action']) && $_GET['action'] === 'flush_rules') {
+        if (self::flush_rules_requested()) {
             flush_rewrite_rules();
             echo '<div class="notice notice-success"><p>' . esc_html__('Rewrite rules flushed.', 'langforge') . '</p></div>';
         }
@@ -1966,6 +2023,9 @@ JS
                 // coming in is force-corrected.
                 update_option('langforge_translation_model', 'openai-mini');
             }
+
+            // LA-1c: the hidden custom fields that may go to the AI.
+            self::save_ai_meta_keys();
         }
 
         if ($save_languages) {
@@ -2913,6 +2973,10 @@ JS
  * Add WordPress dashboard widget
  */
     public function add_dashboard_widget() {
+        // Counts of posts and translations of the site: for the people who write on it, not for every role (a subscriber).
+        if (!current_user_can('edit_posts')) {
+            return;
+        }
         wp_add_dashboard_widget(
             'lf_translation_status',
             __('Translation Status', 'langforge'),
@@ -4033,9 +4097,9 @@ JS
                     var origCs = $cs.text().trim() === '\u2713';
 
                     // Replace with inputs
-                    $src.html('<input type="text" class="regular-text" value="' + $('<span>').text(origSource).html() + '" style="width:100%;">');
-                    $tr.html('<input type="text" class="regular-text" value="' + $('<span>').text(origTranslated).html() + '" style="width:100%;">');
-                    $desc.html('<input type="text" class="regular-text" value="' + $('<span>').text(origDesc).html() + '" style="width:100%;">');
+                    $src.html('<input type="text" class="regular-text" value="' + $('<span>').text(origSource).html().replace(/"/g, '&quot;') + '" style="width:100%;">');
+                    $tr.html('<input type="text" class="regular-text" value="' + $('<span>').text(origTranslated).html().replace(/"/g, '&quot;') + '" style="width:100%;">');
+                    $desc.html('<input type="text" class="regular-text" value="' + $('<span>').text(origDesc).html().replace(/"/g, '&quot;') + '" style="width:100%;">');
                     $dnt.html('<input type="checkbox"' + (origDnt ? ' checked' : '') + '>');
                     $cs.html('<input type="checkbox"' + (origCs ? ' checked' : '') + '>');
 
@@ -4625,7 +4689,7 @@ JS
             }
         } elseif ($decision === 'delete') {
             foreach ($post_ids as $pid) {
-                if (wp_delete_post($pid, true)) $applied++;
+                if (wp_trash_post($pid)) $applied++;
             }
         }
         // 'leave' = no-op, just remove from pending

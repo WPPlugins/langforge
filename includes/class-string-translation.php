@@ -526,12 +526,20 @@ class LANGFORGE_String_Translation {
         return !(empty($text) || strlen($text) < 2 || is_numeric($text));
     }
 
+    /** The longest text the front registers by itself (bytes), and how many it queues in one request. */
+    const MAX_AUTO_STRING_LENGTH = 1000;
+    const MAX_AUTO_STRINGS_PER_REQUEST = 100;
+
     /**
  * Queue a string for auto-registration if it belongs to an allowed domain.
  * Does NOT hit the database — strings are batched and flushed on shutdown.
  */
     private function maybe_auto_register($text, $domain) {
         if (!self::is_listable_text($text)) {
+            return;
+        }
+        // A string of the theme is a line; a long text is content, and a request cannot grow the table without a limit.
+        if (strlen($text) > self::MAX_AUTO_STRING_LENGTH || count($this->pending_registrations) >= self::MAX_AUTO_STRINGS_PER_REQUEST) {
             return;
         }
 

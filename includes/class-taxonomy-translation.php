@@ -1096,19 +1096,42 @@ class LANGFORGE_Taxonomy_Translation {
     }
 
     /**
+ * Whether the person may manage the terms of this taxonomy: the capability the taxonomy itself names (a product
+ * taxonomy may ask for another than manage_categories), not the one of categories for all. The terms the request names
+ * must belong to that taxonomy: a right over one taxonomy is not a right over the terms of another.
+ *
+ * @param string $taxonomy The taxonomy of the request.
+ * @param int $term_ids Terms of the request (all must exist in $taxonomy); none: only the right is asked.
+ */
+    public static function may_manage_taxonomy($taxonomy, array $term_ids = []) {
+        $object = $taxonomy !== '' ? get_taxonomy($taxonomy) : null;
+        if (!$object) {
+            return false;
+        }
+        foreach ($term_ids as $term_id) {
+            $term = get_term((int) $term_id);
+            if (!$term || is_wp_error($term) || !isset($term->taxonomy) || $term->taxonomy !== $taxonomy) {
+                return false;
+            }
+        }
+        $capability = isset($object->cap->manage_terms) ? $object->cap->manage_terms : 'manage_categories';
+        return current_user_can($capability);
+    }
+
+    /**
  * AJAX: Link term translation
  */
     public function ajax_link_term_translation() {
         check_ajax_referer('langforge_admin_nonce', 'nonce');
 
-        if (!current_user_can('manage_categories')) {
-            wp_send_json_error(['message' => __('Permission denied', 'langforge')]);
-        }
-
         $term_id = intval($_POST['term_id'] ?? 0);
         $target_term_id = intval($_POST['target_term_id'] ?? 0);
         $taxonomy = sanitize_text_field(wp_unslash($_POST['taxonomy'] ?? ''));
         $language = sanitize_text_field(wp_unslash($_POST['language'] ?? ''));
+
+        if (!self::may_manage_taxonomy($taxonomy, [$term_id, $target_term_id])) {
+            wp_send_json_error(['message' => __('Permission denied', 'langforge')]);
+        }
 
         $this->set_term_language($target_term_id, $taxonomy, $language);
         $this->link_term_translations($term_id, $target_term_id, $taxonomy);
@@ -1122,13 +1145,13 @@ class LANGFORGE_Taxonomy_Translation {
     public function ajax_unlink_term_translation() {
         check_ajax_referer('langforge_admin_nonce', 'nonce');
 
-        if (!current_user_can('manage_categories')) {
-            wp_send_json_error(['message' => __('Permission denied', 'langforge')]);
-        }
-
         $term_id = intval($_POST['term_id'] ?? 0);
         $taxonomy = sanitize_text_field(wp_unslash($_POST['taxonomy'] ?? ''));
         $language = sanitize_text_field(wp_unslash($_POST['language'] ?? ''));
+
+        if (!self::may_manage_taxonomy($taxonomy, [$term_id])) {
+            wp_send_json_error(['message' => __('Permission denied', 'langforge')]);
+        }
 
         global $wpdb;
         $table = $wpdb->prefix . 'langforge_translations';
