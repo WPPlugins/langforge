@@ -199,14 +199,17 @@ JS;
  * A translation as it is saved. The texts of the emails are saved the way WooCommerce saves the fields they come from
  * (WC_Settings_API::validate_text_field and validate_textarea_field both give wp_kses_post( trim( $text ) )): a link in
  * the footer or in the additional content ("<a href>") is part of the text, and the tags WordPress allows in a post are
- * the ones that stay. Every other domain is plain text, as it was.
+ * the ones that stay. The same goes for the domains whose strings a plugin hands over through the WPML string hooks
+ * (LANGFORGE_WPML_Strings): they are texts its admin typed in an editor (the message of the Complianz cookie banner may
+ * hold a link), and the plugin prints the translation where it prints its own text. Every other domain is plain text,
+ * as it was.
  *
  * @param string $domain The domain of the string.
  * @param mixed $value What was posted (already unslashed).
  * @return string
  */
     public static function sanitize_translation($domain, $value) {
-        if ($domain === LANGFORGE_Woo_Strings::DOMAIN_EMAILS) {
+        if ($domain === LANGFORGE_Woo_Strings::DOMAIN_EMAILS || (class_exists('LANGFORGE_WPML_Strings') && LANGFORGE_WPML_Strings::is_wpml_domain($domain))) {
             return is_string($value) ? wp_kses_post(trim($value)) : '';
         }
         return sanitize_textarea_field($value);

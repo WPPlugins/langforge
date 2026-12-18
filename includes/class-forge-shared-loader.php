@@ -331,7 +331,7 @@ if (!function_exists('forge_shared_offer')) {
     }
 }
 
-forge_shared_offer(1, __DIR__, [
+forge_shared_offer(3, __DIR__, [
     'Forge_Crypto'                             => 'class-forge-crypto.php',
     'Forge_Email_Template'                     => 'class-forge-email.php',
     'Forge_Docs_Link'                          => 'class-forge-docs-link.php',

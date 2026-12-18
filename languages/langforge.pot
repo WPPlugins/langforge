@@ -901,7 +901,7 @@ msgid "Copy name"
 msgstr ""
 
 #: admin/class-admin.php:2426
-#: admin/class-strings-screen.php:279
+#: admin/class-strings-screen.php:282
 msgid "Source value (read-only)"
 msgstr ""
 
@@ -1681,20 +1681,20 @@ msgstr ""
 msgid "Something went wrong. Please try again."
 msgstr ""
 
-#: admin/class-strings-screen.php:280
+#: admin/class-strings-screen.php:283
 msgid "(source: edit it in the email settings of WooCommerce)"
 msgstr ""
 
-#: admin/class-strings-screen.php:288
+#: admin/class-strings-screen.php:291
 msgid "(source)"
 msgstr ""
 
-#: admin/class-strings-screen.php:348
+#: admin/class-strings-screen.php:351
 msgid "Glossary: saved, but these translations do not follow the glossary."
 msgstr ""
 
 #. translators: %s: names of the other domains that hold a string of the same name.
-#: admin/class-strings-screen.php:361
+#: admin/class-strings-screen.php:364
 #, php-format
 msgid "Same name also in: %s. Pick that domain in the domain filter to translate it."
 msgstr ""

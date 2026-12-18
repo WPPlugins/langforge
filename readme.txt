@@ -5,7 +5,7 @@ Tags: multilingual, translation, language-switcher, hreflang, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -80,6 +80,10 @@ Yes. It translates WooCommerce product content, product categories and tags, and
 
 Yes. The built-in migration tool imports your translated posts, the links between them, your string translations and your language URL structure, and WPML stays installed and untouched until you confirm the result. Lang Forge also provides a WPML compatibility layer (`icl_object_id()`, `icl_get_languages()` and related functions), so theme and plugin code written against WPML works without edits. One difference: a translation that is still a draft counts as "no translation" for visitors, so these functions return the original page (or nothing) until the translation is published. Check your theme after the switch.
 
+= How do I translate the texts of plugins made for WPML, such as the Complianz cookie banner? =
+
+Plugins that hand the texts you type in their settings to WPML's string hooks (`wpml_register_single_string` and `wpml_translate_single_string`) work with Lang Forge too. Complianz GDPR/CCPA Cookie Consent is one. Open a page of your site that shows the banner once (Complianz also hands its texts over when you save a banner), then go to Lang Forge → String Translation and pick the domain `complianz`. Enter the translations and the banner shows them on the pages of each language; a text with no translation shows as you typed it. Change the texts in the plugin itself, in the default language of your site, and enter only the translations here. When you change one, its translations here are kept as they are, so check them after a change. A plugin that does not hand its texts over again when you change them keeps showing the old text, and its translation stops showing: delete that string on the String Translation screen and open the page again. Complianz uses one name for many cookie descriptions, so some rows on the screen share a name; that is expected. A domain keeps at most 500 strings, and a text longer than about 4 KB is not listed.
+
 = Does Lang Forge work with my page builder? =
 
 The free plugin handles standard post content, custom post types and taxonomies, and copies the Elementor data of a page into the translation when you create one. Translating Elementor and ACF fields in a visual editor is part of the separate Lang Forge Pro add-on.
@@ -121,6 +125,10 @@ You need a glossary when names and terms must read the same on every translated 
 6. Migration: Lang Forge detects an existing multilingual plugin and imports its data without touching the original.
 
 == Changelog ==
+
+= 1.7.0 =
+* Texts of plugins made for WPML's string hooks are translated now. Lang Forge answers `wpml_translate_single_string` and `wpml_register_single_string`: such a text joins the String Translation screen, under the plugin's own domain, when a page shows it or when the plugin saves it, and shows translated on the pages of each language. The first case is the Complianz GDPR/CCPA Cookie Consent banner, whose texts are listed under the domain `complianz`. A translation in such a domain keeps its links. A domain takes up to 500 strings of this kind, none longer than 4 KB. Lang Forge declares no WPML or Polylang function for this, so other plugins do not take WPML for active.
+* If you run the add-on, use Lang Forge Pro 1.1.4 or newer, as before.
 
 = 1.6.0 =
 * If you run the add-on, use Lang Forge Pro 1.1.4 or newer, as before.
@@ -188,6 +196,9 @@ You need a glossary when names and terms must read the same on every translated 
 Older versions are listed in changelog.txt in the plugin folder.
 
 == Upgrade Notice ==
+
+= 1.7.0 =
+The texts of plugins made for WPML's string hooks, such as the Complianz cookie banner, can now be translated on the String Translation screen. If you use the add-on, keep Lang Forge Pro 1.1.4 or newer, as before.
 
 = 1.6.0 =
 If you use the add-on, keep Lang Forge Pro 1.1.4 or newer, as before. Update all Forge plugins on this site. Hidden technical fields that are not in the list no longer go to AI translation; add the ones you need in the AI settings.

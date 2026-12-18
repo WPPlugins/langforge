@@ -3,7 +3,7 @@
  * Plugin Name: Lang Forge – Multilingual, Translation & hreflang SEO
  * Plugin URI: https://langforgewp.com
  * Description: Multilingual plugin for WordPress — language routing (4 URL formats), manual translation, language switcher, string translation, hreflang SEO, Glossary, WooCommerce, unlimited languages, REST/WP-CLI, WPML compatibility, and one-click migration. AI translation available via the Lang Forge Pro add-on.
- * Version: 1.6.0
+ * Version: 1.7.0
  * Author: Avakode
  * Author URI: https://avakode.com
  * Text Domain: langforge
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 
 require_once __DIR__ . '/includes/uninstall-preference.php';
 
-define('LANGFORGE_VERSION', '1.6.0');
+define('LANGFORGE_VERSION', '1.7.0');
 // Schema version is independent from plugin version. Bump only when one of
 // the langforge_* tables changes shape; LANGFORGE_Schema::maybe_upgrade compares
 // this against the `langforge_db_version` option on every plugins_loaded.
@@ -241,6 +241,15 @@ function langforge_init() {
     if (file_exists(LANGFORGE_PLUGIN_DIR . 'includes/class-formforge-integration.php')) {
         require_once LANGFORGE_PLUGIN_DIR . 'includes/class-formforge-integration.php';
         LANGFORGE_FormForge_Integration::instance();
+    }
+
+    // The WPML string API, through its hooks only (wpml_translate_single_string, wpml_register_single_string): the texts
+    // of plugins that translate through it, such as the Complianz cookie banner, are listed on the String Translation
+    // screen and shown translated. No WPML function is declared for it (see class-wpml-strings.php). Not while the real
+    // WPML is in play (its String Translation answers these hooks), nor while Polylang is: its WPML compatibility layer
+    // answers them as well, and a text it has translated already could be listed here as a source.
+    if (!langforge_wpml_real_plugin_in_play() && !defined('POLYLANG_VERSION')) {
+        LANGFORGE_WPML_Strings::instance()->register_hooks();
     }
 
     // WP-CLI commands
